@@ -1,0 +1,38 @@
+import { roster } from './roster.ts';
+const origin='https://khelifamoussa.github.io';
+const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin'};
+function h32(s:string){let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function norm(s:string){return s.normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[-_.,]+/g,' ').replace(/\s+/g,' ').trim().split(' ').filter(Boolean).sort().join(' ');}
+function reply(data:unknown,status=200){return new Response(JSON.stringify(data),{status,headers});}
+Deno.serve(async(req:Request)=>{
+ if(req.method==='OPTIONS')return new Response('ok',{headers});
+ if(req.method!=='POST')return reply({error:'method_not_allowed'},405);
+ if(req.headers.get('origin')&&req.headers.get('origin')!==origin)return reply({error:'origin_denied'},403);
+ try{
+  const raw=await req.text();if(raw.length>50000)return reply({error:'too_large'},413);
+  const b=JSON.parse(raw),base=Deno.env.get('SUPABASE_URL')!,key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  if(!['events','checkin','status','begin','save','finish','leave','roster','approve','retry','staff_events','manage_event'].includes(b.action))return reply({error:'invalid_action'},400);
+  let actor=null,email=null,studentKey=null,token=null;let payload=b.payload||{};
+  if(['roster','approve','retry','staff_events','manage_event'].includes(b.action)){
+   // Never accept a caller-provided supervisor ID: validate the session with Auth.
+   if(typeof b.accessToken!=='string')return reply({error:'unauthorized'},401);
+   const auth=await fetch(base+'/auth/v1/user',{headers:{apikey:key,Authorization:'Bearer '+b.accessToken}});
+   if(!auth.ok)return reply({error:'unauthorized'},401);
+   const user=await auth.json();if(!user.email_confirmed_at)return reply({error:'email_not_verified'},403);actor=user.id;email=user.email;
+  }else if(b.action!=='events'){
+   if(typeof b.mat!=='string'||typeof b.name!=='string'||b.mat.length>64||b.name.length>200||! /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(b.token))return reply({error:'invalid_request'},400);
+   const mat=b.mat.normalize('NFKC').replace(/\s+/g,'').trim(),hit=roster[String(h32(mat))];
+   let demoIdentity=false;
+   if(b.name==='طالب تجريبي'&&/^DEMO[0-9]{3}$/.test(mat)&&/^[0-9a-f-]{36}$/i.test(b.event)){
+    const er=await fetch(base+'/rest/v1/pme_exam_events?id=eq.'+b.event+'&select=demo',{headers:{apikey:key,Authorization:'Bearer '+key}});
+    demoIdentity=er.ok&&(await er.json())[0]?.demo===true;
+   }
+   if(!demoIdentity&&(!hit||!hit[3].includes(h32(norm(b.name)))))return reply({error:'invalid_identity'},403);
+   studentKey=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pme-2026|'+mat)))).map(v=>v.toString(16).padStart(2,'0')).join('');token=b.token;
+   if(b.action==='checkin')payload={name:b.name,registration:mat};
+  }
+  const response=await fetch(base+'/rest/v1/rpc/pme_admission_command',{method:'POST',headers:{'Content-Type':'application/json',apikey:key,Authorization:'Bearer '+key},body:JSON.stringify({p_action:b.action,p_event:b.action==='events'?null:b.event,p_student_key:studentKey,p_token:token,p_actor:actor,p_payload:payload,p_email:email})});
+  if(!response.ok)return reply({error:'server_unavailable'},503);
+  return reply(await response.json());
+ }catch{return reply({error:'invalid_request'},400);}
+});

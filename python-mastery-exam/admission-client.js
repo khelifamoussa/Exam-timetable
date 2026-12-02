@@ -1,0 +1,43 @@
+(function(root){
+'use strict';
+class AdmissionClient{
+ constructor(endpoint){this.endpoint=endpoint;this.offset=0;this.credentials=null;this.version=0;}
+ now(){return Date.now()+this.offset;}
+ async request(action,event,payload={},accessToken,credentials=this.credentials){
+  if(!this.endpoint)throw Error('backend_not_configured');
+  const response=await fetch(this.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,event,...credentials,payload,accessToken}),keepalive:true,signal:AbortSignal.timeout(15000)});
+  if(!response.ok)throw Error('connection_error');
+  const r=await response.json();if(r.error)throw Error(r.error);
+  if(r.serverNow)this.offset=Date.parse(r.serverNow)-Date.now();return r;
+ }
+ events(){return this.request('events',null);}
+ async checkin(event,name,mat){await this.flush();this.credentials={name,mat,token:crypto.randomUUID()};this.version=0;return this.request('checkin',event);}
+ pending(){try{return JSON.parse(localStorage.getItem('pme_admission_outbox')||'[]');}catch{return [];}}
+ queue(op){localStorage.setItem('pme_admission_outbox',JSON.stringify(this.pending().filter(x=>x.credentials.token!==op.credentials.token).concat(op)));}
+ async flush(){for(const op of this.pending()){try{await this.sendTerminal(op);}catch(e){if(!['account_in_use','attempt_closed','admission_not_found'].includes(e.message))throw e;localStorage.setItem('pme_admission_outbox',JSON.stringify(this.pending().filter(x=>x.credentials.token!==op.credentials.token)));}}}
+ async sendTerminal(op){const r=await this.request(op.action,op.event,op.payload,null,op.credentials);localStorage.setItem('pme_admission_outbox',JSON.stringify(this.pending().filter(x=>JSON.stringify(x)!==JSON.stringify(op))));return r;}
+ terminal(action,event,answers){const op={action,event,payload:{answers,version:++this.version},credentials:{...this.credentials}};this.queue(op);return this.sendTerminal(op);}
+ leave(event,answers){return this.terminal('leave',event,answers);}
+ status(event){return this.request('status',event);}
+ begin(event){return this.request('begin',event);}
+ save(event,answers){return this.request('save',event,{answers,version:++this.version});}
+ finish(event,answers){return this.terminal('finish',event,answers);}
+ staffEvents(jwt){return this.request('staff_events',null,{},jwt);}
+ createEvent(payload,jwt){return this.request('manage_event',null,payload,jwt);}
+ retry(event,id,jwt){return this.request('retry',event,{admissionId:id},jwt);}
+ roster(event,jwt){return this.request('roster',event,{},jwt);}
+ approve(event,id,jwt){return this.request('approve',event,{admissionId:id,presentConfirmed:true},jwt);}
+ static phase(event,now,admission){
+  const start=Date.parse(event.startsAt),end=Date.parse(event.endsAt);
+  if(admission?.state==='completed')return 'completed';
+  if(now>=end)return 'ended';
+  if(now<start-15*60000)return 'scheduled';
+  if(!admission)return 'checkin';
+  if(admission.state==='left')return 'left';
+  if(admission.state==='pending')return 'pending';
+  if(now<start)return 'waiting';
+  return admission.state==='active'?'active':'ready';
+ }
+}
+if(typeof module!=='undefined')module.exports=AdmissionClient;else root.AdmissionClient=AdmissionClient;
+})(typeof window!=='undefined'?window:globalThis);
