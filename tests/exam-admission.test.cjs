@@ -1,0 +1,33 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const {randomUUID}=require('node:crypto');const {PGlite}=require('@electric-sql/pglite');
+test('admission: presence gate, personal deadline, single session, terminal exit, owner-only final retry',async()=>{
+ const db=new PGlite();await db.exec('create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);grant usage on schema public to service_role;');await db.exec(fs.readFileSync('python-mastery-exam/server/admission.sql','utf8'));
+ const owner=randomUUID(),teacher=randomUUID(),event=randomUUID(),token=randomUUID(),student='a'.repeat(64);
+ await db.query('insert into auth.users values($1),($2)',[owner,teacher]);await db.exec("insert into public.pme_owners values('owner@example.test')");
+ await db.query("insert into public.pme_exam_events(id,title,room,starts_at,ends_at,enabled)values($1,'Test','210',now()+interval '5 minutes',now()+interval '35 minutes',true)",[event]);await db.query("insert into public.pme_event_staff values($1,'teacher@example.test')",[event]);
+ async function cmd(action,opts={}){return(await db.query('select public.pme_admission_command($1,$2,$3,$4,$5,$6,$7) r',[action,event,student,opts.token||token,opts.actor||null,opts.payload||{},opts.email||null])).rows[0].r;}
+ const teacherArgs={actor:teacher,email:'teacher@example.test'},ownerArgs={actor:owner,email:'owner@example.test'};
+ await db.exec('set role service_role');
+ let a=await cmd('checkin',{payload:{name:'Test Student',registration:'test-1'}});assert.equal(a.state,'pending');
+ assert.equal((await cmd('checkin',{token:randomUUID(),payload:{name:'Test Student',registration:'test-1'}})).error,'account_in_use');
+ assert.equal((await cmd('begin')).error,'not_approved');
+ assert.equal((await cmd('approve',{payload:{admissionId:a.id,presentConfirmed:true}})).error,'forbidden');
+ assert.equal((await cmd('approve',{...teacherArgs,payload:{admissionId:a.id}})).error,'presence_confirmation_required');
+ assert.equal((await cmd('approve',{...teacherArgs,payload:{admissionId:a.id,presentConfirmed:true}})).state,'approved');
+ assert.equal((await cmd('begin')).error,'not_started');
+ await db.query("update public.pme_exam_events set starts_at=now()-interval '5 minutes',ends_at=now()+interval '25 minutes' where id=$1",[event]);
+ a=await cmd('begin');assert.equal(a.state,'active');assert.ok(Math.abs(Date.parse(a.endsAt)-Date.parse(a.startedAt)-1800000)<1000);
+ await cmd('save',{payload:{answers:{0:'new'},version:2}});await cmd('save',{payload:{answers:{0:'old'},version:1}});
+ assert.equal((await db.query('select answers from public.pme_admissions where id=$1',[a.id])).rows[0].answers[0],'new');
+ assert.equal((await cmd('leave',{payload:{answers:{0:'saved exit'},version:3}})).state,'left');
+ assert.equal((await cmd('begin')).error,'not_approved');
+ assert.equal((await cmd('finish',{payload:{answers:{},version:4}})).error,'attempt_closed');
+ const list=await cmd('roster',teacherArgs);assert.equal(list.students[0].mayLeave,false);
+ assert.equal((await cmd('retry',{...teacherArgs,payload:{admissionId:a.id}})).error,'forbidden');
+ assert.equal((await cmd('retry',{...ownerArgs,payload:{admissionId:a.id}})).attempt,2);
+ assert.equal((await cmd('begin')).error,'account_in_use');
+ const last=randomUUID();a=await cmd('checkin',{token:last,payload:{name:'Test Student',registration:'test-1'}});assert.equal(a.attempt,2);await cmd('begin',{token:last});
+ const done=await cmd('finish',{token:last,payload:{answers:{0:'final'},version:1}});assert.equal(done.state,'completed');assert.equal(done.mayLeave,true);
+ assert.equal((await cmd('retry',{...ownerArgs,payload:{admissionId:a.id}})).error,'final_attempt_used');
+ assert.equal((await cmd('leave',{token:last,payload:{answers:{0:'overwrite'},version:9}})).state,'completed');
+ await db.exec('reset role;set role anon');await assert.rejects(cmd('roster',ownerArgs),/permission denied/);await assert.rejects(db.query('select * from public.pme_admissions'),/permission denied/);await db.close();
+});
