@@ -1,34 +1,53 @@
 (function(){
 'use strict';
-const $=id=>document.getElementById(id),api=new AdmissionClient(window.PME_ADMISSION_ENDPOINT);let jwt=null,timer=null,events=[];
-const states={pending:'ينتظر الموافقة',approved:'مقبول — ينتظر الانطلاق',active:'يجتاز الاختبار',left:'غادر الواجهة',completed:'أكمل نهائيًا',expired:'انتهى الوقت'};
+const $=id=>document.getElementById(id),api=new AdmissionClient(window.PME_ADMISSION_ENDPOINT);let jwt=null,timer=null,events=[],lastRows=[],currentDetail=null;
+const states={pending:'ينتظر الموافقة / Pending',approved:'مقبول — ينتظر الانطلاق / Approved',active:'يجتاز الاختبار / Active',left:'مكتمل — غادر الواجهة / Closed',completed:'مكتمل / Completed',expired:'انتهى الوقت / Time ended'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function notice(s){$('notice').textContent=s;}
-function time(t){return new Date(t).toLocaleString('ar-DZ',{timeZone:'Africa/Algiers'});}
+function time(t){return t?new Date(t).toLocaleString('ar-DZ',{timeZone:'Africa/Algiers'}):'—';}
 function cell(row,text,cls){const c=row.insertCell();c.textContent=text;if(cls)c.className=cls;return c;}
+function actionButton(parent,text,run){const b=document.createElement('button');b.textContent=text;b.onclick=async()=>{b.disabled=true;try{await run();}catch(e){notice('تعذر التنفيذ / Request failed: '+e.message);}finally{b.disabled=false;}};parent.append(b);}
 async function refresh(){
- if(!jwt)return;const id=$('event').value;if(!id){notice('لا توجد اختبارات منشورة.');return;}
- try{const r=await api.roster(id,jwt);$('students').replaceChildren();
-  for(const s of r.students){const row=document.createElement('tr');cell(row,s.name);cell(row,s.registration);cell(row,(states[s.state]||s.state)+' — محاولة '+s.attempt);cell(row,s.mayLeave?'يمكن السماح له بالخروج':'لا يُسمح بالخروج بعد',s.mayLeave?'good':'hold');const action=cell(row,'');
-   if(s.state==='pending'){const b=document.createElement('button');b.textContent='تأكيد الحضور والموافقة';b.onclick=async()=>{if(!confirm('هل تحققت من هوية '+s.name+' ووجوده أمامك داخل القاعة؟'))return;b.disabled=true;try{await api.approve(id,s.id,jwt);await refresh();}catch{notice('تعذرت الموافقة. تحقق من الصلاحيات والاتصال.');b.disabled=false;}};action.append(b);}
-   if(r.isOwner&&s.attempt===1&&['left','completed','expired'].includes(s.state)){const retry=document.createElement('button');retry.textContent='السماح بالمحاولة الأخيرة';retry.onclick=async()=>{if(!confirm('تسمح للطالب '+s.name+' بمحاولة ثانية وأخيرة، بعد التأكد من وجوده؟'))return;retry.disabled=true;try{await api.retry(id,s.id,jwt);await refresh();}catch{notice('تعذر منح المحاولة الأخيرة.');retry.disabled=false;}};action.append(retry);}
+ if(!jwt)return;const id=$('event').value;if(!id){notice('لا توجد اختبارات منشورة. أنشئ تجربة أو موعدًا رسميًا.');return;}
+ try{const r=await api.roster(id,jwt);lastRows=r.students;$('students').replaceChildren();
+  $('countAll').textContent=r.students.length;$('countActive').textContent=r.students.filter(x=>x.state==='active').length;$('countDone').textContent=r.students.filter(x=>['completed','expired','left'].includes(x.state)).length;
+  for(const s of r.students){const row=document.createElement('tr');cell(row,s.name);cell(row,s.registration);cell(row,s.attempt);cell(row,states[s.state]||s.state);cell(row,s.score==null?'—':Number(s.score).toFixed(2)+' / 15');cell(row,s.score==null?'—':s.reviewed?'مراجع / Reviewed':'آلي أولي / Provisional');cell(row,time(s.releaseAt));cell(row,s.mayLeave?'يمكن السماح بالخروج / May leave':'ينتظر / Wait',s.mayLeave?'good':'hold');const action=cell(row,'');
+   if(s.state==='pending')actionButton(action,'تأكيد الحضور / Approve',async()=>{if(confirm('هل تحققت من هوية '+s.name+' ووجوده أمامك؟')){await api.approve(id,s.id,jwt);await refresh();}});
+   if(r.canRetry&&s.attempt===1&&['left','completed','expired'].includes(s.state))actionButton(action,'المحاولة الأخيرة / Final retry',async()=>{if(confirm('السماح بمحاولة ثانية وأخيرة للطالب '+s.name+'؟')){await api.retry(id,s.id,jwt);await refresh();}});
+   if(r.canGrade&&['left','completed','expired'].includes(s.state))actionButton(action,(s.reviewRequested?'● ':'')+'الإجابات والتنقيط / Details',()=>openDetail(s.id));
    $('students').append(row);
-  }notice('آخر تحقق من الخادم: '+time(r.serverNow));
- }catch{ $('students').replaceChildren();notice('تعذر تحديث المتابعة. لا تعتمد حالة إكمال غير مؤكدة؛ أعد تسجيل الدخول عند انتهاء الجلسة.');}
+  }notice('آخر تحقق / Last sync: '+time(r.serverNow));
+ }catch{lastRows=[];$('students').replaceChildren();notice('تعذر تحديث المتابعة. تحقق من الاتصال أو أعد تسجيل الدخول. / Cannot refresh.');}
+}
+async function openDetail(id){
+ const r=await api.details($('event').value,id,jwt);currentDetail=r;const box=$('detail');box.hidden=false;
+ let html='<div class="detail-head"><div><div class="eyebrow">ASSESSMENT REVIEW</div><h2>'+esc(r.name)+'</h2><p>'+esc(r.registration)+' · المحاولة / Attempt '+r.attempt+'</p></div><button id="closeDetail">إغلاق / Close</button></div>';
+ html+='<div class="notice">'+(r.grade?.reviewed?'تنقيط مراجع من الأستاذ / Teacher reviewed':'تصحيح آلي أولي قائم على معايير؛ لا ينفذ كود Python ويحتاج مراجعة الإجابات المكافئة. / Provisional rubric assessment; code is not executed.')+'</div>';
+ html+='<p>موعد إظهار النقطة / Release: <b>'+esc(time(r.releaseAt))+'</b></p>';
+ r.questions.forEach((q,i)=>{const item=r.grade?.items?.[i];html+='<section class="review-question"><h3>Q'+(i+1)+' · '+esc(q.title)+'</h3><p>'+esc(q.prompt)+'</p>'+(q.code?'<pre class="codebox">'+esc(q.code)+'</pre>':'')+'<h4>إجابة الطالب / Student answer</h4><pre class="codebox">'+esc(r.answers[i]||'—')+'</pre><label>النقطة / Points <input class="gradeInput" data-index="'+i+'" type="number" min="0" max="'+q.p+'" step="0.01" value="'+(item?.score??0)+'"> / '+q.p+'</label>'+(item?.criteria?'<ul>'+item.criteria.map(c=>'<li>'+esc(c.label)+': '+Number(c.earned).toFixed(2)+' / '+Number(c.max).toFixed(2)+'</li>').join('')+'</ul>':'')+'</section>';});
+ html+='<label>سبب المراجعة / Revision reason <textarea id="gradeReason" maxlength="1000"></textarea></label><div class="actions"><button id="saveGrade">حفظ التنقيط / Save marks</button><button id="grantReview">'+(r.reviewAllowed?'إيقاف المعاينة / Revoke review':'السماح بالمعاينة / Allow review')+'</button><button id="printDetail">طباعة / PDF</button></div><p id="detailNotice"></p>';
+ html+='<details><summary>سجل المحاولات والتعديلات / Audit history</summary>'+r.history.map(h=>'<article><b>'+esc(h.action)+'</b> — '+esc(time(h.at))+(h.snapshot?.reason?'<p>'+esc(h.snapshot.reason)+'</p>':'')+(h.action==='final_retry_authorized'?'<details><summary>المحاولة السابقة / Previous attempt</summary><pre>'+esc(JSON.stringify({answers:h.snapshot.answers,grade:h.snapshot.grade,finished_at:h.snapshot.finished_at},null,2))+'</pre></details>':'')+'</article>').join('')+'</details>';
+ box.innerHTML=html;$('closeDetail').onclick=()=>{box.hidden=true;};$('printDetail').onclick=()=>window.print();
+ $('grantReview').disabled=!r.reviewAllowed&&Date.parse(r.serverNow)<Date.parse(r.releaseAt);
+ if($('grantReview').disabled)$('detailNotice').textContent='لا يمكن فتح المعاينة قبل موعد الساعتين. / Review is locked until release.';
+ $('saveGrade').onclick=async()=>{try{const scores=[...box.querySelectorAll('.gradeInput')].map(x=>Number(x.value));await api.setGrade($('event').value,id,scores,$('gradeReason').value,jwt);await openDetail(id);await refresh();}catch(e){$('detailNotice').textContent='تحقق من النقاط وحدودها وسبب التعديل. / Check marks and reason. '+e.message;}};
+ $('grantReview').onclick=async()=>{try{await api.setReview($('event').value,id,!r.reviewAllowed,jwt);await openDetail(id);}catch(e){$('detailNotice').textContent=e.message;}};
+ box.scrollIntoView({behavior:'smooth'});
 }
 $('signIn').onclick=async()=>{
- if(!window.PME_SUPABASE_URL||!window.PME_PUBLIC_KEY||!window.PME_ADMISSION_ENDPOINT){notice('لم يتم ربط خدمة المتابعة بعد.');return;}
  $('signIn').disabled=true;
- try{const r=await fetch(window.PME_SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json',apikey:window.PME_PUBLIC_KEY},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});const body=await r.json();if(!r.ok)throw Error();jwt=body.access_token;$('password').value='';
- await loadStaffEvents();
- $('login').hidden=true;$('dashboard').hidden=false;updateSchedule();await refresh();clearInterval(timer);timer=setInterval(refresh,5000);
- }catch{notice('تعذر الدخول. تحقق من الحساب والاتصال.');}finally{$('signIn').disabled=false;}
+ try{const r=await fetch(window.PME_SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json',apikey:window.PME_PUBLIC_KEY},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});const body=await r.json();if(!r.ok)throw Error(body.msg||body.error_description||'Sign-in failed');jwt=body.access_token;$('password').value='';await loadStaffEvents();$('login').hidden=true;$('dashboard').hidden=false;updateSchedule();await refresh();clearInterval(timer);timer=setInterval(refresh,5000);
+ }catch(e){notice('تعذر الدخول / Sign-in failed: '+e.message);}finally{$('signIn').disabled=false;}
 };
-async function loadStaffEvents(){const data=await api.staffEvents(jwt);events=data.events;$('ownerTools').hidden=!data.isOwner;$('event').replaceChildren();for(const e of events){const o=document.createElement('option');o.value=e.id;o.textContent=e.title+' — '+e.room+(e.demo?' — تجريبي':'');$('event').append(o);}}
-$('signUp').onclick=async()=>{if(!window.PME_SUPABASE_URL)return;try{const r=await fetch(window.PME_SUPABASE_URL+'/auth/v1/signup',{method:'POST',headers:{'Content-Type':'application/json',apikey:window.PME_PUBLIC_KEY},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});if(!r.ok)throw Error();notice('تحقق من بريدك لتأكيد الحساب، ثم ارجع إلى هذه الصفحة وسجّل الدخول.');}catch{notice('تعذر إنشاء الحساب. استخدم كلمة مرور قوية وتحقق من البريد.');}};
-async function create(demo){try{const starts=demo?new Date(Date.now()+120000).toISOString():new Date($('newStart').value+':00+01:00').toISOString();await api.createEvent({title:demo?'تجربة نظام الاختبار':$('newTitle').value,room:demo?'قاعة تجريبية':$('newRoom').value,startsAt:starts,supervisorEmail:demo?'':$('newStaff').value,demo},jwt);await loadStaffEvents();updateSchedule();await refresh();}catch{notice('تعذر إنشاء الجلسة. تحقق من البيانات والصلاحيات.');}}
+async function loadStaffEvents(){const data=await api.staffEvents(jwt);events=data.events;$('ownerTools').hidden=!data.isOwner;const previous=$('event').value;$('event').replaceChildren();for(const e of events){const o=document.createElement('option');o.value=e.id;o.textContent=e.title+' — '+e.room+(e.demo?' — تجريبي / Demo':'');$('event').append(o);}if(events.some(e=>e.id===previous))$('event').value=previous;}
+$('signUp').onclick=async()=>{try{const r=await fetch(window.PME_SUPABASE_URL+'/auth/v1/signup',{method:'POST',headers:{'Content-Type':'application/json',apikey:window.PME_PUBLIC_KEY},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});if(!r.ok)throw Error();notice('أكّد بريدك ثم سجّل الدخول / Confirm your email, then sign in.');}catch{notice('تعذر إنشاء الحساب / Could not create account.');}};
+async function create(demo){try{const starts=demo?new Date(Date.now()+120000).toISOString():new Date($('newStart').value+':00+01:00').toISOString();const r=await api.createEvent({title:demo?'Python • AI — تجربة التقييم':$('newTitle').value,room:demo?'قاعة تجريبية':$('newRoom').value,startsAt:starts,supervisorEmail:demo?'':$('newStaff').value,teacherEmail:demo?'':$('newTeacher').value,demo},jwt);await loadStaffEvents();$('event').value=r.id;updateSchedule();await refresh();}catch(e){notice('تعذر إنشاء الجلسة / Could not create event: '+e.message);}}
 $('newDemo').onclick=()=>create(true);$('newOfficial').onclick=()=>create(false);
-function updateSchedule(){const e=events.find(x=>x.id===$('event').value);$('schedule').textContent=e?'القاعة: '+e.room+' | الحضور: '+time(e.checkinAt)+' | البداية: '+time(e.startsAt)+' | المدة: 30 دقيقة لكل طالب من بدايته':'';}
+$('assignTeacher').onclick=async()=>{try{await api.assignTeacher($('event').value,$('teacherEmail').value,jwt);notice('تم تعيين مسؤول المقياس / Teacher assigned.');}catch(e){notice(e.message);}};
+function updateSchedule(){const e=events.find(x=>x.id===$('event').value);$('schedule').textContent=e?'القاعة / Room: '+e.room+' | الحضور / Check-in: '+time(e.checkinAt)+' | البداية / Start: '+time(e.startsAt)+' | 30 min per student':'';$('detail').hidden=true;}
 $('event').onchange=()=>{updateSchedule();refresh();};$('refresh').onclick=refresh;
-$('logout').onclick=()=>{jwt=null;clearInterval(timer);$('students').replaceChildren();$('dashboard').hidden=true;$('login').hidden=false;notice('تم تسجيل الخروج.');};
-notice(window.PME_ADMISSION_ENDPOINT?'سجّل الدخول بحساب حارس مخوّل لهذا الاختبار.':'التحديث قيد الإعداد: خدمة المتابعة لم تُفعّل بعد.');
+$('exportCsv').onclick=()=>{if(!lastRows.length)return;const safe=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const rows=[['Name','Registration','Attempt','Status','Score /15','Reviewed','Release time'],...lastRows.map(s=>[s.name,s.registration,s.attempt,s.state,s.score,s.reviewed,time(s.releaseAt)])];const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(safe).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='Python_Exam_Results.csv';a.click();URL.revokeObjectURL(url);};
+$('logout').onclick=()=>{jwt=null;clearInterval(timer);lastRows=[];$('students').replaceChildren();$('detail').hidden=true;$('dashboard').hidden=true;$('login').hidden=false;notice('تم تسجيل الخروج / Signed out.');};
+if(location.hash.includes('access_token'))history.replaceState(null,'',location.pathname+location.search);
+notice('حضور موثّق • تصحيح مركزي • نشر مؤجل • معاينة فردية / Verified attendance • Central grading • Timed release');
 })();
