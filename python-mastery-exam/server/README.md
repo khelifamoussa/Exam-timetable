@@ -11,7 +11,7 @@ The deployed service uses a separate Supabase project. `admission.sql` is the st
 - Autosave uses monotonically increasing versions, so delayed requests cannot overwrite newer answers.
 - Hidden/pagehide events save and permanently close the attempt, including in the waiting room. Blur/keyboard focus and internal question navigation do not close it.
 - Explicit completion is shown as successful only after server acknowledgement. The supervisor gets a separate `mayLeave` flag: explicit completion or the student's deadline allows permission to leave; lost connectivity or a page exit does not imply early permission.
-- Only the owner can authorize a second and final attempt. The first record is preserved in an audit snapshot; the old token is invalidated. No third attempt is possible. The student has 30 minutes to claim an authorized retry and then a 30-minute exam.
+- The owner or an assigned invigilator/teacher can authorize a second and final attempt. The first record is preserved in an audit snapshot; the old token is invalidated. No third attempt is possible. The student has 30 minutes to claim an authorized retry and then a 30-minute exam.
 
 ## Administration
 
@@ -23,7 +23,7 @@ The owner creates a password account using the selected owner email, verifies th
 
 1. Apply `admission.sql` once through a named migration. Subsequent changes require a new migration.
 2. Generate deployment-only `roster.ts` using `prepare-roster.py`; do not commit that generated identity dataset.
-3. Deploy `admission.ts` plus `roster.ts` as `pme-admission`, `verify_jwt:false`. The handler performs roster/session authentication for students and validates Supabase Auth for staff. The service-role key stays server-side.
+3. Apply `results-migration.sql` after the base migration. Deploy `admission.ts`, `exam-engine.mjs` and `roster.ts` as `pme-admission`, `verify_jwt:false`. The handler performs roster/session authentication for students and validates Supabase Auth for staff. The service-role key stays server-side.
 4. Configure the public project URL/key and endpoint in `../session-config.js`.
 5. Seed the selected owner's email in `pme_owners` through a trusted database connection.
 
@@ -31,4 +31,7 @@ The owner creates a password account using the selected owner email, verifies th
 
 Node tests cover the real SQL in PGlite, including presence approval, official-start gate, individual deadline, conflicting sessions, terminal exit, monotonic saves, owner-only final retry and denied anonymous RPC/table access. Live API tests additionally cover simultaneous check-in and save/exit behavior. DOM integration tests with controlled server responses exercise the student flow and owner dashboard. A Playwright browser test is included, but was not run here because browser download was unavailable (HTTP 403).
 
-Browser visibility is best effort: forcibly killing the browser may suppress events, and an offline exit cannot reach the server until reconnection. The durable outbox replays terminal operations; reservations cannot be stolen during network loss. This is not a kiosk browser, and cannot prevent use of another device or deliberately modified JavaScript. Name + registration login is retained from the original app and does not prove identity; the invigilator must verify the physically present person. The original local deterministic score display is retained; it is not a secure grading engine. Results/answers are stored centrally, but a teacher grading/export screen is outside this change.
+Browser visibility is best effort: forcibly killing the browser may suppress events, and an offline exit cannot reach the server until reconnection. The durable outbox replays terminal operations; reservations cannot be stolen during network loss. This is not a kiosk browser, and cannot prevent use of another device or deliberately modified JavaScript. Name + registration login is retained from the original app and does not prove identity; the invigilator must verify the physically present person. Questions and rubric scoring now run on the server. This is a provisional static rubric, not Python execution; teachers must review semantically equivalent solutions. Teachers/owners can inspect answers, adjust per-question marks with an audit reason, export CSV and print reviews. Invigilators see totals and can grant the last retry, but cannot inspect or change marks. The server withholds student scores until two hours after max(deadline, closure); answer/point review additionally requires an individual teacher permission after that time. Student result lookup uses the existing name/registration credentials and does not reopen an attempt.
+
+
+Use `node --test tests/exam-results.test.cjs tests/exam-dom.test.cjs tests/exam-session.test.cjs` with PGlite 0.3.14 and jsdom 26.1.0 available. `tests/exam-admission.test.cjs` validates the original base schema; the results test validates the migrated schema.

@@ -10,6 +10,13 @@ class AdmissionClient{
   const r=await response.json();if(r.error)throw Error(r.error);
   if(r.serverNow)this.offset=Date.parse(r.serverNow)-Date.now();return r;
  }
+ identify(name,mat){this.credentials={name,mat,token:crypto.randomUUID()};}
+ result(event){return this.request('result',event);}
+ requestReview(event){return this.request('request_review',event);}
+ details(event,id,jwt){return this.request('details',event,{admissionId:id},jwt);}
+ setGrade(event,id,scores,reason,jwt){return this.request('set_grade',event,{admissionId:id,scores,reason},jwt);}
+ setReview(event,id,allowed,jwt){return this.request('set_review',event,{admissionId:id,allowed},jwt);}
+ assignTeacher(event,email,jwt){return this.request('assign_teacher',event,{email},jwt);}
  events(){return this.request('events',null);}
  async checkin(event,name,mat){await this.flush();this.credentials={name,mat,token:crypto.randomUUID()};this.version=0;return this.request('checkin',event);}
  pending(){try{return JSON.parse(localStorage.getItem('pme_admission_outbox')||'[]');}catch{return [];}}
