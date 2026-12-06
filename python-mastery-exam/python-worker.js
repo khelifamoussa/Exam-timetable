@@ -1,0 +1,3 @@
+importScripts("https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js");
+let runtime;
+self.onmessage=async ({data})=>{try{runtime ||= await loadPyodide();let count=0;const emit=(kind,text)=>{if(count<30000){text=String(text).slice(0,30000-count);count+=text.length;postMessage({kind,text});}};runtime.setStdout({batched:t=>emit("stdout",t)});runtime.setStderr({batched:t=>emit("stderr",t)});let lines=data.stdin.split("\n");runtime.setStdin({stdin:()=>lines.length?lines.shift():null});let ns=runtime.toPy({});try{await runtime.runPythonAsync(data.code,{globals:ns});}finally{ns.destroy();}postMessage({kind:"done"});}catch(e){postMessage({kind:"stderr",text:String(e).slice(0,12000)});postMessage({kind:"done"});}};
