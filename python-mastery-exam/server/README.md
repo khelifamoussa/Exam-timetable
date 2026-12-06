@@ -79,3 +79,9 @@ requires the synthetic roster identity `LOCAL001 / Local Learner`. Set
 `PME_LOCAL_STAFF`, `PME_LOCAL_PASSWORD`, `PME_LOCAL_ANON` and `PME_TEST_ORIGIN` for
 the isolated deployment. PDF printing uses the browser system dialog. Select
 **Save as PDF** to save a single answer sheet or a batch from the faculty dashboard.
+
+If model answers are needed, configure `PME_REFERENCE_SOLUTIONS` as a private JSON
+mapping of exercise IDs to Python source in the Edge Function environment. The
+power solution can use `{{voltage}}`. Keep this secret outside the public repository.
+Reference answers appear only after the session enables them and the teacher grants review.
+Private grading inputs are generated inside the admission function for each attempt.

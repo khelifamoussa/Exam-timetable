@@ -10,6 +10,7 @@ const studentActions = new Set(['checkin','status','result','request_review','be
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const tokenUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const encode = new TextEncoder();
+const references=JSON.parse(Deno.env.get('PME_REFERENCE_SOLUTIONS')||'{}');
 
 function h32(s:string) {
   let h=2166136261;
@@ -100,7 +101,7 @@ Deno.serve(async (req:Request) => {
         const status=await rpc('status',{});
         if (status.error) return json(status);
         if (status.assessment) {
-          payload={attemptId:status.attemptId,questions:generateLab(status.assessment,studentKey+'|'+b.event,status.attempt)};
+          payload={attemptId:status.attemptId,questions:generateLab(status.assessment,studentKey+'|'+b.event,status.attempt,references)};
         } else {
           payload={variants:[generateQuestions(mat,1),generateQuestions(mat,2)]};
         }

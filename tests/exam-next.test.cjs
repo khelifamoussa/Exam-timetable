@@ -51,7 +51,7 @@ test('additive migration preserves a legacy grade and enforces timed, role-scope
     assert.equal((await rpc('begin')).error,'not_started');
     await db.query(`update public.pme_exam_events set starts_at=now()-interval '10 seconds' where id=$1`,[event]);
     const {generateLab}=await import('../python-mastery-exam/server/exercises.mjs');
-    const fresh=generateLab(config,event,1);
+    const fresh=generateLab(config,event,1,{linear:'INFINITE'});
     const started=await rpc('begin',{payload:{attemptId:checked.attemptId,questions:fresh}});
     assert.equal(started.state,'active');
     assert.equal(started.questions.length,2);
