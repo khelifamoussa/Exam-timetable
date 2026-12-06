@@ -1,0 +1,46 @@
+name: Python exam sandbox preflight
+
+on:
+  push:
+    branches: [codex/python-exam-stabilization]
+    paths:
+      - '.github/workflows/python-exam-sandbox.yml'
+      - 'python-mastery-exam/server/judge/**'
+
+permissions:
+  contents: read
+
+jobs:
+  sandbox:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Fetch the draft revision
+        run: |
+          git init .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+
+      - name: Start rootless Docker on the test runner
+        run: |
+          if ! command -v dockerd-rootless-setuptool.sh >/dev/null || ! command -v newuidmap >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y docker-ce-rootless-extras uidmap
+          fi
+          runner_uid=$(id -u)
+          export XDG_RUNTIME_DIR="/run/user/$runner_uid"
+          export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+          sudo loginctl enable-linger "$(id -un)"
+          sudo systemctl start "user@$runner_uid.service"
+          sudo systemctl set-property --runtime "user@$runner_uid.service" 'Delegate=cpu cpuset io memory pids'
+          dockerd-rootless-setuptool.sh install --force
+          systemctl --user start docker.service
+          echo "PME_DOCKER_SOCKET=$XDG_RUNTIME_DIR/docker.sock" >> "$GITHUB_ENV"
+
+      - name: Exercise the production Python sandbox
+        run: |
+          image=$(sed -n "s/^const image = '\([^']*\)';$/\1/p" python-mastery-exam/server/judge/python.mjs)
+          test -n "$image"
+          docker --host="unix://$PME_DOCKER_SOCKET" pull "$image"
+          node python-mastery-exam/server/judge/service.mjs --check
