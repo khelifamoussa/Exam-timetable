@@ -6,8 +6,8 @@ class AdmissionClient{
  async request(action,event,payload={},accessToken,credentials=this.credentials){
   if(!this.endpoint)throw Error('backend_not_configured');
   const response=await fetch(this.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,event,...credentials,payload,accessToken}),keepalive:true,signal:AbortSignal.timeout(15000)});
-  if(!response.ok)throw Error('connection_error');
-  const r=await response.json();if(r.error)throw Error(r.error);
+  let r;try{r=await response.json();}catch{throw Error('connection_error');}
+  if(r.error)throw Error(r.error);if(!response.ok)throw Error('connection_error');
   if(r.serverNow)this.offset=Date.parse(r.serverNow)-Date.now();return r;
  }
  identify(name,mat){this.credentials={name,mat,token:crypto.randomUUID()};}
