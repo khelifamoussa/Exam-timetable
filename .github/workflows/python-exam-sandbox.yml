@@ -1,12 +1,12 @@
-name: Python exam sandbox preflight
+name: Python exam isolated integration
 
 on:
   push:
     branches: [codex/python-exam-stabilization]
     paths:
       - '.github/workflows/python-exam-sandbox.yml'
-      - 'python-mastery-exam/server/judge/**'
-      - 'tests/exam-judge-smoke.mjs'
+      - 'python-mastery-exam/**'
+      - 'tests/exam-*'
 
 permissions:
   contents: read
@@ -14,7 +14,7 @@ permissions:
 jobs:
   sandbox:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - name: Fetch the draft revision
         run: |
@@ -53,3 +53,31 @@ jobs:
           docker --host="unix://$PME_DOCKER_SOCKET" pull "$image"
           node python-mastery-exam/server/judge/service.mjs --check
           node tests/exam-judge-smoke.mjs
+
+      - name: Start a disposable Supabase stack
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pme-tools" --no-audit --no-fund supabase@3.5.0 deno@2.9.6 playwright@1.65.2
+          tool_dir="$RUNNER_TEMP/pme-tools/node_modules/.bin"
+          mkdir -p "$RUNNER_TEMP/pme-supabase"
+          test -S /var/run/docker.sock
+          export DOCKER_HOST=unix:///var/run/docker.sock
+          "$tool_dir/supabase" --workdir "$RUNNER_TEMP/pme-supabase" init
+          migrations="$RUNNER_TEMP/pme-supabase/supabase/migrations"
+          mkdir -p "$migrations"
+          cp python-mastery-exam/server/admission.sql "$migrations/20261202162544_supervised_exam_admission.sql"
+          cp python-mastery-exam/server/results-migration.sql "$migrations/20261202210716_exam_results.sql"
+          cp python-mastery-exam/server/supabase/migrations/*.sql "$migrations/"
+          echo "insert into public.pme_owners values ('faculty@example.test');" > "$migrations/20261206235959_ci_owner.sql"
+          "$tool_dir/supabase" --workdir "$RUNNER_TEMP/pme-supabase" start -x storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/pme-supabase.log" 2>&1 || {
+            tail -60 "$RUNNER_TEMP/pme-supabase.log"
+            exit 1
+          }
+          umask 077
+          "$tool_dir/supabase" --workdir "$RUNNER_TEMP/pme-supabase" status -o json > "$RUNNER_TEMP/pme-supabase-status.json"
+
+      - name: Verify student, faculty, grading, reports and concurrent submissions
+        run: |
+          tool_dir="$RUNNER_TEMP/pme-tools/node_modules/.bin"
+          "$tool_dir/playwright" install --with-deps chromium
+          export NODE_PATH="$RUNNER_TEMP/pme-tools/node_modules"
+          node tests/exam-ci.mjs "$RUNNER_TEMP/pme-supabase-status.json" "$tool_dir/deno" "$RUNNER_TEMP/pme-edge"

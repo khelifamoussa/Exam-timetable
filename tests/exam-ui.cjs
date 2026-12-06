@@ -16,13 +16,13 @@ async function main(){
   const auth=await fetch(base+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json',apikey:process.env.PME_LOCAL_ANON||'local-development-key'},
     body:JSON.stringify({email:process.env.PME_LOCAL_STAFF||'faculty@example.test',password:process.env.PME_LOCAL_PASSWORD||'TrainingOnly!2026'})});
   const {access_token:accessToken}=await auth.json();assert.ok(accessToken);
-  const startsAt=new Date(Date.now()+24_000).toISOString();
+  const startsAt=new Date(Date.now()+40_000).toISOString();
   const assessment={checkin:15,duration:2,attempts:1,releaseDelay:0,specialty:'ELT',group:'01',exercises:['linear','measurements'],marks:[8,12]};
   const event=await command('manage_event',{accessToken,payload:{title:'PME integration case',room:'Integration 120',startsAt,assessment}});
   assert.ok(event.id,JSON.stringify(event));
   const bad=await command('checkin',{event:event.id,name:'Not OnRoster',mat:'FAKE099',token:randomUUID()});
   check(bad.error==='invalid_identity','server rejects an unregistered student');
-  const browser=await chromium.launch({executablePath:process.env.PME_TEST_CHROMIUM||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+  const browser=await chromium.launch({executablePath:process.env.PME_TEST_CHROMIUM,headless:true,args:['--no-sandbox']});
   const studentContext=await browser.newContext({viewport:{width:1280,height:900}});
   const teacherContext=await browser.newContext({viewport:{width:1440,height:1000}});
   const student=await studentContext.newPage(),teacher=await teacherContext.newPage();
@@ -61,12 +61,14 @@ async function main(){
     await row.getByRole('button',{name:/Approve/}).click();
     await student.getByText('Presence confirmed.',{exact:false}).waitFor();
     check(await student.locator('#beginActual').isHidden(),'approval before server start cannot begin the exam');
-    await student.locator('.cm-content').waitFor({timeout:42000});
+    await student.locator('.cm-content').waitFor({timeout:60000});
     check(Date.now()>=Date.parse(startsAt),'student automatically enters when server permits without reload');
     await teacher.locator('#refresh').click();
     await row.getByText(/Active/).waitFor();
     check(true,'faculty sees active state');
     check(await student.locator('.lab-tabs button').count()===2,'two exercises are presented');
+    check(await student.locator('.lab-question-languages [lang="ar"][dir="rtl"]').isVisible() &&
+      await student.locator('.lab-question-languages [lang="en"][dir="ltr"]').isVisible(),'both exercise languages are visible in their correct directions');
     const editor=()=>student.locator('.cm-content');
     async function source(code) {
       await editor().focus();
@@ -74,6 +76,7 @@ async function main(){
       await student.keyboard.insertText(code);
     }
     await source('print(1/0)');
+    const firstRunAt=Date.now();
     await student.locator('#runCode').click();
     await student.locator('.lab-stderr').getByText('ZeroDivisionError',{exact:false}).waitFor({timeout:15000});
     check(await student.locator('.python-error-line').count()===1,'CPython exception is displayed and the failing editor line is highlighted');
@@ -81,6 +84,7 @@ async function main(){
     const first='a=int(input())\nb=int(input())\nif a:\n    print(f"{-b/a:.2f}")\nelse:\n    print("NONE")';
     await source(first);
     await student.locator('#stdin').fill('2\n-8');
+    await new Promise(resolve=>setTimeout(resolve,Math.max(0,1400-(Date.now()-firstRunAt))));
     await student.locator('#runCode').click();
     await student.locator('.lab-stdout').getByText('4.00',{exact:true}).waitFor({timeout:15000});
     check((await student.locator('.lab-console-meta').textContent()).includes('Python 3.12.12'),'real CPython executed stdin and produced expected output');
