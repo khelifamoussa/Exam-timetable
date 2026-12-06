@@ -25,8 +25,12 @@ jobs:
       - name: Start rootless Docker on the test runner
         run: |
           if ! command -v dockerd-rootless-setuptool.sh >/dev/null || ! command -v newuidmap >/dev/null; then
+            sudo install -d -m 0755 /etc/apt/keyrings
+            curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo tee /etc/apt/keyrings/pme-docker.asc >/dev/null
+            echo 'deb [signed-by=/etc/apt/keyrings/pme-docker.asc] https://download.docker.com/linux/ubuntu noble stable' |
+              sudo tee /etc/apt/sources.list.d/pme-docker.list >/dev/null
             sudo apt-get update
-            sudo apt-get install -y docker-ce-rootless-extras uidmap
+            sudo apt-get install -y docker-ce docker-ce-cli docker-ce-rootless-extras uidmap
           fi
           runner_uid=$(id -u)
           export XDG_RUNTIME_DIR="/run/user/$runner_uid"
