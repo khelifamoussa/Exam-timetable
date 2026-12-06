@@ -1,23 +1,41 @@
-function h32(s){var h=2166136261>>>0;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
-
-function rng(seed){var a=h32(seed)||1;return function(){a+=0x6D2B79F5;var t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}}
+// Server-only deterministic question generation. Rubric checks are provisional, not secure code execution.
+function h32(s){let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){let a=h32(seed)||1;return function(){a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}}
 function rint(r,a,b){return Math.floor(r()*(b-a+1))+a}
-
-function baseQuestions(mat,n){var r=rng(mat+'|'+n+'|PY26');var a=rint(r,2,8),b=rint(r,1,9),m=rint(r,2,5),stop=rint(r,4,8),coef=rint(r,2,7),cons=rint(r,2,10),q=[];q.push({p:1,title:'Code output & trace',prompt:'Predict the exact output and explain why.',code:'x = '+a+'\ny = '+b+'\nprint(x * 2 + y)',kind:'text',ans:String(a*2+b)});q.push({p:1.5,title:'Debugging',prompt:'Correct the code. Keep the intended behaviour.',code:'value = '+m+'\nif value > 2\n    pritn("HIGH")',kind:'code',checks:['if value > 2:','print("HIGH")']});q.push({p:1.5,title:'Conditions',prompt:'Write code that prints PASS when score >= '+(10+b%4)+' and RETRY otherwise.',code:'score = '+(8+b),kind:'code',checks:['if','else','print']});q.push({p:2,title:'for / range control',prompt:'Write a loop that prints every integer from 1 through '+stop+' INCLUDED. Explain the stop value.',code:'',kind:'code',checks:['range(1, '+(stop+1)+')','for']});q.push({p:2,title:'First-degree equation',prompt:'Solve '+coef+'*x + '+cons+' = 0. Give x and write Python code that handles a == 0.',code:'a = '+coef+'\nb = '+cons,kind:'code',numeric:-cons/coef,checks:['if','a == 0']});q.push({p:2,title:'Calculator modification',prompt:'Complete a calculator branch for division and protect against division by zero.',code:'a = 12\nb = '+m+'\nop = "/"\n# complete here',kind:'code',checks:['/','0','if']});q.push({p:2,title:'Pydroid 3 / Matplotlib',prompt:'Correct the two mistakes and explain why the graph may fail when Matplotlib is missing.',code:'import matplotlib.pyplot as plt\nxs=[]\nys=[]\nfor x in range(-2,3):\n    xs.append()\n    ys.append(x*x)\nplot.plot(xs,ys)\nplt.show()',kind:'code',checks:['xs.append(x)','plt.plot','matplotlib']});q.push({p:3,title:'Integrated challenge',prompt:'Build xs and ys for y = '+m+'*x*x - '+b+' with x from -3 to 3 INCLUDED, then print max(ys).',code:'',kind:'code',checks:['range(-3, 4)','append','max','x*x']});return q}
-
-export function generateQuestions(mat,n){
- const q=baseQuestions(mat,n);
- const rule=(label,pattern)=>({label,pattern});
- q[0].rules=[rule('Exact numeric output', '^\\s*'+q[0].ans+'(\\s|$)')];
- q[1].rules=[rule('Condition colon','if\\s+value\\s*>\\s*2\\s*:'),rule('Print HIGH', 'print\\s*\\(\\s*["\']HIGH["\']\\s*\\)')];
- const threshold=q[2].prompt.match(/>= (\d+)/)[1];
- q[2].rules=[rule('Threshold condition','if\\s+score\\s*>=\\s*'+threshold+'\\s*:'),rule('Both output branches','print[\\s\\S]*PASS[\\s\\S]*else\\s*:[\\s\\S]*print[\\s\\S]*RETRY')];
- const stop=q[3].prompt.match(/through (\d+)/)[1];
- q[3].rules=[rule('Inclusive range','for\\s+\\w+\\s+in\\s+range\\s*\\(\\s*1\\s*,\\s*'+(Number(stop)+1)+'\\s*\\)\\s*:'),rule('Print loop value','print\\s*\\(\\s*\\w+\\s*\\)')];
- q[4].rules=[rule('Handle zero coefficient','if\\s+a\\s*==\\s*0\\s*:'),rule('Compute root','-\\s*b\\s*/\\s*a')];
- q[5].rules=[rule('Division by zero guard','if\\s+b\\s*(==|!=)\\s*0\\s*:'),rule('Division expression','a\\s*/\\s*b')];
- q[6].rules=[rule('Append x','xs\\.append\\s*\\(\\s*x\\s*\\)'),rule('Use pyplot plot','plt\\.plot\\s*\\(\\s*xs\\s*,\\s*ys\\s*\\)'),rule('Dependency explanation','matplotlib')];
- const pars=q[7].prompt.match(/y = (\d+)\*x\*x - (\d+)/);
- q[7].rules=[rule('Inclusive x range','range\\s*\\(\\s*-3\\s*,\\s*4\\s*\\)'),rule('Quadratic expression',pars[1]+'\\s*\\*\\s*(x\\s*\\*\\s*x|x\\s*\\*\\*\\s*2)\\s*-\\s*'+pars[2]),rule('Append samples','append\\s*\\('),rule('Print maximum','print\\s*\\(\\s*max\\s*\\(\\s*ys\\s*\\)\\s*\\)')];
- q.forEach((x,i)=>{x.rules.forEach(r=>r.points=x.p/x.rules.length);x.number=i+1;});return q;
+const rule=(label,pattern,points)=>({label,pattern,points});
+export function generateQuestions(registration,attempt){
+ const r=rng(registration+'|'+attempt+'|PYTHON-LAB-2026');
+ const threshold=rint(r,11,14),voltage=r()<.5?380:400,limit=rint(r,5,7)*1000;
+ return [
+  {number:1,p:5,suggestedMinutes:7,kind:'code',title:'Exercise 1 — Input, calculation and comparison / الإدخال والحساب والمقارنة',
+   prompt:'Write a complete Python program. Read TWO integers (one per line). Print their sum on the first output line and the greater integer on the second line. / اكتب برنامجا يقرأ عددين صحيحين ثم يطبع المجموع وبعده العدد الأكبر.',
+   code:'# Exercise 1 — write your Python solution below\n',stdinExample:'4\n7',
+   rules:[
+    rule('Read integers using input()',/int\s*\(\s*input\s*\(/.source,2),
+    rule('Compute the sum',/\+/.source,1),
+    rule('Compare two values',/max\s*\(|if\s+/.source,1),
+    rule('Print the results',/print\s*\(/.source,1)]},
+  {number:2,p:7,suggestedMinutes:10,kind:'code',title:'Exercise 2 — Loops, lists and average / الحلقات والقوائم والمتوسط',
+   prompt:'Read exactly FIVE numerical measurements (one per input line). Compute and print their arithmetic mean. Then print PASS when the mean is at least '+threshold+', otherwise print RETRY. Your program must work for different inputs. / اقرأ خمس قيم، احسب المتوسط واطبعه ثم اطبع PASS إذا بلغ '+threshold+' أو أكثر، وإلا RETRY.',
+   code:'# Exercise 2 — read five values and compute their mean\n',stdinExample:'10\n12\n14\n16\n18',
+   rules:[
+    rule('Read from standard input',/input\s*\(/.source,1),
+    rule('Repeat to collect values',/for\s+|while\s+/.source,1.5),
+    rule('Collect or accumulate measurements',/append\s*\(|\+=/.source,1),
+    rule('Compute an average',/sum\s*\(|\/\s*(?:5|len\s*\()/.source,1.5),
+    rule('Use a conditional',/if\s+/.source,1),
+    rule('Print PASS or RETRY',/PASS|RETRY/.source,1)]},
+  {number:3,p:8,suggestedMinutes:13,kind:'code',title:'Exercise 3 — Electrical power laboratory / مخبر الاستطاعة الكهربائية',
+   prompt:'A three-phase circuit has line voltage U = '+voltage+' V and power factor cos(phi) = 0.85. Read THREE current values in amperes (one per line). For each reading compute P = sqrt(3) * U * I * 0.85 in watts. Print the maximum power, rounded to 2 decimals; then print OVERLOAD if that maximum exceeds '+limit+' W, or NORMAL otherwise. / احسب الاستطاعة لثلاث قراءات للتيار واطبع الاستطاعة العظمى وحالة الحمل.',
+   code:'# Exercise 3 — 3-phase active power\n# P = sqrt(3) * U * I * cos_phi\n',stdinExample:'8\n12\n16',
+   rules:[
+    rule('Read measurement inputs',/input\s*\(/.source,1),
+    rule('Process repeated readings',/for\s+|while\s+/.source,1),
+    rule('Use square root of three',/sqrt\s*\(|3\s*\*\*\s*0\.5/.source,1),
+    rule('Use line voltage',String(voltage),1),
+    rule('Use power factor',/0\.85/.source,1),
+    rule('Save or compare calculated power',/append\s*\(|max\s*\(/.source,1),
+    rule('Print a computed result',/print\s*\(/.source,1),
+    rule('Classify overload',/OVERLOAD|NORMAL/.source,1)]}
+ ];
 }
