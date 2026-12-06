@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/python-exam-sandbox.yml'
       - 'python-mastery-exam/server/judge/**'
+      - 'tests/exam-judge-smoke.mjs'
 
 permissions:
   contents: read
@@ -35,9 +36,12 @@ jobs:
           runner_uid=$(id -u)
           export XDG_RUNTIME_DIR="/run/user/$runner_uid"
           export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+          sudo install -d -m 0755 /etc/systemd/system/user@.service.d
+          printf '[Service]\nDelegate=cpu cpuset io memory pids\n' |
+            sudo tee /etc/systemd/system/user@.service.d/pme-delegate.conf >/dev/null
+          sudo systemctl daemon-reload
           sudo loginctl enable-linger "$(id -un)"
-          sudo systemctl start "user@$runner_uid.service"
-          sudo systemctl set-property --runtime "user@$runner_uid.service" 'Delegate=cpu cpuset io memory pids'
+          sudo systemctl restart "user@$runner_uid.service"
           dockerd-rootless-setuptool.sh install --force
           systemctl --user start docker.service
           echo "PME_DOCKER_SOCKET=$XDG_RUNTIME_DIR/docker.sock" >> "$GITHUB_ENV"
@@ -48,3 +52,4 @@ jobs:
           test -n "$image"
           docker --host="unix://$PME_DOCKER_SOCKET" pull "$image"
           node python-mastery-exam/server/judge/service.mjs --check
+          node tests/exam-judge-smoke.mjs
