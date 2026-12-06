@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Python Mastery Exam · Faculty</title>
-  <link rel="stylesheet" href="lab.css?v=next-gen-1">
-  <link rel="stylesheet" href="faculty.css?v=next-gen-1">
+  <link rel="stylesheet" href="lab.css?v=next-gen-2">
+  <link rel="stylesheet" href="faculty.css?v=next-gen-2">
   <link rel="stylesheet" href="report.css?v=next-gen-1">
 </head>
 <body>
@@ -25,17 +25,27 @@
   </section>
   <p id="notice" role="status"></p>
   <section id="dashboard" hidden>
-    <section class="faculty-panel">
-      <div class="faculty-toolbar">
-        <label for="event">الجلسة / Session <select id="event"></select></label>
-        <button id="refresh" class="landing-secondary">تحديث / Refresh</button>
-        <button id="exportCsv" class="landing-secondary">CSV</button>
-        <button id="printAll" class="landing-secondary" hidden>أوراق PDF / Answer sheets</button>
-        <button id="logout" class="landing-secondary">خروج / Sign out</button>
+    <section class="faculty-session">
+      <div class="session-overview">
+        <div>
+          <label class="session-label" for="event">جلسة الاختبار / Exam session</label>
+          <select id="event"></select>
+          <p id="schedule"></p>
+        </div>
+        <div class="faculty-toolbar session-actions">
+          <button id="refresh" class="landing-secondary">تحديث / Refresh</button>
+          <button id="exportCsv" class="landing-secondary">تصدير CSV</button>
+          <button id="printAll" class="landing-secondary" hidden>أوراق PDF</button>
+          <button id="logout" class="landing-secondary sign-out">خروج / Sign out</button>
+        </div>
       </div>
-      <p id="schedule"></p>
       <div class="faculty-metrics" id="metrics"></div>
     </section>
+    <nav class="faculty-nav" aria-label="أقسام لوحة الأستاذ / Faculty sections">
+      <a href="#rosterPanel">الطلبة والحضور / Roster</a>
+      <a href="#analytics" id="analyticsLink" hidden>التحليلات / Analytics</a>
+      <a href="#ownerTools" id="settingsLink" hidden>إدارة الاختبارات / Exam setup</a>
+    </nav>
     <section id="ownerTools" class="faculty-panel" hidden>
       <div class="faculty-toolbar">
         <button id="newDemo" class="landing-primary">تجربة تبدأ بعد دقيقتين / New demo</button>
@@ -45,8 +55,9 @@
         <label for="teacherEmail">البريد / Email</label><input id="teacherEmail" type="email" dir="ltr"><button id="assignTeacher" class="landing-secondary">تعيين / Assign</button>
       </details>
     </section>
-    <section class="faculty-panel">
-      <div class="faculty-toolbar">
+    <section id="rosterPanel" class="faculty-panel">
+      <div class="faculty-section-head"><h2>الطلبة والحضور <span>Roster</span></h2><span id="rosterCount" role="status"></span></div>
+      <div class="faculty-toolbar roster-filters">
         <input id="filter" type="search" aria-label="بحث / Search" placeholder="الاسم أو رقم التسجيل / Search">
         <select id="filterState" aria-label="الحالة / Status"><option value="">كل الحالات / All states</option></select>
         <select id="filterSpecialty" aria-label="التخصص / Specialty"><option value="">كل التخصصات / All specialties</option></select>
@@ -54,11 +65,17 @@
         <button id="approveMany" class="landing-secondary" hidden>تأكيد حضور المحددين / Approve selected</button>
         <button id="editEvent" class="landing-secondary" hidden>تعديل الجلسة / Edit session</button>
       </div>
-      <div class="faculty-scroll"><table><thead><tr>
+      <div class="faculty-scroll" tabindex="0" aria-label="جدول الطلبة / Student roster"><table><thead><tr>
         <th scope="col">الطالب / Student</th><th scope="col">التسجيل / ID</th><th scope="col">التخصص والفوج / Cohort</th>
         <th scope="col">المحاولة / Attempt</th><th scope="col">الحالة / State</th><th scope="col">الوقت / Time</th>
         <th scope="col">آخر حفظ / Saved</th><th scope="col">العلامة / Mark</th><th scope="col">الإجراءات / Actions</th>
       </tr></thead><tbody id="students"></tbody></table></div>
+      <p id="emptyRoster" class="faculty-empty" hidden></p>
+      <div class="faculty-pages" id="pages" hidden>
+        <button id="prevPage" class="landing-secondary">السابق / Previous</button>
+        <output id="pageStatus" dir="ltr"></output>
+        <button id="nextPage" class="landing-secondary">التالي / Next</button>
+      </div>
     </section>
     <section id="analytics" class="faculty-panel" hidden><h2>التحليلات الأكاديمية / Academic analytics</h2><div id="stats"></div><details id="gradeAnalytics"><summary>صعوبة التمارين والأخطاء / Exercise difficulty and errors</summary><div id="gradeStats"></div></details></section>
     <section id="detail" class="faculty-panel" hidden></section>
@@ -96,8 +113,8 @@
 <script src="session-config.js?v=next-gen-1"></script>
 <script src="admission-client.js?v=next-gen-1"></script>
 <script src="realtime.js?v=next-gen-1"></script>
-<script src="lab.js?v=next-gen-1"></script>
+<script src="lab.js?v=next-gen-2"></script>
 <script src="report.js?v=next-gen-1"></script>
-<script src="supervisor.js?v=next-gen-1"></script>
+<script src="supervisor.js?v=next-gen-2"></script>
 </body>
 </html>

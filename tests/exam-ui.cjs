@@ -77,7 +77,7 @@ async function main(){
     await student.locator('#runCode').click();
     await student.locator('.lab-stderr').getByText('ZeroDivisionError',{exact:false}).waitFor({timeout:15000});
     check(await student.locator('.python-error-line').count()===1,'CPython exception is displayed and the failing editor line is highlighted');
-    check(await student.locator('.lab-stderr').evaluate(el=>getComputedStyle(el).color)==='rgb(255, 141, 156)','exception output is red');
+    check(await student.locator('.lab-stderr').evaluate(el=>getComputedStyle(el).color)==='rgb(169, 37, 64)','exception output is red');
     const first='a=int(input())\nb=int(input())\nif a:\n    print(f"{-b/a:.2f}")\nelse:\n    print("NONE")';
     await source(first);
     await student.locator('#stdin').fill('2\n-8');

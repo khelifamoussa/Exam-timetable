@@ -35,3 +35,112 @@
 #notice{min-height:1.6em;color:var(--muted)}
 #eventError,#caseError{color:var(--red)}
 @media(max-width:630px){.faculty{padding-inline:10px}.faculty-panel{padding:10px}.faculty-grid{grid-template-columns:1fr}}
+
+.faculty{--accent:#a9b4ff;--surface:#111b30;--hairline:#2a3956}
+.faculty-header{min-height:89px}
+.faculty-header h1{font-weight:720}
+#notice{min-height:1lh;margin:13px 0;color:#aab7cc;font-size:13px}
+.faculty-session{position:relative;isolation:isolate;overflow:hidden;padding:24px;border:1px solid #394367;border-radius:20px;
+  background:radial-gradient(ellipse at 20% 0,#28315e,transparent 62%),linear-gradient(135deg,#1b2844,#141d37 74%)}
+.session-overview{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:15px;padding-bottom:16px}
+.session-label{display:block;margin-block-end:6px;color:#afb9e8!important;font-size:13px!important;font-weight:650}
+.faculty .session-overview select{font-size:clamp(17px,2.4vw,25px);font-weight:700;padding:5px 10px;background:#141e36;border-color:#526182;color:#f1f5ff}
+#schedule{margin:8px 0 0;color:#b2bdd3;font-size:14px}
+.session-actions{margin:0}
+.session-actions .sign-out{background:transparent;border-color:#52607a}
+.faculty-session .faculty-metrics{grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.faculty-metrics button{display:grid;gap:4px;text-align:start;background:#101a30;color:var(--text);border:1px solid #3a4865;border-radius:11px;padding:10px 12px}
+.faculty-metrics button:hover,.faculty-metrics button[aria-pressed=true]{border-color:#a5affb;background:#222e52}
+.faculty-metrics button strong{color:#d2d8fb;font-size:clamp(18px,3.3vw,30px);justify-self:start}
+.faculty-metrics button[data-filter=pending] strong{color:#f3c879}
+.faculty-metrics button[data-filter=active] strong{color:#79dcc8}
+.faculty-metrics button[data-filter=left] strong{color:#f1a1b2}
+.faculty-nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin:18px 0;color:#bbc8e3}
+.faculty-nav a{padding:7px 0;color:inherit;text-decoration:none;font-size:14px;border-bottom:1px solid #516681}
+.faculty-nav a:hover{color:#e6efff;border-color:#d7e4ff}
+.faculty-panel{background:#121c30;border-color:#283853;padding:20px;scroll-margin-top:15px}
+.faculty-section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 14px}
+.faculty-section-head h2{font-size:22px;margin:0}
+.faculty-section-head h2 span{color:#a6b5d0;font-size:13px;font-weight:500;margin-inline-start:6px}
+#rosterCount{font:600 13px ui-monospace,monospace;direction:ltr;color:#aab9d0}
+.roster-filters{margin-bottom:15px}
+.roster-filters input{flex:1;min-width:215px}
+.faculty th{background:#0e172a;color:#afbdd7}
+.faculty td,.faculty th{padding:12px 10px}
+.faculty tr:hover td{background:#182641}
+.faculty td[dir=ltr]{text-align:right;unicode-bidi:isolate}
+.faculty th:first-child{min-width:135px}
+.faculty td.roster-person{font-weight:650}
+.faculty td.roster-person input{height:17px;width:17px;vertical-align:middle}
+.roster-status{display:inline-flex;border:1px solid #4b5c7a;border-radius:20px;background:#24334d;color:#d4ddec;padding:3px 9px;font-size:12px;font-weight:650}
+.roster-status.status-pending{background:#473722;border-color:#806231;color:#ffda96}
+.roster-status.status-approved,.roster-status.status-completed{background:#173f3e;border-color:#34756b;color:#b5efde}
+.roster-status.status-active{background:#183c58;border-color:#3875a1;color:#b7e1ff}
+.roster-status.status-left{background:#473043;border-color:#7b486a;color:#ffc6e0}
+.faculty-empty{padding:22px 8px;color:var(--muted);text-align:center}
+.faculty-pages{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:16px}
+.faculty-pages output{font-size:14px;color:#c2cde1;font-variant-numeric:tabular-nums}
+.faculty-panel .landing-secondary,.session-actions .landing-secondary{font-size:14px}
+@media(max-width:900px){
+  .faculty-session .faculty-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  .faculty-session,.faculty-panel{padding:14px}
+  .faculty-session .faculty-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .faculty-header h1{font-size:20px}
+  .session-overview select{max-width:100%;width:100%}
+  .session-overview>div:first-child{min-width:0;width:100%}
+  .session-actions{gap:6px}
+  .session-actions button{padding:7px 9px}
+  .faculty-table-actions{white-space:normal}
+  .faculty-scroll{overflow:visible}
+  .faculty-scroll table,.faculty-scroll tbody,.faculty-scroll tr,.faculty-scroll td{display:block;width:100%;min-width:0}
+  .faculty-scroll thead{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+  .faculty-scroll tr{padding:8px 12px;margin:9px 0;border:1px solid #344563;border-radius:12px;background:#0e192d}
+  .faculty-scroll td{display:flex;gap:7px;justify-content:space-between;align-items:center;padding:6px 0;border:0;white-space:normal;overflow-wrap:anywhere}
+  .faculty-scroll td::before{content:attr(data-label);color:#a9b8d0;font-size:12px;font-weight:500}
+  .faculty-scroll td[dir=ltr]{flex-direction:row-reverse;text-align:left}
+  .faculty-scroll td[dir=ltr]::before{direction:rtl}
+  .faculty-scroll td.roster-person{font-size:17px;justify-content:flex-start}
+  .faculty-scroll td.roster-person::before,.faculty-scroll td.faculty-table-actions::before{content:none}
+  .faculty-scroll td.faculty-table-actions{justify-content:flex-start;flex-wrap:wrap;padding-top:9px;border-top:1px solid #283958}
+  .faculty-scroll td.faculty-table-actions button{min-height:38px}
+  .roster-filters input{min-width:100%}
+  .roster-filters select{flex:1;min-width:125px}
+}
+
+/* Match the faculty workspace to the shared daylight palette. */
+.faculty{--accent:#2c6a7b;--surface:#fffdf7;--hairline:#bdcec7}
+#notice,.faculty-nav,.faculty-section-head h2 span,#rosterCount{color:#506970}
+.faculty-session{border-color:#b6cac2;background:radial-gradient(ellipse at 16% 10%,#f9e4a0a6,transparent 54%),linear-gradient(135deg,#e1f0e8,#f5f6e8);
+  box-shadow:0 12px 38px #28473d13}
+.session-label{color:#295d59!important}
+.faculty .session-overview select{background:#fffdf6;border-color:#9cb8b0;color:#163742}
+#schedule{color:#3d5c67}
+.session-actions .sign-out{border-color:#8baaa5}
+.faculty-metrics button,.faculty-metrics>div{background:#fffdf6;border-color:#afc6be;color:#18363f}
+.faculty-metrics button:hover,.faculty-metrics button[aria-pressed=true]{border-color:#357767;background:#deeee5}
+.faculty-metrics button strong{color:#17526c}
+.faculty-metrics button[data-filter=pending] strong{color:#80530d}
+.faculty-metrics button[data-filter=active] strong{color:#11654e}
+.faculty-metrics button[data-filter=left] strong{color:#9d2949}
+.faculty-nav a:hover{color:#123e52;border-color:#28677a}
+.faculty-panel{background:#fffdf7;border-color:#c4d2ca;box-shadow:0 7px 28px #2a4f4310}
+.faculty label{color:#344d56}
+.faculty input,.faculty select,.faculty textarea{background:#fffefa;border-color:#acbfb7;color:#203944}
+.faculty th{background:#eef3eb;color:#355762}
+.faculty tr:hover td{background:#f1f6ec}
+.roster-status{background:#e8eee9;border-color:#a7bdb8;color:#355254}
+.roster-status.status-pending{background:#fff0c7;border-color:#c3a15c;color:#735015}
+.roster-status.status-approved,.roster-status.status-completed{background:#deefe3;border-color:#99bbaa;color:#205849}
+.roster-status.status-active{background:#deedf6;border-color:#91b6cb;color:#1b5370}
+.roster-status.status-left{background:#f8e4ec;border-color:#c99bab;color:#8b3250}
+.faculty-pages output{color:#435f68}
+.faculty-review pre,#detail pre{background:#edf4eb;color:#215842}
+.faculty dialog{background:#fffdf5}
+.faculty dialog::backdrop{background:#24443a80}
+@media(max-width:700px){
+  .faculty-scroll tr{border-color:#b9ccc3;background:#f9fcf5}
+  .faculty-scroll td::before{color:#4f6871}
+  .faculty-scroll td.faculty-table-actions{border-color:#c4d2ca}
+}

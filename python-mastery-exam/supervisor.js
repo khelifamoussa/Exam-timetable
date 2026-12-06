@@ -14,6 +14,8 @@ const notice=message=>{$('notice').textContent=message;};
 const mark=value=>Number(value).toFixed(2);
 const activeEvent=()=>$('event').value;
 let jwt,owner=false,events=[],rows=[],permission={},timer,heartbeat,stopRealtime=()=>{};
+const pageSize=12;
+let page=0, rosterSignature=null;
 let viewRevision=0,detailRevision=0,refreshing=false,queued=false,selected=new Set(),editId=null,currentDetail,caseAction;
 for (const [id,label] of Object.entries(options)) {
   $('exercise1').append(new Option(label,id));$('exercise2').append(new Option(label,id));
@@ -40,7 +42,19 @@ function metrics() {
     ['مقبولون / Approved',count('approved')],['يجتازون / Active',count('active')],
     ['سلّموا / Submitted',count('completed')],['غادروا / Left',count('left')],['انتهى الوقت / Expired',count('expired')],
   ];
-  $('metrics').innerHTML=labels.map(([label,n])=>`<div><strong>${n}</strong><span>${label}</span></div>`).join('');
+  const filters=['','pending','approved','active','completed','left','expired'];
+  $('metrics').innerHTML=labels.map(([label,n],i)=>`<button type="button" data-filter="${filters[i]}"
+    aria-pressed="${$('filterState').value===filters[i]}"><strong dir="ltr">${n}</strong><span>${label}</span></button>`).join('');
+  for (const button of $('metrics').querySelectorAll('button')) button.onclick=()=>{
+    const filter=button.dataset.filter;
+    if ($('filterState').value!==filter) {
+      $('filterState').value=filter;
+      page=0;
+      draw();
+      metrics();
+      $('metrics').querySelector(`[data-filter="${filter}"]`)?.focus({preventScroll:true});
+    }
+  };
 }
 function filterOptions(id,values,label) {
   const select=$(id),before=select.value;
@@ -57,21 +71,50 @@ function visibleRows() {
 function draw() {
   const event=activeEvent(),token=jwt;
   $('students').replaceChildren();
-  $('approveMany').hidden=!visibleRows().some(r=>r.state==='pending');
-  for (const row of visibleRows()) {
+  const filtered=visibleRows();
+  const totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));
+  page=Math.min(page,totalPages-1);
+  $('approveMany').hidden=!filtered.some(r=>r.state==='pending')&&!selected.size;
+  $('approveMany').textContent='تأكيد المحددين / Approve selected'+(selected.size?' · '+selected.size:'');
+  $('rosterCount').textContent=`${filtered.length} / ${rows.length}`;
+  $('emptyRoster').hidden=!!filtered.length;
+  $('emptyRoster').textContent=rows.length?'لا توجد نتائج مطابقة / No matching students':'لا توجد طلبات حضور بعد / No check-ins yet';
+  $('pages').hidden=totalPages<2;
+  $('pageStatus').textContent=`${page+1} / ${totalPages}`;
+  $('prevPage').disabled=page===0;
+  $('nextPage').disabled=page+1>=totalPages;
+  const columns=Array.from($('students').closest('table').querySelectorAll('th')).map(th=>th.textContent);
+  for (const row of filtered.slice(page*pageSize,(page+1)*pageSize)) {
     const tr=$('students').insertRow();
     const values=[row.name,row.registration,[row.cohort?.specialty,row.cohort?.group].filter(Boolean).join(' · ')||'—',
       row.attempt,states[row.state]||row.state,row.deadline&&row.state==='active'?'':row.mayLeave?'يمكن الخروج / May leave':'—',
       ts(row.savedAt),row.score==null?(row.grading==='pending'?'جارٍ التصحيح / Grading':'—'):mark(row.score)+' / '+(row.max||15)+(row.reviewed?' ✓':'')];
-    for (const value of values) tr.insertCell().textContent=value;
-    if (row.deadline&&row.state==='active') tr.cells[5].dataset.deadline=row.deadline;
+    for (const [index,value] of values.entries()) {
+      const cell=tr.insertCell();
+      cell.dataset.label=columns[index];
+      cell.textContent=value;
+      if ([1,3,6,7].includes(index)) cell.dir='ltr';
+    }
+    tr.cells[0].className='roster-person';
+    const status=document.createElement('span');
+    status.className='roster-status status-'+row.state;
+    status.textContent=values[4];
+    tr.cells[4].replaceChildren(status);
+    if (row.deadline&&row.state==='active') {
+      tr.cells[5].dataset.deadline=row.deadline;
+      tr.cells[5].dir='ltr';
+    }
     const commands=tr.insertCell();
+    commands.dataset.label=columns[8];
     commands.className='faculty-table-actions';
     if (row.state==='pending') {
       const check=document.createElement('input');
       check.type='checkbox';check.checked=selected.has(row.id);
       check.setAttribute('aria-label','تحديد '+row.name);
-      check.onchange=()=>{if(check.checked)selected.add(row.id);else selected.delete(row.id);};
+      check.onchange=()=>{
+        if(check.checked) selected.add(row.id);else selected.delete(row.id);
+        $('approveMany').textContent='تأكيد المحددين / Approve selected'+(selected.size?' · '+selected.size:'');
+      };
       tr.cells[0].prepend(check);
       action(commands,'تأكيد / Approve',async()=>{
         if (confirm('هل تحقّقت من هوية وحضور '+row.name+'؟')) {await api.approve(event,row.id,token);await refresh();}
@@ -98,7 +141,7 @@ function updateClocks() {
 }
 function analytics() {
   const box=$('stats');
-  $('analytics').hidden=!permission.canGrade;
+  $('analytics').hidden=$('analyticsLink').hidden=!permission.canGrade;
   if (!permission.canGrade) {box.replaceChildren();return;}
   const graded=rows.filter(row=>row.score!=null);
   if (!graded.length) {box.textContent='لا توجد علامات بعد / No marks yet';return;}
@@ -134,6 +177,12 @@ async function refresh() {
   try {
     const data=await api.roster(event,token);
     if (revision!==viewRevision) return;
+    const signature=JSON.stringify([data.students,data.canGrade,data.canRetry,data.assessment]);
+    if (signature===rosterSignature) {
+      notice('آخر تزامن / Last sync · '+ts(data.serverNow));
+      return;
+    }
+    rosterSignature=signature;
     rows=data.students;permission=data;
     const ready=new Set(rows.filter(r=>r.state==='pending').map(r=>r.id));
     selected=new Set(Array.from(selected).filter(id=>ready.has(id)));
@@ -158,7 +207,7 @@ function clearView() {
   $('gradeAnalytics').open=false;
   $('gradeStats').replaceChildren();
   $('pme-print-sheet')?.remove();
-  rows=[];selected.clear();permission={};currentDetail=null;
+  rows=[];page=0;rosterSignature=null;selected.clear();permission={};currentDetail=null;
   $('students').replaceChildren();$('detail').replaceChildren();$('detail').hidden=true;
   $('printAll').hidden=$('editEvent').hidden=$('approveMany').hidden=true;
   metrics();analytics();
@@ -177,7 +226,7 @@ async function loadEvents(preferred=activeEvent()) {
   const data=await api.staffEvents(token);
   if (jwt!==token) return;
   events=data.events;owner=data.isOwner;
-  $('ownerTools').hidden=!owner;
+  $('ownerTools').hidden=$('settingsLink').hidden=!owner;
   $('event').replaceChildren(...events.map(event=>new Option(event.title+(event.demo?' — Demo':''),event.id)));
   if (events.some(e=>e.id===preferred)) $('event').value=preferred;
   await selectEvent();
@@ -378,8 +427,11 @@ $('gradeAnalytics').ontoggle=async()=>{
       data.errors.map(row=>`<p>${escape(row.verdict)} · ${Number(row.count)}</p>`).join('');
   } catch(error) {if(revision===viewRevision)$('gradeStats').textContent=error.message;}
 };
-$('filter').oninput=draw;
-for (const id of ['filterState','filterSpecialty','filterGroup']) $(id).onchange=draw;
+function applyFilters() {page=0;draw();metrics();}
+$('filter').oninput=applyFilters;
+for (const id of ['filterState','filterSpecialty','filterGroup']) $(id).onchange=applyFilters;
+$('prevPage').onclick=()=>{page=Math.max(0,page-1);draw();};
+$('nextPage').onclick=()=>{page++;draw();};
 $('event').onchange=selectEvent;
 $('refresh').onclick=refresh;
 $('logout').onclick=()=>{

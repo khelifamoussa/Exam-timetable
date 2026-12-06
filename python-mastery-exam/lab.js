@@ -3,6 +3,7 @@
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const copy={
   en:{exercise:'Exercise',points:'marks',input:'Input',output:'Output',example:'Example',constraints:'Constraints',
+    remaining:'Time remaining',otherLanguage:'قراءة التمرين بالعربية',saveFailed:'Save failed · local draft retained',
     source:'Python editor',console:'Python console',stdin:'Standard input · one value per line',run:'Run',stop:'Stop',
     save:'Save',clear:'Clear console',submit:'Submit exam',next:'Next',previous:'Previous',ready:'Ready',
     running:'Running…',empty:'Empty',draft:'Draft',saved:'Saved',ran:'Ran',light:'Light editor',dark:'Dark editor',
@@ -12,6 +13,7 @@ const copy={
     time_limit:'Time limit reached',output_limit:'Output limit reached',resource_limit:'Resource limit reached',
     error:'Python error',ok:'Finished',runner_busy:'Runner is busy. Try again shortly.',runner_unavailable:'Runner unavailable.'},
   ar:{exercise:'التمرين',points:'نقاط',input:'المدخلات',output:'المخرجات',example:'مثال',constraints:'القيود',
+    remaining:'الوقت المتبقي',otherLanguage:'Read the exercise in English',saveFailed:'تعذّر الحفظ في الخادم · المسودة محفوظة',
     source:'محرر Python',console:'وحدة تحكم Python',stdin:'المدخلات القياسية · قيمة واحدة في كل سطر',run:'تشغيل',stop:'إيقاف',
     save:'حفظ',clear:'مسح المخرجات',submit:'إنهاء الاختبار',next:'التالي',previous:'السابق',ready:'جاهز',
     running:'جارٍ التنفيذ…',empty:'فارغ',draft:'مسودة',saved:'محفوظ',ran:'تم التشغيل',light:'محرر فاتح',dark:'محرر داكن',
@@ -34,12 +36,15 @@ root.PMELab = {
   mount(options) {
     const {container,attempt,lang,save,run,stop,submit,deadline,now,student}=options;
     const t=copy[lang];
-    let index=0, editor, activeRun, destroyed=false, dark=true, font=15, clock, lastSaved=null, savedEdit=-1, writing=false;
+    let index=0, editor, activeRun, destroyed=false, dark=false, font=15, clock, lastSaved=null, savedEdit=-1, writing=false, saveFailed=false;
     let renderGeneration=0;
     container.innerHTML=`<div class="lab" dir="${lang==='ar'?'rtl':'ltr'}">
-      <header class="lab-header"><div><strong>${escape(student.name)}</strong><small dir="ltr">${escape(student.registration)}</small></div>
-        <div><span class="lab-net" role="status"></span><small class="lab-saved" role="status"></small></div>
-        <output class="lab-clock" id="timer" aria-label="${lang==='ar'?'الوقت المتبقي':'Time remaining'}">--:--</output></header>
+      <header class="lab-header">
+        <div class="lab-student"><span class="landing-icon" aria-hidden="true">Py</span><div>
+          <strong>${escape(student.name)}</strong><small dir="ltr">${escape(student.registration)}</small></div></div>
+        <div class="lab-connection"><span class="lab-net" role="status"></span><small class="lab-saved" role="status"></small></div>
+        <div class="lab-timer"><span>${t.remaining}</span><output class="lab-clock" id="timer" aria-label="${t.remaining}">--:--</output></div>
+      </header>
       <nav class="lab-tabs" aria-label="${t.exercise}"></nav><main class="lab-grid"></main>
       <dialog class="lab-confirm"><form method="dialog"><h2>${t.confirm}</h2><p>${t.confirmBody}</p>
         <div class="lab-tools"><button value="cancel">${t.cancel}</button><button id="confirmSubmit" class="lab-primary" value="submit">${t.confirmSubmit}</button></div></form></dialog></div>`;
@@ -47,12 +52,16 @@ root.PMELab = {
     const dlg=$('.lab-confirm');
     dlg.addEventListener('close',()=>{ if (dlg.returnValue==='submit') submit(); });
     function connection() {
-      $('.lab-net').textContent=navigator.onLine?t.connected:t.offline;
+      const net=$('.lab-net');
+      net.textContent=navigator.onLine?t.connected:t.offline;
+      net.classList.toggle('offline',!navigator.onLine);
     }
     function status() {
-      const label=writing?t.saving:lastSaved!=null&&savedEdit===attempt.changed ?
+      const label=writing?t.saving:saveFailed?t.saveFailed:lastSaved!=null&&savedEdit===attempt.changed ?
         t.server+' · '+new Date(lastSaved).toLocaleTimeString(lang==='ar'?'ar-DZ':'en-GB',{timeZone:'Africa/Algiers'}) : t.local;
-      $('.lab-saved').textContent=label;
+      const indicator=$('.lab-saved');
+      indicator.textContent=label;
+      indicator.classList.toggle('save-failed',saveFailed&&!writing);
       connection();
     }
     function updateClock() {
@@ -66,7 +75,11 @@ root.PMELab = {
       $('.lab-tabs').replaceChildren(...attempt.questions.map((q,i)=>{
         const b=document.createElement('button');
         const label=attempt.runs[i]?.status?t.ran:attempt.answers[i]?(lastSaved!=null&&savedEdit===attempt.changed?t.saved:t.draft):t.empty;
-        b.textContent=t.exercise+' '+(i+1)+' · '+label;
+        const name=document.createElement('strong');
+        name.textContent=t.exercise+' '+(i+1);
+        const state=document.createElement('small');
+        state.textContent=label;
+        b.append(name,state);
         b.setAttribute('aria-current',i===index?'step':'false');
         b.onclick=()=>{if(index!==i){index=i;render();}};
         return b;
@@ -96,7 +109,8 @@ root.PMELab = {
       tabs();
       $('.lab-grid').innerHTML=`<article class="lab-problem">
         <div class="lab-kicker">${t.exercise} ${current+1}/${attempt.questions.length} <b>${q.p} ${t.points}</b></div>
-        ${q.title?.en ? displayQuestion(q,lang)+displayQuestion(q,lang==='ar'?'en':'ar') :
+        ${q.title?.en ? displayQuestion(q,lang)+`<details class="lab-translation">
+          <summary lang="${lang==='ar'?'en':'ar'}">${t.otherLanguage}</summary>${displayQuestion(q,lang==='ar'?'en':'ar')}</details>` :
           `<h2>${escape(q.title)}</h2><p>${escape(q.prompt)}</p><pre dir="ltr">${escape(q.code)}</pre>`}
         ${q.example?`<div class="lab-example"><h3>${t.example}</h3><div><pre dir="ltr">${escape(q.example.input)}</pre>
           <pre dir="ltr">${escape(q.example.expected)}</pre></div><button id="sampleInput">${t.sample}</button></div>`:''}</article>
@@ -194,7 +208,7 @@ root.PMELab = {
     }
     async function send(force=false) {
       clearTimeout(idle);
-      if (destroyed || !navigator.onLine || (!force && lastSaved!=null && lastSaved>=attempt.changed)) return;
+      if (destroyed || !navigator.onLine || (!force && savedEdit===attempt.changed)) return;
       if (saving) { sendAgain=true; return; }
       writing=true;
       status();
@@ -202,9 +216,13 @@ root.PMELab = {
       saving=Promise.resolve().then(save);
       try {
         const r=await saving;
-        if (r.savedAt && r.state==='active') {lastSaved=Date.parse(r.savedAt);savedEdit=versionAt;}
+        if (r.savedAt && r.state==='active') {
+          lastSaved=Date.parse(r.savedAt);
+          savedEdit=versionAt;
+          saveFailed=false;
+        }
       } catch {
-        lastSaved=null;
+        saveFailed=true;
       } finally {
         writing=false;
         saving=null;

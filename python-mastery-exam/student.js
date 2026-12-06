@@ -101,7 +101,8 @@ function home() {
   stopTimers();
   frame('home',`<main class="landing-hero">
     <div class="landing-copy"><p class="landing-kicker">${t('course')} <span>·</span> ${t('year')}</p>
-      <h1>Python<br>Mastery Exam</h1><p class="landing-subtitle">AI &amp; Machine Learning Virtual Lab</p>
+      <h1>${language==='ar'?'اختبار إتقان<br><bdi>Python</bdi>':'Python<br>Mastery Exam'}</h1>
+      <p class="landing-subtitle">${language==='ar'?'المختبر الافتراضي للذكاء الاصطناعي والتعلّم الآلي':'AI &amp; Machine Learning Virtual Lab'}</p>
       <div class="landing-actions"><button id="studentBtn" class="landing-primary">${t('student')}</button>
         <a class="landing-secondary" href="supervisor.html" id="adminBtn">${t('faculty')}</a></div>
       <div class="landing-schedule" id="homeSchedule" role="status">${t('loading')}</div></div>

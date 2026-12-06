@@ -20,7 +20,7 @@ async function fixture() {
     if(call.action==='leave')state='left';
     const data=call.action==='events'?{events:[event]}:{id:'attempt',attempt:1,state,released:false,
       questions:call.action==='begin'?questions:null,endsAt:event.endsAt,startedAt:event.startsAt,
-      releaseAt:event.endsAt,assessment:{},serverNow:new Date().toISOString()};
+      releaseAt:event.endsAt,assessment:{},savedAt:call.action==='save'?new Date().toISOString():null,serverNow:new Date().toISOString()};
     return {ok:true,json:async()=>data};
   };
   for(const file of ['session-config.js','admission-client.js','exam-guard.js','lab.js','student.js'])w.eval(source(file));
@@ -59,5 +59,25 @@ test('active page exit seals the attempt once and sends its latest answers',asyn
     assert.equal(terminal.length,1);
     assert.equal(terminal[0].payload.answers[0],'print(42)');
     assert.ok(f.$('confirmedResult'));
+  } finally{f.dom.window.close();}
+});
+
+test('autosave sends a second edit after the previous version was acknowledged',async()=>{
+  const f=await fixture();
+  const until=async(fn)=>{
+    const deadline=Date.now()+3500;
+    while(!fn()&&Date.now()<deadline)await wait(25);
+    assert.ok(fn());
+  };
+  try {
+    f.approve();
+    await until(()=>f.$('ans'));
+    for(const [index,source] of ['print(1)','print(2)'].entries()) {
+      f.$('ans').value=source;
+      f.$('ans').dispatchEvent(new f.w.Event('input'));
+      await until(()=>f.calls.some(call=>call.action==='save'&&call.payload.answers[0]===source));
+      await until(()=>f.w.document.querySelector('.lab-saved').textContent.includes('Server saved'));
+      assert.equal(f.calls.filter(call=>call.action==='save').at(-1).payload.version,index+1);
+    }
   } finally{f.dom.window.close();}
 });
