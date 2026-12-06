@@ -13,7 +13,7 @@ button:disabled{cursor:default;opacity:.48}
 .landing-brand{display:flex;gap:14px;align-items:center;color:var(--text);text-decoration:none;font-size:13px;font-weight:800;letter-spacing:.09em}
 .landing-brand small,.lab-header small{display:block;font-size:12px;font-weight:500;letter-spacing:0;color:var(--muted)}
 .landing-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:linear-gradient(145deg,#2989e2,#5148ab);box-shadow:inset 0 1px 1px #aff7ff91,0 6px 16px #007cfd38;font-size:19px}
-.landing-hero{display:grid;grid-template-columns:1.02fr 1fr;align-items:center;min-height:680px;position:relative;isolation:isolate}
+.landing-hero{display:grid;grid-template-columns:1.02fr 1fr;align-items:center;min-height:680px;position:relative;isolation:isolate;overflow:clip}
 .landing-hero:before{content:"";position:absolute;z-index:-1;inset:2% -4% 0;background:radial-gradient(ellipse at 72% 48%,#332b704c 0,transparent 55%),radial-gradient(ellipse at 41% 86%,#092831 0,transparent 60%);pointer-events:none}
 .landing-copy{z-index:2;max-width:690px}
 .landing-kicker{color:var(--green);letter-spacing:.12em;font-size:13px;font-weight:750;margin:0 0 14px}
