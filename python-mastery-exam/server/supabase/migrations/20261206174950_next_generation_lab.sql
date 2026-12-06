@@ -95,11 +95,12 @@ end $$;
 create function public.pme_notify_admissions() returns trigger
 language plpgsql security invoker set search_path='' as $$
 begin
-  if to_regprocedure('realtime.send(jsonb,text,text,boolean)') is not null
-    and (tg_op = 'INSERT' or new.state is distinct from old.state or new.grade is distinct from old.grade or new.deadline is distinct from old.deadline) then
+  if tg_op = 'INSERT' or new.state is distinct from old.state or new.grade is distinct from old.grade or new.deadline is distinct from old.deadline then
     begin
-      perform realtime.send('{}'::jsonb,'changed','pme-attempt:' || new.attempt_id,false);
-      perform realtime.send('{}'::jsonb,'changed','pme-staff:' || (select staff_topic from public.pme_exam_events where id=new.event_id),false);
+      if to_regprocedure('realtime.send(jsonb,text,text,boolean)') is not null then
+        perform realtime.send('{}'::jsonb,'changed','pme-attempt:' || new.attempt_id,false);
+        perform realtime.send('{}'::jsonb,'changed','pme-staff:' || (select staff_topic from public.pme_exam_events where id=new.event_id),false);
+      end if;
     exception when others then
       -- Clients keep polling when the optional notification service is unavailable.
       raise log 'PME Realtime notification unavailable (%)', SQLSTATE;
