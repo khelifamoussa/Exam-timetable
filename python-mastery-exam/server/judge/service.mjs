@@ -1,8 +1,9 @@
 import { createServer } from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
 import { grade } from './grade.mjs';
-import { runPython, validProgram } from './python.mjs';
+import { checkPythonHost, runPython, validProgram } from './python.mjs';
 
 export function startJudge({ token, rpc, host = '127.0.0.1', port = 3900, graders = 2, interactive = 6 }) {
   if (typeof token !== 'string' || token.length < 32) throw new Error('Configure a strong judge token');
@@ -87,11 +88,19 @@ export function startJudge({ token, rpc, host = '127.0.0.1', port = 3900, grader
   return server;
 }
 
-if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
+async function main() {
+  if (process.argv.includes('--check')) {
+    console.log(`Python ${await checkPythonHost()}: sandbox preflight passed.`);
+    return;
+  }
   const {SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, PME_JUDGE_TOKEN, PME_JUDGE_PORT, PME_JUDGE_HOST} = process.env;
   if (!SUPABASE_URL?.startsWith('https://') || !SUPABASE_SERVICE_ROLE_KEY) throw new Error('Configure Supabase credentials');
+  if (!PME_JUDGE_TOKEN || PME_JUDGE_TOKEN.length<32) throw new Error('Configure a strong judge token');
+  const port=Number(PME_JUDGE_PORT || 3900);
+  if (!Number.isInteger(port) || port<1 || port>65535) throw new Error('Configure a valid judge port');
+  await checkPythonHost();
   startJudge({
-    token: PME_JUDGE_TOKEN, host: PME_JUDGE_HOST || '127.0.0.1', port: Number(PME_JUDGE_PORT || 3900),
+    token: PME_JUDGE_TOKEN, host: PME_JUDGE_HOST || '127.0.0.1', port,
     async rpc(name, body) {
       const res = await fetch(SUPABASE_URL+'/rest/v1/rpc/'+name,{
         method:'POST',signal:AbortSignal.timeout(8000),
@@ -101,5 +110,12 @@ if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
       if (!res.ok) throw new Error('Queue RPC failed');
       return res.json();
     },
+  });
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  await main().catch(error=>{
+    console.error(error.message);
+    process.exitCode=1;
   });
 }

@@ -52,11 +52,19 @@ two executable exercises for events created with an `assessment` configuration. 
    `pme-admission` slug. Bootstrap faculty access with a verified Supabase Auth account
    whose lowercase email is present in `pme_owners`. An owner assigns invigilators and
    teachers by verified email per event.
-3. Run `node judge/service.mjs` on a dedicated Linux host with Node 24 and a rootless
-   Docker daemon exposed to the service account at `/var/run/docker.sock`. Pull the
-   exact Python image digest declared in `judge/python.mjs` ahead of time. The daemon
-   must enforce memory, PID, CPU and network constraints. Keep the service on localhost
-   behind a TLS reverse proxy, with request timeouts allowing the sandbox startup limit.
+3. Provision a dedicated Linux host with Node 24 and rootless Docker using systemd and
+   cgroup v2. Use the Docker service account's `$XDG_RUNTIME_DIR/docker.sock`, which
+   defaults to `/run/user/<uid>/docker.sock` when `XDG_RUNTIME_DIR` is unset. Set
+   `PME_DOCKER_SOCKET` only if the local rootless socket is elsewhere. Pull the exact
+   image digest declared in `judge/python.mjs` into this daemon. Run
+   `node judge/service.mjs --check` from this directory as the service account.
+   This command needs no Supabase credentials. It runs a fixed Python program inside the
+   sandbox and verifies stdin, the Python version, CPU, memory, swap and process limits,
+   the isolated network, a read-only root filesystem and unprivileged execution. Enable
+   systemd delegation of the CPU, memory and PID controllers if the check reports
+   missing limits. The service repeats this preflight before accepting connections or
+   claiming grading jobs. Keep `node judge/service.mjs` on localhost behind a TLS reverse
+   proxy with timeouts that allow the configured sandbox startup limit.
 4. Set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and a random `PME_JUDGE_TOKEN` in the
    service host environment. Set the HTTPS `PME_JUDGE_URL` and the same token in Edge
    Function secrets. The service needs authenticated access to the private grading
