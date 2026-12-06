@@ -20,6 +20,12 @@ const judgeURL='http://127.0.0.1:3900';
 const edgeURL='http://127.0.0.1:8000';
 const secretHeaders={'Content-Type':'application/json',apikey:serviceKey,Authorization:'Bearer '+serviceKey};
 
+const publicRead=await fetch(api+'/rest/v1/pme_admissions?select=id&limit=1',{
+  headers:{apikey:anon,Authorization:'Bearer '+anon},
+});
+assert.ok([401,403].includes(publicRead.status),`Anonymous direct admission read returned ${publicRead.status}`);
+console.log('PASS Supabase denies direct admission reads to the anonymous role');
+
 const account=await fetch(api+'/auth/v1/admin/users',{
   method:'POST',headers:secretHeaders,body:JSON.stringify({email:username,password,email_confirm:true}),
 });
@@ -56,11 +62,12 @@ const prefix='/python-mastery-exam/';
 const staticTypes={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript'};
 const browserServer=createServer(async (req,res)=>{
   try {
-    if (req.url===prefix+'session-config.js') {
+    const pathname=new URL(req.url,origin).pathname;
+    if (pathname===prefix+'session-config.js') {
       const config={PME_ADMISSION_ENDPOINT:origin+'/functions/v1/pme-admission',PME_SUPABASE_URL:api,PME_PUBLIC_KEY:anon};
       res.writeHead(200,{'Content-Type':'text/javascript'}).end('Object.assign(window,'+JSON.stringify(config)+');');
-    } else if (req.url.startsWith(prefix)) {
-      const file=new URL(req.url,origin).pathname.slice(prefix.length)||'index.html';
+    } else if (pathname.startsWith(prefix)) {
+      const file=pathname.slice(prefix.length)||'index.html';
       const type=/^[a-zA-Z0-9-]+\.(html|js|css)$/.exec(file)?.[1];
       if (!type) return res.writeHead(404).end();
       res.writeHead(200,{'Content-Type':staticTypes[type]}).end(await readFile(join(files,file)));
@@ -83,7 +90,8 @@ browserServer.listen(3000,'127.0.0.1');
 
 async function run(file) {
   const child=spawn(process.execPath,[file],{
-    env:{...process.env,PME_TEST_ORIGIN:origin,PME_LOCAL_ANON:anon,PME_LOCAL_STAFF:username,PME_LOCAL_PASSWORD:password},
+    env:{...process.env,PME_TEST_ORIGIN:origin,PME_LOCAL_ANON:anon,PME_LOCAL_STAFF:username,PME_LOCAL_PASSWORD:password,
+      PME_TEST_ASSERT_REALTIME:'1'},
     stdio:'inherit',
   });
   const [code,signal]=await once(child,'exit');

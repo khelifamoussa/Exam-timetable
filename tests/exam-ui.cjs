@@ -8,6 +8,11 @@ const url=base+'/python-mastery-exam/';
 const out=(process.env.PME_TEST_OUTPUT||require('node:os').tmpdir())+'/';
 fs.mkdirSync(out,{recursive:true});
 const check=(condition,message)=>{assert.ok(condition,message);console.log('PASS '+message);};
+async function waitForSignal(checkSignal,message) {
+  const deadline=Date.now()+8000;
+  while (!checkSignal() && Date.now()<deadline) await new Promise(resolve=>setTimeout(resolve,50));
+  check(checkSignal(),message);
+}
 async function command(action,fields={}) {
   const response=await fetch(base+'/functions/v1/pme-admission',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,...fields})});
   return response.json();
@@ -25,11 +30,32 @@ async function main(){
   const browser=await chromium.launch({executablePath:process.env.PME_TEST_CHROMIUM,headless:true,args:['--no-sandbox']});
   const studentContext=await browser.newContext({viewport:{width:1280,height:900}});
   const teacherContext=await browser.newContext({viewport:{width:1440,height:1000}});
+  for (const context of [studentContext,teacherContext]) {
+    await context.route('**/*',route=>['127.0.0.1','localhost'].includes(new URL(route.request().url()).hostname)
+      ? route.continue() : route.abort());
+  }
   const student=await studentContext.newPage(),teacher=await teacherContext.newPage();
   const errors=[];
+  const requireRealtime=process.env.PME_TEST_ASSERT_REALTIME==='1';
+  let joined=false, broadcasts=0;
+  student.on('websocket',socket=>{
+    if (!new URL(socket.url()).pathname.startsWith('/realtime/')) return;
+    socket.on('framereceived',({payload})=>{
+      try {
+        const frame=JSON.parse(payload.toString());
+        if (!frame.topic?.startsWith('realtime:pme-attempt:')) return;
+        if (frame.event==='phx_reply' && frame.payload?.status==='ok') joined=true;
+        if (frame.event==='broadcast' && frame.payload?.event==='changed') broadcasts++;
+      } catch { /* A malformed frame cannot count as a verification signal. */ }
+    });
+  });
   student.on('pageerror',e=>errors.push(e.message));teacher.on('pageerror',e=>errors.push(e.message));
   try {
     await Promise.all([student.goto(url),teacher.goto(url+'supervisor.html')]);
+    for (const page of [student,teacher]) {
+      const endpoint=await page.evaluate(()=>window.PME_ADMISSION_ENDPOINT);
+      assert.equal(new URL(endpoint).origin,base,'The browser must use the isolated admission service');
+    }
     await student.screenshot({path:out+'student-home.png'});
     await student.locator('#studentBtn').click();
     await student.locator('#eventSelect option').first().waitFor({state:'attached'});
@@ -57,8 +83,11 @@ async function main(){
     const row=teacher.locator('#students tr').filter({hasText:'LOCAL001'});
     await row.waitFor();
     check((await row.textContent()).includes('Pending'),'faculty sees student check-in in another browser context');
+    if (requireRealtime) await waitForSignal(()=>joined,'student subscribed to the real Supabase Realtime channel');
+    const beforeApproval=broadcasts;
     teacher.once('dialog',d=>d.accept());
     await row.getByRole('button',{name:/Approve/}).click();
+    if (requireRealtime) await waitForSignal(()=>broadcasts>beforeApproval,'faculty approval triggered a real Realtime broadcast');
     await student.getByText('Presence confirmed.',{exact:false}).waitFor();
     check(await student.locator('#beginActual').isHidden(),'approval before server start cannot begin the exam');
     await student.locator('.cm-content').waitFor({timeout:60000});
