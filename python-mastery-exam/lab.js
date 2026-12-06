@@ -2,8 +2,9 @@
 'use strict';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const copy={
-  en:{exercise:'Exercise',points:'marks',input:'Input',output:'Output',example:'Example',constraints:'Constraints',
-    remaining:'Time remaining',otherLanguage:'قراءة التمرين بالعربية',saveFailed:'Save failed · local draft retained',
+  en:{exercise:'Exercise',points:'marks',input:'Input format',output:'Output format',example:'Example',constraints:'Constraints',
+    data:'Given data',task:'Programming task',exampleInput:'Example input',exampleOutput:'Expected output',width:'Exercise panel width',
+    remaining:'Time remaining',saveFailed:'Save failed · local draft retained',
     source:'Python editor',console:'Python console',stdin:'Standard input · one value per line',run:'Run',stop:'Stop',
     save:'Save',clear:'Clear console',submit:'Submit exam',next:'Next',previous:'Previous',ready:'Ready',
     running:'Running…',empty:'Empty',draft:'Draft',saved:'Saved',ran:'Ran',light:'Light editor',dark:'Dark editor',
@@ -12,8 +13,9 @@ const copy={
     offline:'Offline',connected:'Connected',saving:'Saving…',local:'Local draft · awaiting server',server:'Server saved',
     time_limit:'Time limit reached',output_limit:'Output limit reached',resource_limit:'Resource limit reached',
     error:'Python error',ok:'Finished',runner_busy:'Runner is busy. Try again shortly.',runner_unavailable:'Runner unavailable.'},
-  ar:{exercise:'التمرين',points:'نقاط',input:'المدخلات',output:'المخرجات',example:'مثال',constraints:'القيود',
-    remaining:'الوقت المتبقي',otherLanguage:'Read the exercise in English',saveFailed:'تعذّر الحفظ في الخادم · المسودة محفوظة',
+  ar:{exercise:'التمرين',points:'نقاط',input:'صيغة المدخلات',output:'صيغة المخرجات',example:'مثال توضيحي',constraints:'القيود',
+    data:'المعطيات',task:'المطلوب برمجيًا',exampleInput:'مدخلات المثال',exampleOutput:'المخرجات المتوقعة',width:'عرض لوحة التمرين',
+    remaining:'الوقت المتبقي',saveFailed:'تعذّر الحفظ في الخادم · المسودة محفوظة',
     source:'محرر Python',console:'وحدة تحكم Python',stdin:'المدخلات القياسية · قيمة واحدة في كل سطر',run:'تشغيل',stop:'إيقاف',
     save:'حفظ',clear:'مسح المخرجات',submit:'إنهاء الاختبار',next:'التالي',previous:'السابق',ready:'جاهز',
     running:'جارٍ التنفيذ…',empty:'فارغ',draft:'مسودة',saved:'محفوظ',ran:'تم التشغيل',light:'محرر فاتح',dark:'محرر داكن',
@@ -25,10 +27,11 @@ const copy={
 };
 function displayQuestion(q, language) {
   const t=copy[language];
-  const text=(field)=>escape(field?.[language]??'');
+  const text=field=>escape(field?.[language]??'');
+  const fields=['data','task','input','output','constraints'].map(field=>q[field]?.[language]
+    ? `<dt>${t[field]}</dt><dd>${text(q[field])}</dd>`:'').join('');
   return `<section lang="${language}" dir="${language==='ar'?'rtl':'ltr'}"><h2>${text(q.title)}</h2>
-    <p>${text(q.description)}</p><dl><dt>${t.input}</dt><dd>${text(q.input)}</dd>
-    <dt>${t.output}</dt><dd>${text(q.output)}</dd><dt>${t.constraints}</dt><dd>${text(q.constraints)}</dd></dl></section>`;
+    <p>${text(q.description)}</p><dl>${fields}</dl></section>`;
 }
 
 root.PMELab = {
@@ -36,6 +39,7 @@ root.PMELab = {
   mount(options) {
     const {container,attempt,lang,save,run,stop,submit,deadline,now,student}=options;
     const t=copy[lang];
+    const other=lang==='ar'?'en':'ar';
     let index=0, editor, activeRun, destroyed=false, dark=false, font=15, clock, lastSaved=null, savedEdit=-1, writing=false, saveFailed=false;
     let renderGeneration=0;
     container.innerHTML=`<div class="lab" dir="${lang==='ar'?'rtl':'ltr'}">
@@ -45,10 +49,14 @@ root.PMELab = {
         <div class="lab-connection"><span class="lab-net" role="status"></span><small class="lab-saved" role="status"></small></div>
         <div class="lab-timer"><span>${t.remaining}</span><output class="lab-clock" id="timer" aria-label="${t.remaining}">--:--</output></div>
       </header>
-      <nav class="lab-tabs" aria-label="${t.exercise}"></nav><main class="lab-grid"></main>
+      <div class="lab-toolbar"><nav class="lab-tabs" aria-label="${t.exercise}"></nav>
+        <label class="lab-panel-width">${t.width}<input type="range" dir="ltr" min="30" max="52" value="38"></label></div>
+      <main class="lab-grid"></main>
       <dialog class="lab-confirm"><form method="dialog"><h2>${t.confirm}</h2><p>${t.confirmBody}</p>
         <div class="lab-tools"><button value="cancel">${t.cancel}</button><button id="confirmSubmit" class="lab-primary" value="submit">${t.confirmSubmit}</button></div></form></dialog></div>`;
     const $=selector=>container.querySelector(selector);
+    const width=$('.lab-panel-width input');
+    width.oninput=()=>$('.lab-grid').style.setProperty('--question-width',width.value+'%');
     const dlg=$('.lab-confirm');
     dlg.addEventListener('close',()=>{ if (dlg.returnValue==='submit') submit(); });
     function connection() {
@@ -71,19 +79,26 @@ root.PMELab = {
       timer.classList.toggle('urgent',left<=300);
       if (!left) submit(true);
     }
+    const savedQuestions=new Map();
+    const draftAt=i=>JSON.stringify([attempt.answers[i]||'',attempt.runs[i]||{}]);
+    const exerciseButtons=attempt.questions.map((q,i)=>{
+      const button=document.createElement('button');
+      const name=document.createElement('strong');
+      name.textContent=t.exercise+' '+(i+1);
+      button.title=q.title?.[lang]||q.title||name.textContent;
+      button.append(name,document.createElement('small'));
+      button.onclick=()=>{if(index!==i){index=i;render();}};
+      return button;
+    });
+    $('.lab-tabs').replaceChildren(...exerciseButtons);
     function tabs() {
-      $('.lab-tabs').replaceChildren(...attempt.questions.map((q,i)=>{
-        const b=document.createElement('button');
-        const label=attempt.runs[i]?.status?t.ran:attempt.answers[i]?(lastSaved!=null&&savedEdit===attempt.changed?t.saved:t.draft):t.empty;
-        const name=document.createElement('strong');
-        name.textContent=t.exercise+' '+(i+1);
-        const state=document.createElement('small');
-        state.textContent=label;
-        b.append(name,state);
-        b.setAttribute('aria-current',i===index?'step':'false');
-        b.onclick=()=>{if(index!==i){index=i;render();}};
-        return b;
-      }));
+      exerciseButtons.forEach((button,i)=>{
+        const hasDraft=!!(attempt.answers[i]||attempt.runs[i]?.input);
+        const status=hasDraft ? (savedQuestions.get(i)===draftAt(i)?t.saved:t.draft) : '';
+        const ran=attempt.runs[i]?.status?t.ran:'';
+        button.lastChild.textContent=[status,ran].filter(Boolean).join(' · ')||t.empty;
+        button.setAttribute('aria-current',i===index?'step':'false');
+      });
     }
     function consoleText() {
       const record=attempt.runs[index]||{};
@@ -107,13 +122,14 @@ root.PMELab = {
       const current=index;
       const q=attempt.questions[current];
       tabs();
-      $('.lab-grid').innerHTML=`<article class="lab-problem">
-        <div class="lab-kicker">${t.exercise} ${current+1}/${attempt.questions.length} <b>${q.p} ${t.points}</b></div>
-        ${q.title?.en ? displayQuestion(q,lang)+`<details class="lab-translation">
-          <summary lang="${lang==='ar'?'en':'ar'}">${t.otherLanguage}</summary>${displayQuestion(q,lang==='ar'?'en':'ar')}</details>` :
+      $('.lab-grid').innerHTML=`<article class="lab-problem" tabindex="0" aria-labelledby="exercise-heading">
+        <header class="lab-kicker" id="exercise-heading">${t.exercise} ${current+1}/${attempt.questions.length} <b>${escape(q.p)} ${t.points}</b></header>
+        ${q.title?.en ? `<div class="lab-question-languages">${displayQuestion(q,lang)}${displayQuestion(q,other)}</div>` :
           `<h2>${escape(q.title)}</h2><p>${escape(q.prompt)}</p><pre dir="ltr">${escape(q.code)}</pre>`}
-        ${q.example?`<div class="lab-example"><h3>${t.example}</h3><div><pre dir="ltr">${escape(q.example.input)}</pre>
-          <pre dir="ltr">${escape(q.example.expected)}</pre></div><button id="sampleInput">${t.sample}</button></div>`:''}</article>
+        ${q.example?`<section class="lab-example"><h3>${t.example} <span lang="${other}">${copy[other].example}</span></h3><div>
+          <figure><figcaption>${t.exampleInput}<span lang="${other}">${copy[other].exampleInput}</span></figcaption><pre dir="ltr">${escape(q.example.input)}</pre></figure>
+          <figure><figcaption>${t.exampleOutput}<span lang="${other}">${copy[other].exampleOutput}</span></figcaption><pre dir="ltr">${escape(q.example.expected)}</pre></figure>
+          </div><button id="sampleInput">${t.sample}</button></section>`:''}</article>
         <section class="lab-workspace"><div class="lab-tools"><h2>${t.source}</h2>
           <button id="zoomOut" aria-label="Zoom out">A−</button><button id="zoomIn" aria-label="Zoom in">A+</button>
           <button id="editorTheme">${dark?t.light:t.dark}</button></div>
@@ -191,8 +207,8 @@ root.PMELab = {
       $('#saveCode').onclick=()=>send(true);
       $('#prev').disabled=current===0;
       $('#next').disabled=current===attempt.questions.length-1;
-      $('#prev').onclick=()=>{index--;render();};
-      $('#next').onclick=()=>{index++;render();};
+      $('#prev').onclick=()=>{index--;render();exerciseButtons[index].focus();};
+      $('#next').onclick=()=>{index++;render();exerciseButtons[index].focus();};
       $('#submitExam').onclick=()=>{dlg.returnValue='';dlg.showModal();};
       updateFont();
       consoleText();
@@ -213,12 +229,14 @@ root.PMELab = {
       writing=true;
       status();
       const versionAt=attempt.changed;
+      const questionsAt=attempt.questions.map((q,i)=>draftAt(i));
       saving=Promise.resolve().then(save);
       try {
         const r=await saving;
         if (r.savedAt && r.state==='active') {
           lastSaved=Date.parse(r.savedAt);
           savedEdit=versionAt;
+          questionsAt.forEach((draft,i)=>savedQuestions.set(i,draft));
           saveFailed=false;
         }
       } catch {

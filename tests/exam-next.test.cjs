@@ -56,6 +56,7 @@ test('additive migration preserves a legacy grade and enforces timed, role-scope
     assert.equal(started.state,'active');
     assert.equal(started.questions.length,2);
     assert.ok(started.questions.every(q=>!q.tests&&!q.solution));
+    assert.ok(started.questions.every(q=>q.data.en&&q.data.ar&&q.task.en&&q.task.ar));
     assert.equal(Math.round((Date.parse(started.endsAt)-Date.parse(started.startedAt))/60000),17);
     assert.equal((await staff('add_time',{admissionId:checked.id,minutes:5,reason:'Technical interruption'})).ok,true);
     assert.equal((await rpc('status')).duration,22);
@@ -128,4 +129,8 @@ test('closed-form expected outputs accept equivalent Python and partial credit',
   assert.equal(result.score,18.4);
   assert.equal(result.items[0].score,6.4);
   assert.equal(result.items[1].score,12);
+  const decimalMarks=generateLab({...config,marks:[4.02,15.98]},'course',1);
+  for(const exercise of decimalMarks) {
+    assert.equal(exercise.tests.reduce((total,item)=>total+Math.round(item.points*100),0),Math.round(exercise.p*100));
+  }
 });
