@@ -35,3 +35,47 @@ Browser visibility is best effort: forcibly killing the browser may suppress eve
 
 
 Use `node --test tests/exam-results.test.cjs tests/exam-dom.test.cjs tests/exam-session.test.cjs` with PGlite 0.3.14 and jsdom 26.1.0 available. `tests/exam-admission.test.cjs` validates the original base schema; the results test validates the migrated schema.
+
+## Next Generation lab branch
+
+The branch preserves the original two migrations and routes. The additive migration in
+`supabase/migrations/` keeps legacy events on their original grading scale and enables
+two executable exercises for events created with an `assessment` configuration. See the
+[verification report](../docs/VERIFICATION.md) and [sample answer sheet](../docs/sample-corrected-answer.pdf).
+
+### Runtime configuration
+
+1. In a disposable Supabase environment, apply the base SQL, the results migration and
+   then the new migration. Keep the order and verify an existing reviewed legacy grade.
+2. Generate the private `roster.ts` using `prepare-roster.py`. Deploy the Edge Function with
+   `admission.ts`, `exam-engine.mjs`, `exercises.mjs` and `roster.ts`, under the existing
+   `pme-admission` slug. Bootstrap faculty access with a verified Supabase Auth account
+   whose lowercase email is present in `pme_owners`. An owner assigns invigilators and
+   teachers by verified email per event.
+3. Run `node judge/service.mjs` on a dedicated Linux host with Node 24 and a rootless
+   Docker daemon exposed to the service account at `/var/run/docker.sock`. Pull the
+   exact Python image digest declared in `judge/python.mjs` ahead of time. The daemon
+   must enforce memory, PID, CPU and network constraints. Keep the service on localhost
+   behind a TLS reverse proxy, with request timeouts allowing the sandbox startup limit.
+4. Set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and a random `PME_JUDGE_TOKEN` in the
+   service host environment. Set the HTTPS `PME_JUDGE_URL` and the same token in Edge
+   Function secrets. The service needs authenticated access to the private grading
+   RPCs. Browser code only uses the publishable project key and admission endpoint.
+5. Verify the Supabase Realtime broadcast using one staff session and one student
+   session. The student and staff channels pass no private payload and trigger a
+   protected status read. Polling remains available when notifications are interrupted.
+6. Before switching GitHub Pages, finish the two-role smoke test, grade queue execution,
+   CSV/PDF checks and the load test against a separate deployment. Schedule the
+   migration outside an active exam and back up existing results first. Retain the
+   prior frontend and Edge Function release for rollback. Leave additive data in
+   place if reverting application code, especially once new assessments exist.
+
+The browser editor bundle is built with `npm ci && npm run build` in `../editor`.
+Run `node --test tests/*.test.cjs` from the repository root with PGlite 0.3.14 and
+jsdom 26.1.0 installed. `tests/exam-ui.cjs` requires Playwright and Chromium.
+`tests/exam-load.mjs` runs 150-user request waves. Both integration scripts require an
+isolated loopback deployment and a verified test faculty user. The UI script also
+requires the synthetic roster identity `LOCAL001 / Local Learner`. Set
+`PME_LOCAL_STAFF`, `PME_LOCAL_PASSWORD`, `PME_LOCAL_ANON` and `PME_TEST_ORIGIN` for
+the isolated deployment. PDF printing uses the browser system dialog. Select
+**Save as PDF** to save a single answer sheet or a batch from the faculty dashboard.

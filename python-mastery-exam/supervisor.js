@@ -1,53 +1,392 @@
-(function(){
+(function(root){
 'use strict';
-const $=id=>document.getElementById(id),api=new AdmissionClient(window.PME_ADMISSION_ENDPOINT);let jwt=null,timer=null,events=[],lastRows=[],currentDetail=null;
-const states={pending:'ينتظر الموافقة / Pending',approved:'مقبول — ينتظر الانطلاق / Approved',active:'يجتاز الاختبار / Active',left:'مكتمل — غادر الواجهة / Closed',completed:'مكتمل / Completed',expired:'انتهى الوقت / Time ended'};
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function notice(s){$('notice').textContent=s;}
-function time(t){return t?new Date(t).toLocaleString('ar-DZ',{timeZone:'Africa/Algiers'}):'—';}
-function cell(row,text,cls){const c=row.insertCell();c.textContent=text;if(cls)c.className=cls;return c;}
-function actionButton(parent,text,run){const b=document.createElement('button');b.textContent=text;b.onclick=async()=>{b.disabled=true;try{await run();}catch(e){notice('تعذر التنفيذ / Request failed: '+e.message);}finally{b.disabled=false;}};parent.append(b);}
-async function refresh(){
- if(!jwt)return;const id=$('event').value;if(!id){notice('لا توجد اختبارات منشورة. أنشئ تجربة أو موعدًا رسميًا.');return;}
- try{const r=await api.roster(id,jwt);lastRows=r.students;$('students').replaceChildren();
-  $('countAll').textContent=r.students.length;$('countActive').textContent=r.students.filter(x=>x.state==='active').length;$('countDone').textContent=r.students.filter(x=>['completed','expired','left'].includes(x.state)).length;
-  for(const s of r.students){const row=document.createElement('tr');cell(row,s.name);cell(row,s.registration);cell(row,s.attempt);cell(row,states[s.state]||s.state);cell(row,s.score==null?'—':Number(s.score).toFixed(2)+' / 15');cell(row,s.score==null?'—':s.reviewed?'مراجع / Reviewed':'آلي أولي / Provisional');cell(row,time(s.releaseAt));cell(row,s.mayLeave?'يمكن السماح بالخروج / May leave':'ينتظر / Wait',s.mayLeave?'good':'hold');const action=cell(row,'');
-   if(s.state==='pending')actionButton(action,'تأكيد الحضور / Approve',async()=>{if(confirm('هل تحققت من هوية '+s.name+' ووجوده أمامك؟')){await api.approve(id,s.id,jwt);await refresh();}});
-   if(r.canRetry&&s.attempt===1&&['left','completed','expired'].includes(s.state))actionButton(action,'المحاولة الأخيرة / Final retry',async()=>{if(confirm('السماح بمحاولة ثانية وأخيرة للطالب '+s.name+'؟')){await api.retry(id,s.id,jwt);await refresh();}});
-   if(r.canGrade&&['left','completed','expired'].includes(s.state))actionButton(action,(s.reviewRequested?'● ':'')+'الإجابات والتنقيط / Details',()=>openDetail(s.id));
-   $('students').append(row);
-  }notice('آخر تحقق / Last sync: '+time(r.serverNow));
- }catch{lastRows=[];$('students').replaceChildren();notice('تعذر تحديث المتابعة. تحقق من الاتصال أو أعد تسجيل الدخول. / Cannot refresh.');}
+const $=id=>document.getElementById(id);
+const api=new AdmissionClient(root.PME_ADMISSION_ENDPOINT);
+const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const options={calculator:'آلة حاسبة / Calculator',linear:'معادلة خطية / Linear equation',
+  quadratic:'معادلة تربيعية / Quadratic equation',measurements:'قياسات مخبرية / Measurements',
+  power:'الاستطاعة الكهربائية / Active power',ohm:'قانون أوم والطاقة / Ohm and energy'};
+const states={pending:'ينتظر / Pending',approved:'مقبول / Approved',active:'يجتاز / Active',
+  left:'غادر / Left',completed:'مكتمل / Completed',expired:'انتهت المدة / Expired'};
+const terminal=new Set(['left','completed','expired']);
+const ts=value=>value?new Date(value).toLocaleString('en-GB',{timeZone:'Africa/Algiers'}):'—';
+const notice=message=>{$('notice').textContent=message;};
+const mark=value=>Number(value).toFixed(2);
+const activeEvent=()=>$('event').value;
+let jwt,owner=false,events=[],rows=[],permission={},timer,heartbeat,stopRealtime=()=>{};
+let viewRevision=0,detailRevision=0,refreshing=false,queued=false,selected=new Set(),editId=null,currentDetail,caseAction;
+for (const [id,label] of Object.entries(options)) {
+  $('exercise1').append(new Option(label,id));$('exercise2').append(new Option(label,id));
 }
-async function openDetail(id){
- const r=await api.details($('event').value,id,jwt);currentDetail=r;const box=$('detail');box.hidden=false;
- let html='<div class="detail-head"><div><div class="eyebrow">ASSESSMENT REVIEW</div><h2>'+esc(r.name)+'</h2><p>'+esc(r.registration)+' · المحاولة / Attempt '+r.attempt+'</p></div><button id="closeDetail">إغلاق / Close</button></div>';
- html+='<div class="notice">'+(r.grade?.reviewed?'تنقيط مراجع من الأستاذ / Teacher reviewed':'تصحيح آلي أولي قائم على معايير؛ لا ينفذ كود Python ويحتاج مراجعة الإجابات المكافئة. / Provisional rubric assessment; code is not executed.')+'</div>';
- html+='<p>موعد إظهار النقطة / Release: <b>'+esc(time(r.releaseAt))+'</b></p>';
- r.questions.forEach((q,i)=>{const item=r.grade?.items?.[i];html+='<section class="review-question"><h3>Q'+(i+1)+' · '+esc(q.title)+'</h3><p>'+esc(q.prompt)+'</p>'+(q.code?'<pre class="codebox">'+esc(q.code)+'</pre>':'')+'<h4>إجابة الطالب / Student answer</h4><pre class="codebox">'+esc(r.answers[i]||'—')+'</pre><label>النقطة / Points <input class="gradeInput" data-index="'+i+'" type="number" min="0" max="'+q.p+'" step="0.01" value="'+(item?.score??0)+'"> / '+q.p+'</label>'+(item?.criteria?'<ul>'+item.criteria.map(c=>'<li>'+esc(c.label)+': '+Number(c.earned).toFixed(2)+' / '+Number(c.max).toFixed(2)+'</li>').join('')+'</ul>':'')+'</section>';});
- html+='<label>سبب المراجعة / Revision reason <textarea id="gradeReason" maxlength="1000"></textarea></label><div class="actions"><button id="saveGrade">حفظ التنقيط / Save marks</button><button id="grantReview">'+(r.reviewAllowed?'إيقاف المعاينة / Revoke review':'السماح بالمعاينة / Allow review')+'</button><button id="printDetail">طباعة / PDF</button></div><p id="detailNotice"></p>';
- html+='<details><summary>سجل المحاولات والتعديلات / Audit history</summary>'+r.history.map(h=>'<article><b>'+esc(h.action)+'</b> — '+esc(time(h.at))+(h.snapshot?.reason?'<p>'+esc(h.snapshot.reason)+'</p>':'')+(h.action==='final_retry_authorized'?'<details><summary>المحاولة السابقة / Previous attempt</summary><pre>'+esc(JSON.stringify({answers:h.snapshot.answers,grade:h.snapshot.grade,finished_at:h.snapshot.finished_at},null,2))+'</pre></details>':'')+'</article>').join('')+'</details>';
- box.innerHTML=html;$('closeDetail').onclick=()=>{box.hidden=true;};$('printDetail').onclick=()=>window.print();
- $('grantReview').disabled=!r.reviewAllowed&&Date.parse(r.serverNow)<Date.parse(r.releaseAt);
- if($('grantReview').disabled)$('detailNotice').textContent='لا يمكن فتح المعاينة قبل موعد الساعتين. / Review is locked until release.';
- $('saveGrade').onclick=async()=>{try{const scores=[...box.querySelectorAll('.gradeInput')].map(x=>Number(x.value));await api.setGrade($('event').value,id,scores,$('gradeReason').value,jwt);await openDetail(id);await refresh();}catch(e){$('detailNotice').textContent='تحقق من النقاط وحدودها وسبب التعديل. / Check marks and reason. '+e.message;}};
- $('grantReview').onclick=async()=>{try{await api.setReview($('event').value,id,!r.reviewAllowed,jwt);await openDetail(id);}catch(e){$('detailNotice').textContent=e.message;}};
- box.scrollIntoView({behavior:'smooth'});
+for (const [id,label] of Object.entries(states)) $('filterState').append(new Option(label,id));
+
+function action(parent,label,handler,options={}) {
+  const button=document.createElement('button');
+  button.className=options.primary?'landing-primary':'landing-secondary';
+  button.textContent=label;
+  button.onclick=async()=>{
+    button.disabled=true;
+    try {await handler();}
+    catch (error) {notice('تعذر التنفيذ / Request failed ['+error.message+']');}
+    finally {button.disabled=false;}
+  };
+  parent.append(button);
+  return button;
 }
-$('signIn').onclick=async()=>{
- $('signIn').disabled=true;
- try{const r=await fetch(window.PME_SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json',apikey:window.PME_PUBLIC_KEY},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});const body=await r.json();if(!r.ok)throw Error(body.msg||body.error_description||'Sign-in failed');jwt=body.access_token;$('password').value='';await loadStaffEvents();$('login').hidden=true;$('dashboard').hidden=false;updateSchedule();await refresh();clearInterval(timer);timer=setInterval(refresh,5000);
- }catch(e){notice('تعذر الدخول / Sign-in failed: '+e.message);}finally{$('signIn').disabled=false;}
+function metrics() {
+  const count=state=>rows.filter(row=>row.state===state).length;
+  const labels=[
+    ['المسجلون / Checked in',rows.length],['ينتظرون / Pending',count('pending')],
+    ['مقبولون / Approved',count('approved')],['يجتازون / Active',count('active')],
+    ['سلّموا / Submitted',count('completed')],['غادروا / Left',count('left')],['انتهى الوقت / Expired',count('expired')],
+  ];
+  $('metrics').innerHTML=labels.map(([label,n])=>`<div><strong>${n}</strong><span>${label}</span></div>`).join('');
+}
+function filterOptions(id,values,label) {
+  const select=$(id),before=select.value;
+  select.replaceChildren(new Option(label,''),...Array.from(new Set(values.filter(Boolean))).sort().map(x=>new Option(x,x)));
+  if (Array.from(select.options).some(o=>o.value===before)) select.value=before;
+}
+function visibleRows() {
+  const term=$('filter').value.toLocaleLowerCase().trim();
+  return rows.filter(row=>(row.name+' '+row.registration).toLocaleLowerCase().includes(term)&&
+    (!$('filterState').value||row.state===$('filterState').value)&&
+    (!$('filterGroup').value||row.cohort?.group===$('filterGroup').value)&&
+    (!$('filterSpecialty').value||row.cohort?.specialty===$('filterSpecialty').value));
+}
+function draw() {
+  const event=activeEvent(),token=jwt;
+  $('students').replaceChildren();
+  $('approveMany').hidden=!visibleRows().some(r=>r.state==='pending');
+  for (const row of visibleRows()) {
+    const tr=$('students').insertRow();
+    const values=[row.name,row.registration,[row.cohort?.specialty,row.cohort?.group].filter(Boolean).join(' · ')||'—',
+      row.attempt,states[row.state]||row.state,row.deadline&&row.state==='active'?'':row.mayLeave?'يمكن الخروج / May leave':'—',
+      ts(row.savedAt),row.score==null?(row.grading==='pending'?'جارٍ التصحيح / Grading':'—'):mark(row.score)+' / '+(row.max||15)+(row.reviewed?' ✓':'')];
+    for (const value of values) tr.insertCell().textContent=value;
+    if (row.deadline&&row.state==='active') tr.cells[5].dataset.deadline=row.deadline;
+    const commands=tr.insertCell();
+    commands.className='faculty-table-actions';
+    if (row.state==='pending') {
+      const check=document.createElement('input');
+      check.type='checkbox';check.checked=selected.has(row.id);
+      check.setAttribute('aria-label','تحديد '+row.name);
+      check.onchange=()=>{if(check.checked)selected.add(row.id);else selected.delete(row.id);};
+      tr.cells[0].prepend(check);
+      action(commands,'تأكيد / Approve',async()=>{
+        if (confirm('هل تحقّقت من هوية وحضور '+row.name+'؟')) {await api.approve(event,row.id,token);await refresh();}
+      });
+    }
+    if (permission.canGrade&&['pending','approved','active'].includes(row.state)) {
+      action(commands,'وقت إضافي / Add time',()=>openCase(row,'time'));
+    }
+    if (permission.canRetry&&terminal.has(row.state)&&(permission.assessment||row.attempt<2)) {
+      action(commands,'محاولة جديدة / Retry',async()=>{
+        if (permission.assessment) openCase(row,'retry');
+        else if (confirm('السماح بمحاولة أخيرة؟')) {await api.retry(event,row.id,token);await refresh();}
+      });
+    }
+    if (permission.canGrade&&terminal.has(row.state)) action(commands,(row.reviewRequested?'● ':'')+'الإجابات / Review',()=>detail(row.id));
+  }
+  updateClocks();
+}
+function updateClocks() {
+  for (const cell of document.querySelectorAll('[data-deadline]')) {
+    const remain=Math.max(0,Math.ceil((Date.parse(cell.dataset.deadline)-api.now())/1000));
+    cell.textContent=Math.floor(remain/60)+':'+String(remain%60).padStart(2,'0');
+  }
+}
+function analytics() {
+  const box=$('stats');
+  $('analytics').hidden=!permission.canGrade;
+  if (!permission.canGrade) {box.replaceChildren();return;}
+  const graded=rows.filter(row=>row.score!=null);
+  if (!graded.length) {box.textContent='لا توجد علامات بعد / No marks yet';return;}
+  const ratios=graded.map(row=>Number(row.score)/(row.max||15));
+  const avg=ratios.reduce((a,b)=>a+b,0)/ratios.length;
+  const percent=n=>Math.round(n*100)+'%';
+  const finished=rows.filter(row=>terminal.has(row.state)&&row.startedAt&&row.finishedAt);
+  const durations=finished.map(row=>(Date.parse(row.finishedAt)-Date.parse(row.startedAt))/60000);
+  const averageDuration=durations.length?(durations.reduce((a,b)=>a+b,0)/durations.length).toFixed(1)+' min':'—';
+  const grouped=new Map();
+  for(const row of graded) {
+    for(const label of [row.cohort?.specialty,row.cohort?.group&&[row.cohort?.specialty,row.cohort.group].filter(Boolean).join(' · ')].filter(Boolean)) {
+      const group=grouped.get(label)||[];
+      group.push(row.score/(row.max||15));grouped.set(label,group);
+    }
+  }
+  const bins=[0,0,0,0,0];
+  ratios.forEach(r=>bins[Math.min(4,Math.floor(r*5))]++);
+  box.innerHTML=`<div class="faculty-metrics">${[
+    ['متوسط / Mean',percent(avg)],['أعلى / High',percent(Math.max(...ratios))],['أدنى / Low',percent(Math.min(...ratios))],
+    ['النجاح / Pass',percent(ratios.filter(r=>r>=.5).length/ratios.length)],
+    ['الإكمال / Completion',percent(rows.filter(r=>r.state==='completed').length/rows.length)],['متوسط الزمن / Mean time',averageDuration],
+  ].map(([label,n])=>`<div><strong>${n}</strong><span>${label}</span></div>`).join('')}</div>
+    <div class="faculty-distribution" aria-label="توزيع الدرجات / Score distribution">
+      ${bins.map((n,i)=>`<label><span>${i*20}–${(i+1)*20}%</span><meter min="0" max="${ratios.length}" value="${n}"></meter><b>${n}</b></label>`).join('')}
+    </div>${Array.from(grouped,([name,group])=>`<p>${escape(name)} · ${percent(group.reduce((a,b)=>a+b,0)/group.length)}</p>`).join('')}`;
+}
+async function refresh() {
+  const event=activeEvent(),token=jwt,revision=viewRevision;
+  if (!token||!event) return;
+  if (refreshing) {queued=true;return;}
+  refreshing=true;
+  try {
+    const data=await api.roster(event,token);
+    if (revision!==viewRevision) return;
+    rows=data.students;permission=data;
+    const ready=new Set(rows.filter(r=>r.state==='pending').map(r=>r.id));
+    selected=new Set(Array.from(selected).filter(id=>ready.has(id)));
+    filterOptions('filterGroup',rows.map(row=>row.cohort?.group),'كل الأفواج / All groups');
+    filterOptions('filterSpecialty',rows.map(row=>row.cohort?.specialty),'كل التخصصات / All specialties');
+    $('printAll').hidden=!data.canGrade;
+    $('editEvent').hidden=!data.canGrade||!data.assessment;
+    metrics();draw();analytics();
+    notice('آخر تزامن / Last sync · '+ts(data.serverNow));
+  } catch (error) {
+    if (revision!==viewRevision) return;
+    if (error.message==='unauthorized'||error.message==='forbidden') clearView();
+    notice('تعذر التزامن / Sync failed ['+error.message+']');
+  } finally {
+    refreshing=false;
+    if (queued) {queued=false;refresh();}
+  }
+}
+function clearView() {
+  viewRevision++;
+  detailRevision++;
+  $('gradeAnalytics').open=false;
+  $('gradeStats').replaceChildren();
+  $('pme-print-sheet')?.remove();
+  rows=[];selected.clear();permission={};currentDetail=null;
+  $('students').replaceChildren();$('detail').replaceChildren();$('detail').hidden=true;
+  $('printAll').hidden=$('editEvent').hidden=$('approveMany').hidden=true;
+  metrics();analytics();
+  stopRealtime();stopRealtime=()=>{};
+}
+async function selectEvent() {
+  clearView();
+  const event=events.find(item=>item.id===activeEvent());
+  $('schedule').textContent=event?`${event.room} · ${ts(event.startsAt)} · ${event.duration||30} min`:'لا توجد جلسات / No sessions';
+  if (event?.staffTopic) stopRealtime=root.examSubscribe?.('pme-staff:'+event.staffTopic,refresh)||(()=>{});
+  await refresh();
+}
+
+async function loadEvents(preferred=activeEvent()) {
+  const token=jwt;
+  const data=await api.staffEvents(token);
+  if (jwt!==token) return;
+  events=data.events;owner=data.isOwner;
+  $('ownerTools').hidden=!owner;
+  $('event').replaceChildren(...events.map(event=>new Option(event.title+(event.demo?' — Demo':''),event.id)));
+  if (events.some(e=>e.id===preferred)) $('event').value=preferred;
+  await selectEvent();
+}
+$('signInForm').onsubmit=async e=>{
+  e.preventDefault();$('signIn').disabled=true;
+  try {
+    const response=await fetch(root.PME_SUPABASE_URL+'/auth/v1/token?grant_type=password',{
+      method:'POST',headers:{'Content-Type':'application/json',apikey:root.PME_PUBLIC_KEY},
+      body:JSON.stringify({email:$('email').value.trim(),password:$('password').value}),
+    });
+    const login=await response.json();
+    if (!response.ok||!login.access_token) throw Error('unauthorized');
+    jwt=login.access_token;
+    $('password').value='';
+    await loadEvents();
+    $('login').hidden=true;$('dashboard').hidden=false;
+    clearInterval(timer);clearInterval(heartbeat);
+    timer=setInterval(refresh,5000);heartbeat=setInterval(updateClocks,500);
+  } catch(error) {jwt=null;clearView();notice('تعذر الدخول / Sign-in failed ['+error.message+']');}
+  finally {$('signIn').disabled=false;}
 };
-async function loadStaffEvents(){const data=await api.staffEvents(jwt);events=data.events;$('ownerTools').hidden=!data.isOwner;const previous=$('event').value;$('event').replaceChildren();for(const e of events){const o=document.createElement('option');o.value=e.id;o.textContent=e.title+' — '+e.room+(e.demo?' — تجريبي / Demo':'');$('event').append(o);}if(events.some(e=>e.id===previous))$('event').value=previous;}
-$('signUp').onclick=async()=>{try{const r=await fetch(window.PME_SUPABASE_URL+'/auth/v1/signup',{method:'POST',headers:{'Content-Type':'application/json',apikey:window.PME_PUBLIC_KEY},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});if(!r.ok)throw Error();notice('أكّد بريدك ثم سجّل الدخول / Confirm your email, then sign in.');}catch{notice('تعذر إنشاء الحساب / Could not create account.');}};
-async function create(demo){try{const starts=demo?new Date(Date.now()+120000).toISOString():new Date($('newStart').value+':00+01:00').toISOString();const r=await api.createEvent({title:demo?'Python • AI — تجربة التقييم':$('newTitle').value,room:demo?'قاعة تجريبية':$('newRoom').value,startsAt:starts,supervisorEmail:demo?'':$('newStaff').value,teacherEmail:demo?'':$('newTeacher').value,demo},jwt);await loadStaffEvents();$('event').value=r.id;updateSchedule();await refresh();}catch(e){notice('تعذر إنشاء الجلسة / Could not create event: '+e.message);}}
-$('newDemo').onclick=()=>create(true);$('newOfficial').onclick=()=>create(false);
-$('assignTeacher').onclick=async()=>{try{await api.assignTeacher($('event').value,$('teacherEmail').value,jwt);notice('تم تعيين مسؤول المقياس / Teacher assigned.');}catch(e){notice(e.message);}};
-function updateSchedule(){const e=events.find(x=>x.id===$('event').value);$('schedule').textContent=e?'القاعة / Room: '+e.room+' | الحضور / Check-in: '+time(e.checkinAt)+' | البداية / Start: '+time(e.startsAt)+' | 30 min per student':'';$('detail').hidden=true;}
-$('event').onchange=()=>{updateSchedule();refresh();};$('refresh').onclick=refresh;
-$('exportCsv').onclick=()=>{if(!lastRows.length)return;const safe=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const rows=[['Name','Registration','Attempt','Status','Score /15','Reviewed','Release time'],...lastRows.map(s=>[s.name,s.registration,s.attempt,s.state,s.score,s.reviewed,time(s.releaseAt)])];const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(safe).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='Python_Exam_Results.csv';a.click();URL.revokeObjectURL(url);};
-$('logout').onclick=()=>{jwt=null;clearInterval(timer);lastRows=[];$('students').replaceChildren();$('detail').hidden=true;$('dashboard').hidden=true;$('login').hidden=false;notice('تم تسجيل الخروج / Signed out.');};
-if(location.hash.includes('access_token'))history.replaceState(null,'',location.pathname+location.search);
-notice('حضور موثّق • تصحيح مركزي • نشر مؤجل • معاينة فردية / Verified attendance • Central grading • Timed release');
-})();
+$('signUp').onclick=async()=>{
+  try {
+    const response=await fetch(root.PME_SUPABASE_URL+'/auth/v1/signup',{method:'POST',
+      headers:{'Content-Type':'application/json',apikey:root.PME_PUBLIC_KEY},
+      body:JSON.stringify({email:$('email').value.trim(),password:$('password').value}),
+    });
+    if (!response.ok) throw Error('signup_failed');
+    $('password').value='';
+    notice('أكّد بريدك ثم سجّل الدخول / Confirm your email and sign in');
+  } catch {notice('تعذر إنشاء الحساب / Could not create account');}
+};
+
+const defaults={duration:30,checkin:15,attempts:1,releaseDelay:120,specialty:'',group:'',
+  exercises:['linear','power'],marks:[8,12]};
+$('newDemo').onclick=async()=>{
+  $('newDemo').disabled=true;
+  try {
+    const record=await api.createEvent({title:'Python Lab · Demo',room:'قاعة تجريبية',demo:true,
+      startsAt:new Date(api.now()+120000).toISOString(),assessment:defaults},jwt);
+    await loadEvents(record.id);
+  } catch(error) {notice(error.message);}
+  finally {$('newDemo').disabled=false;}
+};
+function openEvent(event) {
+  const cfg=event?.assessment||defaults;
+  editId=event?.id||null;
+  $('eventForm').reset();
+  $('newTitle').value=event?.title||'';
+  $('newRoom').value=event?.room||'';
+  $('newStart').value=new Date((event?Date.parse(event.startsAt):api.now()+3600000)+3600000).toISOString().slice(0,16);
+  for (const key of ['duration','checkin','attempts','releaseDelay','specialty','group']) $(key).value=cfg[key];
+  $('exercise1').value=cfg.exercises[0];$('exercise2').value=cfg.exercises[1];$('marks').value=cfg.marks[0];
+  $('showSolution').checked=cfg.showSolution===true;
+  $('autocomplete').checked=cfg.autocomplete===true;
+  $('newStaff').disabled=$('newTeacher').disabled=!!editId;
+  $('eventError').textContent='';
+  $('eventDialog').showModal();
+}
+$('newOfficial').onclick=()=>openEvent(null);
+$('editEvent').onclick=()=>openEvent(events.find(e=>e.id===activeEvent()));
+$('cancelEvent').onclick=()=>$('eventDialog').close();
+$('eventForm').onsubmit=async e=>{
+  e.preventDefault();
+  const button=$('publishEvent');
+  button.disabled=true;
+  try {
+    const assessment=Object.fromEntries(['duration','checkin','attempts','releaseDelay'].map(id=>[id,Number($(id).value)]));
+    const marks=Number($('marks').value);
+    Object.assign(assessment,{showSolution:$('showSolution').checked,autocomplete:$('autocomplete').checked,specialty:$('specialty').value,group:$('group').value.trim(),exercises:[$('exercise1').value,$('exercise2').value],
+      marks:[marks,Math.round((20-marks)*100)/100]});
+    const payload={title:$('newTitle').value.trim(),room:$('newRoom').value.trim(),
+      startsAt:new Date($('newStart').value+':00+01:00').toISOString(),
+      supervisorEmail:$('newStaff').value.trim(),teacherEmail:$('newTeacher').value.trim(),assessment};
+    const result=editId?await api.editEvent(editId,payload,jwt):await api.createEvent(payload,jwt);
+    $('eventDialog').close();
+    await loadEvents(result.id||editId);
+  } catch(error) {$('eventError').textContent='تعذر حفظ الجلسة / Save failed ['+error.message+']';}
+  finally {button.disabled=false;}
+};
+function openCase(row,type) {
+  const event=activeEvent(),token=jwt;
+  $('caseTitle').textContent=type==='retry'?'السماح بمحاولة جديدة / Authorize retry':'إضافة وقت / Extra time';
+  $('caseForm').reset();$('caseError').textContent='';
+  $('caseMinutes').max=type==='retry'?240:60;
+  $('caseMinutes').value=type==='retry'?permission.duration||30:5;
+  caseAction=(minutes,reason)=>type==='retry'?api.retry(event,row.id,token,{duration:minutes,reason}):
+    api.addTime(event,row.id,minutes,reason,token);
+  $('caseDialog').showModal();
+}
+$('cancelCase').onclick=()=>$('caseDialog').close();
+$('caseForm').onsubmit=async e=>{
+  e.preventDefault();
+  e.submitter.disabled=true;
+  try {await caseAction(Number($('caseMinutes').value),$('caseReason').value.trim());$('caseDialog').close();await refresh();}
+  catch(error) {$('caseError').textContent='تعذر التنفيذ / Failed ['+error.message+']';}
+  finally {e.submitter.disabled=false;}
+};
+$('approveMany').onclick=async()=>{
+  if (!selected.size||!confirm('هل تحقّقت من هوية وحضور كل الطلبة المحددين؟')) return;
+  try {await api.approveMany(activeEvent(),Array.from(selected),jwt);await refresh();}
+  catch(error) {notice(error.message);}
+};
+$('assignTeacher').onclick=async()=>{
+  try {await api.assignTeacher(activeEvent(),$('teacherEmail').value.trim(),jwt);notice('تم تعيين الأستاذ / Teacher assigned');}
+  catch(error) {notice(error.message);}
+};
+async function detail(id) {
+  const token=jwt,event=activeEvent(),seen=++detailRevision;
+  const data=await api.details(event,id,token);
+  if (seen!==detailRevision||token!==jwt||event!==activeEvent()) return;
+  currentDetail=data;
+  const box=$('detail');
+  box.hidden=false;
+  box.innerHTML=`<div class="faculty-toolbar"><h2>${escape(data.name)} · ${escape(data.registration)}</h2>
+    <button id="closeDetail" class="landing-secondary">إغلاق / Close</button>
+    <button id="printDetail" class="landing-primary">ورقة PDF / Print PDF</button></div>
+    <p>${data.grade?.reviewed?'راجعه الأستاذ / Teacher reviewed':'تصحيح أولي / Provisional grade'} · ${ts(data.releaseAt)}</p>
+    ${data.questions.map((q,i)=>`<section class="faculty-review"><h3>${i+1}. ${escape(q.title?.ar||q.title)} / ${escape(q.title?.en||'')}</h3>
+      ${q.title?.en?root.PMELab.displayQuestion(q,'ar'):`<p>${escape(q.prompt)}</p>`}
+      <pre dir="ltr">${escape(data.answers[i]||'')}</pre>
+      <details><summary>حالات التصحيح / Test cases</summary><ul>${(data.grade?.items?.[i]?.criteria||[]).map(item=>
+        `<li>${escape(item.label?.ar||item.label)} · ${item.earned}/${item.max} · ${escape(item.verdict||'')}${item.input!=null?
+          `<pre dir="ltr">stdin: ${escape(item.input)}\nexpected: ${escape(item.expected)}\nactual: ${escape(item.actual)}\n${escape(item.error)}</pre>`:''}</li>`).join('')}</ul></details>
+      <div class="faculty-toolbar"><label>النقطة / Mark <input class="gradeInput" type="number" min="0" max="${q.p}" step=".01"
+        value="${data.grade?.items?.[i]?.score??''}"></label><span>/ ${q.p}</span></div>
+      <details><summary>تشغيل الكود المسلّم / Run submitted code</summary><label>stdin <textarea class="staffInput" dir="ltr"></textarea></label>
+        <button class="staffRun landing-secondary" data-index="${i}">تشغيل / Run</button><pre class="staffOutput" dir="ltr"></pre></details></section>`).join('')}
+    <label>ملاحظات وسبب المراجعة / Notes and reason <textarea id="gradeReason" maxlength="1000">${escape(data.gradeNote)}</textarea></label>
+    <div class="faculty-toolbar"><button id="saveGrade" class="landing-primary">حفظ التنقيط / Save marks</button>
+      <button id="grantReview" class="landing-secondary">${data.reviewAllowed?'إيقاف المعاينة / Revoke':'السماح بالمعاينة / Allow review'}</button></div>
+    <p id="detailNotice" role="status"></p>
+    <details><summary>سجل التدقيق والمحاولات / Audit history</summary>${data.history.map(h=>`<p>${escape(h.action)} · ${ts(h.at)} · ${escape(h.snapshot?.reason||'')}</p>
+      ${h.snapshot?.answers?`<details><summary>إجابات المحاولة السابقة / Previous answers</summary><pre dir="ltr">${escape(JSON.stringify(h.snapshot.answers,null,2))}</pre></details>`:''}`).join('')}</details>`;
+  $('closeDetail').onclick=()=>{detailRevision++;currentDetail=null;box.replaceChildren();box.hidden=true;};
+  $('printDetail').onclick=()=>root.PMEReport.print(data,true);
+  $('grantReview').disabled=!data.reviewAllowed&&Date.parse(data.serverNow)<Date.parse(data.releaseAt);
+  $('saveGrade').disabled=!data.questions.length;
+  $('saveGrade').onclick=async()=>{
+    const inputs=Array.from(box.querySelectorAll('.gradeInput'));
+    const reason=$('gradeReason').value.trim();
+    if (reason.length<3||inputs.some(input=>input.value===''||!input.checkValidity())) {
+      $('detailNotice').textContent='أدخل النقاط وسبب المراجعة / Enter valid marks and a reason';return;
+    }
+    try {await api.setGrade(event,id,inputs.map(input=>Number(input.value)),reason,token);if(seen===detailRevision)await detail(id);await refresh();}
+    catch(error) {if(seen===detailRevision)$('detailNotice').textContent=error.message;}
+  };
+  $('grantReview').onclick=async()=>{
+    try {await api.setReview(event,id,!data.reviewAllowed,token);if(seen===detailRevision)await detail(id);}
+    catch(error) {if(seen===detailRevision)$('detailNotice').textContent=error.message;}
+  };
+  for (const button of box.querySelectorAll('.staffRun')) button.onclick=async()=>{
+    button.disabled=true;
+    const panel=button.parentNode,out=panel.querySelector('.staffOutput');
+    try {
+      const value=await api.staffRun(event,id,Number(button.dataset.index),panel.querySelector('.staffInput').value,token);
+      out.textContent=`Python ${value.version} · ${value.status} · ${value.elapsedMs} ms\n${value.stdout}${value.stderr}`;
+    } catch(error) {out.textContent=error.message;}
+    finally {button.disabled=false;}
+  };
+  box.scrollIntoView?.({behavior:'smooth'});
+}
+$('printAll').onclick=async()=>{
+  const selectedRows=visibleRows().filter(row=>terminal.has(row.state));
+  if (!selectedRows.length) return;
+  const quote=activeEvent(),token=jwt,seen=viewRevision,reports=[];
+  $('printAll').disabled=true;
+  try {
+    for(let i=0;i<selectedRows.length;i+=6) {
+      if (seen!==viewRevision) return;
+      reports.push(...await Promise.all(selectedRows.slice(i,i+6).map(row=>api.details(quote,row.id,token))));
+    }
+    if (seen===viewRevision) root.PMEReport.print(reports,true);
+  } catch(error) {notice(error.message);}
+  finally {$('printAll').disabled=false;}
+};
+$('exportCsv').onclick=()=>{
+  if (!rows.length) return;
+  const safe=value=>{
+    let text=String(value??'');
+    if (/^[\s]*(?:[=+@-]|[\t\r\n])/.test(text)) text="'"+text;
+    return '"'+text.replaceAll('"','""')+'"';
+  };
+  const data=[['Name','Registration','Specialty','Group','Attempt','Status','Score','Maximum','Review'],...visibleRows().map(r=>
+    [r.name,r.registration,r.cohort?.specialty,r.cohort?.group,r.attempt,r.state,r.score,r.max||15,r.reviewed])];
+  const url=URL.createObjectURL(new Blob(['\ufeff'+data.map(row=>row.map(safe).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  const anchor=document.createElement('a');anchor.href=url;anchor.download='Python_Mastery_Results.csv';anchor.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('gradeAnalytics').ontoggle=async()=>{
+  if (!$('gradeAnalytics').open||!permission.canGrade) return;
+  const revision=viewRevision;
+  try {
+    const data=await api.analytics(activeEvent(),jwt);
+    if (revision!==viewRevision) return;
+    $('gradeStats').innerHTML=data.exercises.map(row=>`<p>تمرين / Exercise ${Number(row.i)} · ${Number(row.average)}% · ${Number(row.graded)}</p>`).join('')+
+      data.errors.map(row=>`<p>${escape(row.verdict)} · ${Number(row.count)}</p>`).join('');
+  } catch(error) {if(revision===viewRevision)$('gradeStats').textContent=error.message;}
+};
+$('filter').oninput=draw;
+for (const id of ['filterState','filterSpecialty','filterGroup']) $(id).onchange=draw;
+$('event').onchange=selectEvent;
+$('refresh').onclick=refresh;
+$('logout').onclick=()=>{
+  jwt=null;clearInterval(timer);clearInterval(heartbeat);clearView();
+  $('dashboard').hidden=true;$('login').hidden=false;
+  for (const id of ['eventDialog','caseDialog']) if ($(id).open) $(id).close();
+  notice('تم تسجيل الخروج / Signed out');
+};
+if (location.hash.includes('access_token')) history.replaceState(null,'',location.pathname+location.search);
+})(window);

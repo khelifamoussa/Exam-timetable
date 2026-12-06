@@ -1,9 +1,103 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Python AI · Academic Control</title><link rel="stylesheet" href="future.css?v=20261202-results"></head><body class="supervisor">
-<main><header class="command-hero"><div class="eyebrow">PYTHON × ARTIFICIAL INTELLIGENCE × MACHINE LEARNING</div><div class="tech-orbit" aria-hidden="true"><span>Py</span><span>AI</span><span>ML</span></div><h1>مركز التقييم الذكي<br><small>Academic Intelligence Center</small></h1><p>الحضور • النتائج • المعاينة<br>Attendance · Results · Review</p></header>
-<section id="login" class="card form"><h2>دخول الأستاذ / Faculty access</h2><label>البريد / Email <input id="email" type="email" autocomplete="username"></label><label>كلمة المرور / Password <input id="password" type="password" autocomplete="current-password"></label><div class="actions"><button id="signIn">دخول / Sign in</button><button id="signUp" class="secondary">إنشاء حساب / Create account</button></div><p>فعّل بريدك أولًا. صلاحياتك مرتبطة بتكليفك بالاختبار.<br>Verify your email. Access follows your exam assignment.</p></section>
-<div id="notice" class="notice" role="status"></div>
-<section id="dashboard" hidden><div class="metrics"><article><span>الطلبة / Students</span><strong id="countAll">0</strong></article><article><span>يجتازون / Active</span><strong id="countActive">0</strong></article><article><span>أكملوا / Closed</span><strong id="countDone">0</strong></article></div>
-<section id="ownerTools" class="card" hidden><h2>إعداد الاختبارات / Exam setup</h2><button id="newDemo">تجربة جديدة بعد دقيقتين / New demo</button><details><summary>برمجة اختبار رسمي / Schedule official exam</summary><div class="form-grid"><label>العنوان والفئة / Title & cohort <input id="newTitle"></label><label>القاعة / Room <input id="newRoom"></label><label>الانطلاق بتوقيت الجزائر / Algeria start <input id="newStart" type="datetime-local"></label><label>بريد الحارس / Invigilator email <input id="newStaff" type="email"></label><label>بريد مسؤول المقياس / Teacher email <input id="newTeacher" type="email"></label></div><button id="newOfficial">نشر الموعد / Publish schedule</button></details><details><summary>تعيين مسؤول للمقياس في الاختبار المحدد / Assign teacher</summary><label>البريد / Email <input id="teacherEmail" type="email"></label><button id="assignTeacher">تعيين / Assign</button></details></section>
-<section class="card"><label>الاختبار / Exam <select id="event"></select></label><p id="schedule"></p><div class="actions"><button id="refresh">تحديث / Refresh</button><button id="exportCsv">تصدير Excel CSV</button><button id="logout" class="secondary">خروج / Sign out</button></div><p>النقطة متاحة للأستاذ فور الإغلاق، وللطالب بعد ساعتين من نهاية المدة. المعاينة تتطلب إذنًا فرديًا بعد الموعد.<br>Staff see marks immediately; students wait two hours. Answer review requires individual approval.</p><div class="scroll"><table><thead><tr><th>الطالب / Student</th><th>التسجيل / ID</th><th>المحاولة / Attempt</th><th>الحالة / State</th><th>النقطة / Score</th><th>التصحيح / Grading</th><th>موعد النشر / Release</th><th>الخروج / Exit</th><th>الإجراءات / Actions</th></tr></thead><tbody id="students"></tbody></table></div></section>
-<section id="detail" class="card" hidden></section></section><footer>PYTHON ENGINEERING · ACADEMIC YEAR 2026–2027</footer></main>
-<script src="session-config.js?v=20261202-results"></script><script src="admission-client.js?v=20261202-results"></script><script src="supervisor.js?v=20261202-results"></script></body></html>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Python Mastery Exam · Faculty</title>
+  <link rel="stylesheet" href="lab.css?v=next-gen-1">
+  <link rel="stylesheet" href="faculty.css?v=next-gen-1">
+  <link rel="stylesheet" href="report.css?v=next-gen-1">
+</head>
+<body>
+<main class="faculty">
+  <header class="faculty-header">
+    <a class="landing-brand" href="./"><span class="landing-icon">Py</span><span>PYTHON MASTERY EXAM<small>جامعة قاصدي مرباح ورقلة</small></span></a>
+    <h1>لوحة الأستاذ <span>Faculty dashboard</span></h1>
+  </header>
+  <section id="login" class="landing-form">
+    <h2>دخول الأستاذ / Faculty access</h2>
+    <form id="signInForm">
+      <label for="email">البريد / Email</label><input id="email" type="email" dir="ltr" autocomplete="username" required>
+      <label for="password">كلمة المرور / Password</label><input id="password" type="password" autocomplete="current-password" required>
+      <div class="landing-actions"><button id="signIn" class="landing-primary">دخول / Sign in</button>
+        <button id="signUp" type="button" class="landing-secondary">إنشاء حساب / Create account</button></div>
+    </form>
+    <p>فعّل بريدك أولًا. تتحدد الصلاحيات وفق تكليفك بالاختبار.</p>
+  </section>
+  <p id="notice" role="status"></p>
+  <section id="dashboard" hidden>
+    <section class="faculty-panel">
+      <div class="faculty-toolbar">
+        <label for="event">الجلسة / Session <select id="event"></select></label>
+        <button id="refresh" class="landing-secondary">تحديث / Refresh</button>
+        <button id="exportCsv" class="landing-secondary">CSV</button>
+        <button id="printAll" class="landing-secondary" hidden>أوراق PDF / Answer sheets</button>
+        <button id="logout" class="landing-secondary">خروج / Sign out</button>
+      </div>
+      <p id="schedule"></p>
+      <div class="faculty-metrics" id="metrics"></div>
+    </section>
+    <section id="ownerTools" class="faculty-panel" hidden>
+      <div class="faculty-toolbar">
+        <button id="newDemo" class="landing-primary">تجربة تبدأ بعد دقيقتين / New demo</button>
+        <button id="newOfficial" class="landing-secondary">إنشاء جلسة / New session</button>
+      </div>
+      <details><summary>تعيين مسؤول المقياس / Assign teacher</summary>
+        <label for="teacherEmail">البريد / Email</label><input id="teacherEmail" type="email" dir="ltr"><button id="assignTeacher" class="landing-secondary">تعيين / Assign</button>
+      </details>
+    </section>
+    <section class="faculty-panel">
+      <div class="faculty-toolbar">
+        <input id="filter" type="search" aria-label="بحث / Search" placeholder="الاسم أو رقم التسجيل / Search">
+        <select id="filterState" aria-label="الحالة / Status"><option value="">كل الحالات / All states</option></select>
+        <select id="filterSpecialty" aria-label="التخصص / Specialty"><option value="">كل التخصصات / All specialties</option></select>
+        <select id="filterGroup" aria-label="الفوج / Group"><option value="">كل الأفواج / All groups</option></select>
+        <button id="approveMany" class="landing-secondary" hidden>تأكيد حضور المحددين / Approve selected</button>
+        <button id="editEvent" class="landing-secondary" hidden>تعديل الجلسة / Edit session</button>
+      </div>
+      <div class="faculty-scroll"><table><thead><tr>
+        <th scope="col">الطالب / Student</th><th scope="col">التسجيل / ID</th><th scope="col">التخصص والفوج / Cohort</th>
+        <th scope="col">المحاولة / Attempt</th><th scope="col">الحالة / State</th><th scope="col">الوقت / Time</th>
+        <th scope="col">آخر حفظ / Saved</th><th scope="col">العلامة / Mark</th><th scope="col">الإجراءات / Actions</th>
+      </tr></thead><tbody id="students"></tbody></table></div>
+    </section>
+    <section id="analytics" class="faculty-panel" hidden><h2>التحليلات الأكاديمية / Academic analytics</h2><div id="stats"></div><details id="gradeAnalytics"><summary>صعوبة التمارين والأخطاء / Exercise difficulty and errors</summary><div id="gradeStats"></div></details></section>
+    <section id="detail" class="faculty-panel" hidden></section>
+  </section>
+  <dialog id="eventDialog"><form id="eventForm">
+    <h2>إعداد جلسة الاختبار / Exam settings</h2>
+    <div class="faculty-grid">
+      <label>العنوان / Title<input id="newTitle" maxlength="200" required></label>
+      <label>القاعة / Room<input id="newRoom" maxlength="200" required></label>
+      <label>الانطلاق بتوقيت الجزائر / Algeria start<input id="newStart" type="datetime-local" required></label>
+      <label>المدة بالدقائق / Duration<input id="duration" type="number" min="1" max="240" value="30" required></label>
+      <label>دقائق الحضور المبكر / Check-in minutes<input id="checkin" type="number" min="1" max="120" value="15" required></label>
+      <label>عدد المحاولات الافتراضي / Default attempts<input id="attempts" type="number" min="1" max="20" value="1" required></label>
+      <label>تأخير نشر النتائج بالدقائق / Results delay<input id="releaseDelay" type="number" min="0" max="10080" value="120" required></label>
+      <label>التخصص / Specialty<select id="specialty"><option value="">الكل / All</option><option value="ELT">Électrotechnique</option><option value="MACH">Machines électriques</option><option value="RES">Réseaux électriques</option></select></label>
+      <label>الفوج / Group<input id="group" maxlength="40"></label>
+      <label>بريد الحارس / Invigilator<input id="newStaff" type="email" dir="ltr"></label>
+      <label>بريد الأستاذ / Teacher<input id="newTeacher" type="email" dir="ltr"></label>
+      <label>التمرين الأول / Exercise 1<select id="exercise1"></select></label>
+      <label>التمرين الثاني / Exercise 2<select id="exercise2"></select></label>
+      <label>نقاط التمرين الأول / Exercise 1 marks<input id="marks" type="number" min=".01" max="19.99" step=".01" value="8" required></label>
+    </div>
+    <label><input id="autocomplete" type="checkbox"> إكمال Python الأساسي / Basic Python completion</label>
+    <label><input id="showSolution" type="checkbox"> الحل النموذجي بعد السماح بالمعاينة / Reference answers after review approval</label>
+    <p id="eventError" role="alert"></p>
+    <div class="faculty-toolbar"><button id="publishEvent" class="landing-primary">حفظ / Save</button><button id="cancelEvent" type="button" class="landing-secondary">إلغاء / Cancel</button></div>
+  </form></dialog>
+  <dialog id="caseDialog"><form id="caseForm"><h2 id="caseTitle"></h2>
+    <label>المدة بالدقائق / Minutes<input id="caseMinutes" type="number" min="1" max="240" required></label>
+    <label>السبب / Reason<textarea id="caseReason" minlength="3" maxlength="1000" required></textarea></label>
+    <p id="caseError" role="alert"></p>
+    <div class="faculty-toolbar"><button class="landing-primary">تأكيد / Confirm</button><button id="cancelCase" type="button" class="landing-secondary">إلغاء / Cancel</button></div>
+  </form></dialog>
+</main>
+<script src="session-config.js?v=next-gen-1"></script>
+<script src="admission-client.js?v=next-gen-1"></script>
+<script src="realtime.js?v=next-gen-1"></script>
+<script src="lab.js?v=next-gen-1"></script>
+<script src="report.js?v=next-gen-1"></script>
+<script src="supervisor.js?v=next-gen-1"></script>
+</body>
+</html>
