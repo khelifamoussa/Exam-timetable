@@ -24,7 +24,7 @@ async function fixture(questions=[{title:'A',p:8,prompt:'Write Python'},{title:'
   };
   for(const file of ['session-config.js','admission-client.js','exam-guard.js','lab.js','student.js'])w.eval(source(file));
   const $=id=>w.document.getElementById(id);
-  $('studentBtn').click();await wait(5);
+  await wait(5);
   $('nm').value='طالب';$('surname').value='تجريبي';$('mt').value='DEMO001';
   $('go').click();await wait(5);
   return {dom,w,$,calls,approve:()=>{state='approved';}};

@@ -7,7 +7,7 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const terminal=new Set(['left','expired','completed']);
 const strings={
   en:{language:'العربية',university:'Kasdi Merbah University of Ouargla',student:'Student entrance',faculty:'Faculty portal',
-    course:'Python programming',year:'2026–2027',login:'Check in',event:'Exam session',surname:'Surname',name:'Given name',
+    course:'Advanced Python Programming',facultyName:'Faculty of Applied Sciences',department:'Department of Electrical Engineering',platform:'Digital Examination Platform',cohort:'Master 1 · All specializations',academicYear:'Academic year',instructor:'Dr. Moussa Khelifa',year:'2026–2027',login:'Check in',event:'Exam session',surname:'Surname',name:'Given name',
     registration:'University registration number',results:'Results and review',back:'Home',noExam:'No exam currently published.',
     loading:'Loading schedule…',open:'Check-in open',scheduled:'Scheduled',closed:'Check-in closed',room:'Room',startAt:'Official start',
     waiting:'Waiting room',waitingApproval:'Waiting for the invigilator to confirm your presence.',
@@ -33,7 +33,7 @@ const strings={
     equipment:'Use this page during the exam. Switching tabs after the exam starts will close the attempt.',
   },
   ar:{language:'English',university:'جامعة قاصدي مرباح ورقلة',student:'دخول الطالب',faculty:'بوابة الأستاذ',
-    course:'برمجة بلغة Python',year:'2026–2027',login:'تسجيل الحضور',event:'جلسة الاختبار',surname:'اللقب',name:'الاسم',
+    course:'البرمجة المتقدمة بلغة بايثون',facultyName:'كلية العلوم التطبيقية',department:'قسم الهندسة الكهربائية',platform:'منصة الاختبارات الرقمية',cohort:'السنة الأولى ماستر · جميع التخصصات',academicYear:'السنة الجامعية',instructor:'د. موسى خليفة',year:'2026–2027',login:'تسجيل الحضور',event:'جلسة الاختبار',surname:'اللقب',name:'الاسم',
     registration:'رقم التسجيل الجامعي',results:'النتيجة والمعاينة',back:'الرئيسية',noExam:'لا يوجد اختبار منشور حاليًا.',
     loading:'جارٍ تحميل المواعيد…',open:'الحضور مفتوح',scheduled:'مبرمج',closed:'انتهى استقبال الطلبة',room:'القاعة',
     startAt:'الانطلاق الرسمي',waiting:'قاعة الانتظار',waitingApproval:'بانتظار تأكيد الحارس لحضورك.',
@@ -59,8 +59,8 @@ const strings={
 };
 
 let language=localStorage.getItem('pme_lang')==='ar'?'ar':'en';
-let events=[],event,student,admission,attempt,lab,view='home',busy=false,starting=false;
-let waitTimer,activeTimer,homeTimer,unsubscribe=()=>{},generation=0;
+let events=[],event,student,admission,attempt,lab,view='login',busy=false,starting=false;
+let waitTimer,activeTimer,scheduleTimer,unsubscribe=()=>{},generation=0;
 const t=key=>strings[language][key]||key;
 const issue=error=> (strings[language][error.message]||t('connection'))+' ['+error.message+']';
 const datetime=value=>new Date(value).toLocaleString(language==='ar'?'ar-DZ':'en-GB',{timeZone:'Africa/Algiers'});
@@ -69,21 +69,24 @@ const clock=value=>{
   return [Math.floor(seconds/3600),Math.floor((seconds%3600)/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
 };
 function stopTimers() {
-  clearInterval(waitTimer);clearInterval(activeTimer);clearInterval(homeTimer);unsubscribe();unsubscribe=()=>{};
+  clearInterval(waitTimer);clearInterval(activeTimer);clearInterval(scheduleTimer);unsubscribe();unsubscribe=()=>{};
 }
 function frame(name,content) {
   view=name;generation++;
   document.documentElement.lang=language;
   document.documentElement.dir=language==='ar'?'rtl':'ltr';
-  app.innerHTML=`<div class="landing"><header class="landing-header">
-    <a class="landing-brand" href="#home" id="brandHome"><span class="landing-icon">Py</span><span>PYTHON MASTERY EXAM<small>${t('university')}</small></span></a>
-    <button class="landing-secondary" id="langBtn">${t('language')}</button></header>${content}</div>`;
+  app.innerHTML=`<div class="landing exam-portal"><header class="landing-header">
+    <a class="landing-brand" href="#home" id="brandHome"><span class="landing-icon">Py</span><span>${t('university')}<small>${t('facultyName')} · ${t('department')}</small></span></a>
+    <nav class="portal-nav">
+      <a class="landing-secondary" href="supervisor.html" id="adminBtn">${t('faculty')}</a>
+      <button class="landing-secondary" id="langBtn" lang="${language==='ar'?'en':'ar'}">${t('language')}</button>
+    </nav></header>${content}</div>`;
   $('brandHome').onclick=e=>{e.preventDefault();if (!busy&&!starting&&!['lobby','locked'].includes(view)) home();};
   $('langBtn').onclick=()=>{
     if (busy||starting||view==='locked') return;
     language=language==='ar'?'en':'ar';
     localStorage.setItem('pme_lang',language);
-    if (view==='login') login();
+    if (view==='login') login({draft:{session:$('eventSelect').value, registration:$('mt').value, given:$('nm').value, surname:$('surname').value}});
     else if (view==='lobby') lobby();
     else if (view==='result') result();
     else home();
@@ -98,45 +101,57 @@ async function getEvents() {
   events=data.events;
 }
 function home() {
-  stopTimers();
-  frame('home',`<main class="landing-hero">
-    <div class="landing-copy"><p class="landing-kicker">${t('course')} <span>·</span> ${t('year')}</p>
-      <h1>${language==='ar'?'اختبار إتقان<br><bdi>Python</bdi>':'Python<br>Mastery Exam'}</h1>
-      <p class="landing-subtitle">${language==='ar'?'المختبر الافتراضي للذكاء الاصطناعي والتعلّم الآلي':'AI &amp; Machine Learning Virtual Lab'}</p>
-      <div class="landing-actions"><button id="studentBtn" class="landing-primary">${t('student')}</button>
-        <a class="landing-secondary" href="supervisor.html" id="adminBtn">${t('faculty')}</a></div>
-      <div class="landing-schedule" id="homeSchedule" role="status">${t('loading')}</div></div>
-    <div class="lab-visual" aria-hidden="true"><div class="visual-plane"></div><div class="visual-orbit first"></div>
-      <div class="visual-orbit second"></div><div class="visual-orbit third"></div><span class="visual-core">Py</span>
-      <i class="particle p1"></i><i class="particle p2"></i><i class="particle p3"></i></div></main>`);
-  $('studentBtn').onclick=()=>login();
-  const seen=generation;
-  function update() {
-    if (seen!==generation) return;
-    const e=events.find(e=>!e.demo&&Date.parse(e.endsAt)>api.now())||events.find(e=>Date.parse(e.endsAt)>api.now());
-    $('homeSchedule').innerHTML=e?`<div><b>${esc(e.title)}</b><small>${t('room')} ${esc(e.room)} · ${eventStatus(e)}</small></div>
-      <div><b dir="ltr">${clock(Date.parse(e.startsAt)-api.now())}</b><small>${esc(datetime(e.startsAt))}</small></div>`:t('noExam');
-  }
-  getEvents().then(update).catch(error=>{if(seen===generation) $('homeSchedule').textContent=issue(error);});
-  homeTimer=setInterval(update,1000);
+  login();
 }
-function login(message) {
+function login({draft}={}) {
   stopTimers();
-  frame('login',`<main class="landing-form"><h1>${t('login')}</h1><p>${t('equipment')}</p>
-    <form id="checkinForm"><label for="eventSelect">${t('event')}</label><select id="eventSelect"></select>
-    <p id="eventInfo" role="status">${t('loading')}</p>
-    <div class="identity-fields"><label for="surname">${t('surname')}<input id="surname" autocomplete="family-name" maxlength="95" required></label>
-    <label for="nm">${t('name')}<input id="nm" autocomplete="given-name" maxlength="95" required></label></div>
-    <label for="mt">${t('registration')}</label><input id="mt" dir="ltr" maxlength="64" required>
-    <div class="landing-actions"><button id="go" class="landing-primary">${t('login')}</button>
-      <button type="button" id="myResults" class="landing-secondary">${t('results')}</button></div>
-    <p id="loginError" class="landing-error" role="alert">${esc(message||'')}</p></form></main>`);
+  const heading=language==='ar'
+    ? '<span>البرمجة المتقدمة</span><span>بلغة <bdi>Python</bdi></span>'
+    : '<span>Advanced Python</span><span>Programming</span>';
+  frame('login',`<main class="portal-grid">
+    <div class="portal-hero">
+      <p class="portal-platform">${t('platform')}</p>
+      <h1>${heading}</h1>
+      <p class="portal-cohort">${t('cohort')}</p>
+      <div class="portal-art" aria-hidden="true">
+        <div class="portal-emblem"><i></i><i></i><b>Py</b></div>
+      </div>
+      <div class="portal-credit"><span>${t('academicYear')} <bdi>${t('year')}</bdi></span><span>${t('instructor')}</span></div>
+    </div>
+    <section class="landing-form portal-form" aria-labelledby="portal-login-title">
+      <h2 id="portal-login-title">${t('student')}</h2>
+      <p class="portal-intro">${t('nameRegistration')}</p>
+      <form id="checkinForm">
+        <label for="eventSelect">${t('event')}</label><select id="eventSelect" required disabled></select>
+        <p id="eventInfo" role="status">${t('loading')}</p>
+        <label for="mt">${t('registration')}</label>
+        <input id="mt" dir="ltr" maxlength="64" spellcheck="false" required>
+        <div class="identity-fields">
+          <label for="nm">${t('name')}<input id="nm" dir="auto" autocomplete="given-name" maxlength="95" required></label>
+          <label for="surname">${t('surname')}<input id="surname" dir="auto" autocomplete="family-name" maxlength="95" required></label>
+        </div>
+        <div class="landing-actions">
+          <button id="go" class="landing-primary" disabled>${t('login')}</button>
+          <button type="button" id="myResults" class="landing-secondary" disabled>${t('results')}</button>
+        </div>
+        <p id="loginError" class="landing-error" role="alert"></p>
+      </form>
+      <p class="portal-rules">${t('equipment')}</p>
+    </section></main>`);
   const seen=generation;
   const selector=$('eventSelect');
+  if (draft) {
+    $('mt').value=draft.registration;
+    $('nm').value=draft.given;
+    $('surname').value=draft.surname;
+  }
   function update() {
-    const e=events.find(item=>item.id===selector.value);
-    $('eventInfo').textContent=e?`${eventStatus(e)} · ${t('room')} ${e.room} · ${t('checkinAt')} ${datetime(e.checkinAt)} ·
-      ${t('startAt')} ${datetime(e.startsAt)} · ${e.duration||30} ${t('minutes')}${e.demo?' · '+t('demo'):''}`:t('noExam');
+    const selected=events.find(item=>item.id===selector.value);
+    const info=$('eventInfo');
+    const details=selected
+      ? `${eventStatus(selected)} · ${t('room')} ${selected.room} · ${t('checkinAt')} ${datetime(selected.checkinAt)} · ${t('startAt')} ${datetime(selected.startsAt)} · ${selected.duration||30} ${t('minutes')}${selected.demo?' · '+t('demo'):''}`
+      : t('noExam');
+    if (info.textContent!==details) info.textContent=details;
   }
   getEvents().then(()=>{
     if (seen!==generation) return;
@@ -144,8 +159,11 @@ function login(message) {
       const option=new Option(e.title+(e.demo?' — Demo':''),e.id);
       return option;
     }));
-    if (event&&events.some(item=>item.id===event.id)) selector.value=event.id;
+    const preferred=draft?.session||event?.id||events.find(item=>!item.demo&&Date.parse(item.endsAt)>api.now())?.id;
+    if (events.some(item=>item.id===preferred)) selector.value=preferred;
+    selector.disabled=$('go').disabled=$('myResults').disabled=!events.length;
     update();
+    scheduleTimer=setInterval(update,1000);
   }).catch(error=>{if(seen===generation) $('eventInfo').textContent=issue(error);});
   selector.onchange=update;
   function identity() {
