@@ -74,6 +74,8 @@ body:has(.reference-entrance) {
   border: 0;
   border-radius: 10px;
   background: transparent;
+  box-shadow: none;
+  margin: 0;
   color: transparent;
   font: 700 clamp(13px, 1.13vw, 24px)/1.2 "Segoe UI", system-ui, sans-serif;
 }
@@ -98,7 +100,7 @@ body:has(.reference-entrance) {
   cursor: pointer;
 }
 .reference-access:focus-visible { outline: 3px solid white; outline-offset: 2px; }
-.reference-access:hover { background: #fff2b63a; }
+.reference-access:hover { background: #fff2b63a; transform: none; }
 .reference-access:disabled { cursor: wait; background: #17150b71; }
 [dir=rtl] .reference-controls input, [dir=rtl] .reference-access { direction: rtl; }
 [dir=rtl] .reference-controls input:not(#mt) { text-align: right; }
