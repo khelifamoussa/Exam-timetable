@@ -216,3 +216,110 @@ body:has(.exam-portal) {
 
 .portal-art { background: #30294c url("assets/python-lab.webp") 14.37% 70.45% / 141.10% 262.12% no-repeat; }
 .portal-art .portal-emblem { display: none; }
+
+/* The entrance composition follows the reference at desktop widths. */
+body:has(.exam-portal) {
+  background: radial-gradient(ellipse at 8% 18%, #bde7edbf, transparent 51%),
+    radial-gradient(ellipse at 90% 4%, #f2d8a7a3, transparent 50%),
+    linear-gradient(142deg, #fffaf1, #eef7f6 57%, #f8edde);
+}
+.exam-portal {
+  color-scheme: light;
+  --text: #192f31;
+  --muted: #485d5b;
+  --line: #b6ccc4;
+  --blue: #0a7180;
+  --green: #167058;
+  --red: #a3163c;
+  --gold: #694113;
+}
+.exam-portal .landing-header {
+  justify-content: center;
+  padding-block: 14px;
+  position: relative;
+  border-color: #9db6a8;
+}
+.exam-portal .landing-brand { font-size: clamp(.85rem, 1.55vw, 1.4rem); }
+.exam-portal .portal-nav { position: absolute; inset-inline-end: 0; }
+.exam-portal .landing-secondary {
+  background: #fffdfa;
+  border-color: #99b4a8;
+  color: var(--text);
+}
+.exam-portal .landing-secondary:hover { background: #e6f8ed; border-color: #38877a; }
+.portal-grid { gap: clamp(14px, 2.5vw, 38px); padding-block: 20px 32px; }
+.portal-heading { grid-column: 1/-1; text-align: center; justify-self: center; min-width: 0; }
+.portal-heading h1 {
+  margin: 0;
+  padding: .12em .58em .25em;
+  color: #6b3d12;
+  background: linear-gradient(155deg, #fffcdd, #feedd0 39%, #f8d39a 74%, #fff0c9);
+  border: 2px solid #d5a464;
+  border-radius: 24px 6px;
+  box-shadow: inset 0 2px 5px #ffffffb6, 0 7px 0 #a97f47,
+    0 9px 0 #70c3cc, 0 14px 29px #32a9bf49;
+  font-size: clamp(1.8rem, 5vw, 5.4rem);
+  line-height: .98;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.portal-heading h1 span {
+  display: block;
+  font-weight: 850;
+  text-shadow: 0 2px #fff7d7, 0 4px #b189563a;
+}
+.portal-heading h1 span:last-child { font-size: .65em; color: #265053; }
+[dir=rtl] .portal-heading h1 { line-height: 1.26; letter-spacing: normal; }
+.portal-heading .portal-cohort { margin: 1.02rem 0 .22rem; color: #634119; }
+.portal-heading .portal-platform { color: #226065; margin: 0; }
+.portal-art {
+  aspect-ratio: 1260 / 556;
+  background: #edddba url("assets/exam-portal-reference.webp") 0 90% / 132.70% 169.24% no-repeat;
+  border-color: #c9a568;
+  border-radius: 22px 6px;
+  box-shadow: 0 0 22px #23b8cf50, 0 13px 30px #6d67474d;
+}
+.portal-art::after { box-shadow: inset 0 0 15px #3d785048; }
+.portal-credit span:last-child { color: #734521; }
+.exam-portal .landing-form {
+  --panel: #fffcf3;
+  background: linear-gradient(140deg, #fffdf7f2, #eef7f4ed);
+  border-color: #a2bab1;
+  box-shadow: inset 0 1px #ffffffc0, 0 16px 34px #34504824;
+}
+.exam-portal .portal-form {
+  border-color: #62aeb8;
+  border-radius: 6px 24px;
+  box-shadow: inset 0 1px #fff, 0 0 0 4px #6fc3c52c, 0 19px 42px #3a777b39;
+}
+.portal-form h2 { color: #513717; }
+.exam-portal .landing-form input,.exam-portal .landing-form select {
+  background: #fffefb;
+  border-color: #9dbbb1;
+  color: #163937;
+}
+.exam-portal .landing-primary {
+  background: linear-gradient(#79d8a0, #2cb77c 58%, #0e995d);
+  border-color: #278e65;
+  color: #09271a;
+  box-shadow: inset 0 1px #d3ffdf, 0 4px 0 #147654, 0 7px 18px #31bf784f;
+}
+.exam-portal .landing-primary:not(:disabled):hover {
+  background: linear-gradient(#9deab7, #52cd90 58%, #20ab71);
+  box-shadow: inset 0 1px #e4ffe9, 0 4px 0 #147654, 0 8px 23px #31bf7870;
+}
+@media (max-width: 1200px) {
+  .exam-portal .landing-header { justify-content: space-between; }
+  .exam-portal .portal-nav { position: static; }
+}
+@media (max-width: 800px) {
+  .portal-grid { grid-template-columns: minmax(0, 1fr); }
+  .portal-heading h1 { font-size: clamp(2rem, 7vw, 4.1rem); }
+  .portal-art { aspect-ratio: 2.7; }
+}
+
+.portal-grid { direction: ltr; }
+[dir="rtl"] .portal-grid > * { direction: rtl; }
+@media (max-width: 800px) {
+  .portal-form { grid-row: 2; }
+}

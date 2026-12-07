@@ -5,7 +5,7 @@ import { roster } from './roster.ts';
 const officialOrigin = 'https://khelifamoussa.github.io';
 const origins = new Set([officialOrigin, ...(Deno.env.get('PME_PREVIEW_ORIGINS') ?? '').split(',').filter(Boolean)]);
 const staffActions = new Set(['roster','approve','approve_many','retry','staff_events','manage_event',
-  'edit_event','add_time','details','set_grade','set_review','assign_teacher','staff_run','analytics']);
+  'edit_event','event_lifecycle','add_time','details','set_grade','set_review','assign_teacher','staff_run','analytics']);
 const studentActions = new Set(['checkin','status','result','request_review','begin','save','finish','leave','run','stop']);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const tokenUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -81,7 +81,7 @@ Deno.serve(async (req:Request) => {
         typeof b.token!=='string' || !tokenUuid.test(b.token)) return json({error:'invalid_request'},400);
       const mat=b.mat.normalize('NFKC').replace(/\s+/g,'');
       const hit=roster[String(h32(mat))];
-      const demoIdentity=b.name==='طالب تجريبي' && /^DEMO[0-9]{3}$/.test(mat);
+      const demoIdentity=norm(b.name)===norm('طالب تجريبي') && /^DEMO[0-9]{3}$/.test(mat);
       if (demoIdentity) {
         const er=await fetch(base+'/rest/v1/pme_exam_events?id=eq.'+b.event+'&select=demo',{
           headers:privateHeaders,signal:AbortSignal.timeout(5000),

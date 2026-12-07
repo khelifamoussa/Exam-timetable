@@ -81,7 +81,7 @@ class AdmissionClient {
     this.queue(op);
     return this.sendTerminal(op);
   }
-  events() { return this.request('events',null,{},null,null); }
+  events(demoId) { return this.request('events',null,demoId?{demoId}:{},null,null); }
   status(event) { return this.request('status',event); }
   result(event) { return this.request('result',event); }
   requestReview(event) { return this.request('request_review',event); }
@@ -95,6 +95,7 @@ class AdmissionClient {
   staffEvents(jwt) { return this.request('staff_events',null,{},jwt); }
   roster(event,jwt) { return this.request('roster',event,{},jwt); }
   createEvent(payload,jwt) { return this.request('manage_event',null,payload,jwt); }
+  eventLifecycle(event,payload,jwt) { return this.request('event_lifecycle',event,payload,jwt); }
   editEvent(event,payload,jwt) { return this.request('edit_event',event,payload,jwt); }
   retry(event,id,jwt,settings) { return this.request('retry',event,{admissionId:id,...settings},jwt); }
   addTime(event,id,minutes,reason,jwt) { return this.request('add_time',event,{admissionId:id,minutes,reason},jwt); }

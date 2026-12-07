@@ -144,3 +144,8 @@
   .faculty-scroll td::before{color:#4f6871}
   .faculty-scroll td.faculty-table-actions{border-color:#c4d2ca}
 }
+
+.exam-management-scroll { margin-block: 1rem; }
+#managedEvents .faculty-table-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
+#managedEvents [data-command="delete"] { color: #93252c; border-color: #b65256; }
+#examManagementStatus:empty { display: none; }

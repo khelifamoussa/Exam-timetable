@@ -4,10 +4,11 @@ const $=id=>document.getElementById(id);
 const app=$('app');
 const api=new AdmissionClient(root.PME_ADMISSION_ENDPOINT);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const demoId=new URLSearchParams(location.search).get('demo');
 const terminal=new Set(['left','expired','completed']);
 const strings={
   en:{language:'العربية',university:'Kasdi Merbah University of Ouargla',student:'Student entrance',faculty:'Faculty portal',
-    course:'Advanced Python Programming',facultyName:'Faculty of Applied Sciences',department:'Department of Electrical Engineering',platform:'Digital Examination Platform',cohort:'Master 1 · All specializations',academicYear:'Academic year',instructor:'Dr. Moussa Khelifa',year:'2026–2027',login:'Check in',event:'Exam session',surname:'Surname',name:'Given name',
+    course:'Advanced Python Programming',facultyName:'Faculty of Applied Sciences',department:'Department of Electrical Engineering',platform:'Digital Examination Platform',cohort:'Master 1 · All specializations',academicYear:'Academic year',instructor:'Dr. Moussa Khelifa',year:'2026–2027',login:'Enter exam',event:'Exam session',surname:'Surname',name:'Given name',
     registration:'University registration number',results:'Results and review',back:'Home',noExam:'No exam currently published.',
     loading:'Loading schedule…',open:'Check-in open',scheduled:'Scheduled',closed:'Check-in closed',room:'Room',startAt:'Official start',
     waiting:'Waiting room',waitingApproval:'Waiting for the invigilator to confirm your presence.',
@@ -33,7 +34,7 @@ const strings={
     equipment:'Use this page during the exam. Switching tabs after the exam starts will close the attempt.',
   },
   ar:{language:'English',university:'جامعة قاصدي مرباح ورقلة',student:'دخول الطالب',faculty:'بوابة الأستاذ',
-    course:'البرمجة المتقدمة بلغة بايثون',facultyName:'كلية العلوم التطبيقية',department:'قسم الهندسة الكهربائية',platform:'منصة الاختبارات الرقمية',cohort:'السنة الأولى ماستر · جميع التخصصات',academicYear:'السنة الجامعية',instructor:'د. موسى خليفة',year:'2026–2027',login:'تسجيل الحضور',event:'جلسة الاختبار',surname:'اللقب',name:'الاسم',
+    course:'البرمجة المتقدمة بلغة بايثون',facultyName:'كلية العلوم التطبيقية',department:'قسم الهندسة الكهربائية',platform:'منصة الاختبارات الرقمية',cohort:'السنة الأولى ماستر · جميع التخصصات',academicYear:'السنة الجامعية',instructor:'د. موسى خليفة',year:'2026–2027',login:'الدخول إلى الاختبار',event:'جلسة الاختبار',surname:'اللقب',name:'الاسم',
     registration:'رقم التسجيل الجامعي',results:'النتيجة والمعاينة',back:'الرئيسية',noExam:'لا يوجد اختبار منشور حاليًا.',
     loading:'جارٍ تحميل المواعيد…',open:'الحضور مفتوح',scheduled:'مبرمج',closed:'انتهى استقبال الطلبة',room:'القاعة',
     startAt:'الانطلاق الرسمي',waiting:'قاعة الانتظار',waitingApproval:'بانتظار تأكيد الحارس لحضورك.',
@@ -96,10 +97,6 @@ function eventStatus(e) {
   const phase=AdmissionClient.phase(e,api.now());
   return t(phase==='scheduled'?'scheduled':phase==='ended'?'closed':'open');
 }
-async function getEvents() {
-  const data=await api.events();
-  events=data.events;
-}
 function home() {
   login();
 }
@@ -109,18 +106,18 @@ function login({draft}={}) {
     ? '<span>البرمجة المتقدمة</span><span>بلغة <bdi>Python</bdi></span>'
     : '<span>Advanced Python</span><span>Programming</span>';
   frame('login',`<main class="portal-grid">
-    <div class="portal-hero">
-      <p class="portal-platform">${t('platform')}</p>
+    <div class="portal-heading">
       <h1>${heading}</h1>
       <p class="portal-cohort">${t('cohort')}</p>
-      <div class="portal-art" aria-hidden="true">
-        <div class="portal-emblem"><i></i><i></i><b>Py</b></div>
-      </div>
+      <p class="portal-platform">${t('platform')}</p>
+    </div>
+    <div class="portal-hero">
+      <div class="portal-art" aria-hidden="true"></div>
       <div class="portal-credit"><span>${t('academicYear')} <bdi>${t('year')}</bdi></span><span>${t('instructor')}</span></div>
     </div>
     <section class="landing-form portal-form" aria-labelledby="portal-login-title">
       <h2 id="portal-login-title">${t('student')}</h2>
-      <p class="portal-intro">${t('nameRegistration')}</p>
+      <p class="portal-intro">${demoId?(language==='ar'?'اختبار تجريبي':'Demo exam'):t('nameRegistration')}</p>
       <form id="checkinForm">
         <label for="eventSelect">${t('event')}</label><select id="eventSelect" required disabled></select>
         <p id="eventInfo" role="status">${t('loading')}</p>
@@ -153,18 +150,41 @@ function login({draft}={}) {
       : t('noExam');
     if (info.textContent!==details) info.textContent=details;
   }
-  getEvents().then(()=>{
-    if (seen!==generation) return;
-    selector.replaceChildren(...events.map(e=>{
-      const option=new Option(e.title+(e.demo?' — Demo':''),e.id);
-      return option;
-    }));
-    const preferred=draft?.session||event?.id||events.find(item=>!item.demo&&Date.parse(item.endsAt)>api.now())?.id;
-    if (events.some(item=>item.id===preferred)) selector.value=preferred;
-    selector.disabled=$('go').disabled=$('myResults').disabled=!events.length;
-    update();
-    scheduleTimer=setInterval(update,1000);
-  }).catch(error=>{if(seen===generation) $('eventInfo').textContent=issue(error);});
+  let loading=false, listing='', scheduleError=false, refreshAfter=Date.now()+8000;
+  async function refreshEvents() {
+    if (loading||busy) return;
+    loading=true;
+    try {
+      const data=await api.events(demoId);
+      if (seen!==generation) return;
+      events=data.events;
+      scheduleError=false;
+      const signature=JSON.stringify(events.map(({id,title,demo})=>[id,title,demo]));
+      if (signature!==listing) {
+        const selected=selector.value||draft?.session||event?.id;
+        const upcoming=events.find(item=>Date.parse(item.endsAt)>api.now());
+        selector.replaceChildren(...events.map(e=>new Option(e.title+(e.demo?' — Demo':''),e.id)));
+        if (events.some(item=>item.id===selected)) selector.value=selected;
+        else if (upcoming) selector.value=upcoming.id;
+        selector.disabled=$('go').disabled=$('myResults').disabled=!events.length;
+        listing=signature;
+      }
+      update();
+    } catch(error) {
+      scheduleError=true;
+      if (seen===generation) $('eventInfo').textContent=issue(error);
+    } finally {
+      loading=false;
+    }
+  }
+  refreshEvents();
+  scheduleTimer=setInterval(()=>{
+    if (Date.now()>=refreshAfter) {
+      refreshAfter=Date.now()+8000;
+      refreshEvents();
+    }
+    if (listing&&!scheduleError) update();
+  },1000);
   selector.onchange=update;
   function identity() {
     event=events.find(item=>item.id===selector.value);

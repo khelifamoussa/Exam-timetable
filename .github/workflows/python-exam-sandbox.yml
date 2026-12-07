@@ -2,7 +2,7 @@ name: Python exam isolated integration
 
 on:
   push:
-    branches: [codex/python-exam-stabilization]
+    branches: [codex/python-exam-stabilization, codex/python-exam-management]
     paths:
       - '.github/workflows/python-exam-sandbox.yml'
       - 'python-mastery-exam/**'
@@ -56,7 +56,7 @@ jobs:
 
       - name: Start a disposable Supabase stack
         run: |
-          npm install --prefix "$RUNNER_TEMP/pme-tools" --no-audit --no-fund supabase@3.5.0 deno@2.9.6 playwright@1.65.2
+          npm install --prefix "$RUNNER_TEMP/pme-tools" --no-audit --no-fund supabase@3.5.0 deno@2.9.6 playwright@1.65.2 @electric-sql/pglite@0.6.2 jsdom@26.1.0
           tool_dir="$RUNNER_TEMP/pme-tools/node_modules/.bin"
           mkdir -p "$RUNNER_TEMP/pme-supabase"
           test -S /var/run/docker.sock
@@ -80,4 +80,5 @@ jobs:
           tool_dir="$RUNNER_TEMP/pme-tools/node_modules/.bin"
           "$tool_dir/playwright" install --with-deps chromium
           export NODE_PATH="$RUNNER_TEMP/pme-tools/node_modules"
+          node --test tests/exam-management.test.cjs
           node tests/exam-ci.mjs "$RUNNER_TEMP/pme-supabase-status.json" "$tool_dir/deno" "$RUNNER_TEMP/pme-edge"

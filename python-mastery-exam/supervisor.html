@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Python Mastery Exam · Faculty</title>
   <link rel="stylesheet" href="lab.css?v=next-gen-2">
-  <link rel="stylesheet" href="faculty.css?v=next-gen-2">
+  <link rel="stylesheet" href="faculty.css?v=event-admin-1">
   <link rel="stylesheet" href="report.css?v=next-gen-1">
 </head>
 <body>
@@ -48,9 +48,32 @@
     </nav>
     <section id="ownerTools" class="faculty-panel" hidden>
       <div class="faculty-toolbar">
-        <button id="newDemo" class="landing-primary">تجربة تبدأ بعد دقيقتين / New demo</button>
-        <button id="newOfficial" class="landing-secondary">إنشاء جلسة / New session</button>
+        <button id="newDemo" class="landing-primary">بدء تجربة الآن / Start demo now</button>
+        <button id="newOfficial" class="landing-secondary">جدولة اختبار / Schedule exam</button>
+        <button id="openOfficial" class="landing-secondary">فتح اختبار الآن / Open exam now</button>
+        <a id="demoLink" class="landing-secondary" href="./" target="_blank" rel="noopener" hidden>فتح رابط الطالب التجريبي / Open demo student link</a>
       </div>
+      <div class="faculty-section-head"><h2>إدارة الاختبارات <span>Exam management</span></h2></div>
+      <div class="faculty-toolbar">
+        <input id="eventSearch" type="search" placeholder="اسم الاختبار أو القاعة / Exam or room" aria-label="بحث الاختبارات / Search exams">
+        <select id="eventFilter" aria-label="تصفية حسب الحالة / Filter by status">
+          <option value="">كل الحالات / All statuses</option>
+          <option value="scheduled">مبرمج / Scheduled</option>
+          <option value="open">مفتوح / Open</option>
+          <option value="ended">منتهٍ / Ended</option>
+          <option value="draft">مسودة / Draft</option>
+          <option value="hidden">مخفي / Hidden</option>
+          <option value="archived">مؤرشف / Archived</option>
+          <option value="demo">تجريبي / Demo</option>
+        </select>
+      </div>
+      <div class="faculty-scroll exam-management-scroll" tabindex="0" aria-label="الاختبارات / Exams">
+        <table><thead><tr>
+          <th scope="col">الاختبار / Exam</th><th scope="col">الانطلاق / Start</th>
+          <th scope="col">الحالة / Status</th><th scope="col">المحاولات / Attempts</th><th scope="col">الإجراءات / Actions</th>
+        </tr></thead><tbody id="managedEvents"></tbody></table>
+      </div>
+      <p id="examManagementStatus" role="status"></p>
       <details><summary>تعيين مسؤول المقياس / Assign teacher</summary>
         <label for="teacherEmail">البريد / Email</label><input id="teacherEmail" type="email" dir="ltr"><button id="assignTeacher" class="landing-secondary">تعيين / Assign</button>
       </details>
@@ -81,11 +104,11 @@
     <section id="detail" class="faculty-panel" hidden></section>
   </section>
   <dialog id="eventDialog"><form id="eventForm">
-    <h2>إعداد جلسة الاختبار / Exam settings</h2>
+    <h2 id="eventDialogTitle">إعداد جلسة الاختبار / Exam settings</h2>
     <div class="faculty-grid">
       <label>العنوان / Title<input id="newTitle" maxlength="200" required></label>
       <label>القاعة / Room<input id="newRoom" maxlength="200" required></label>
-      <label>الانطلاق بتوقيت الجزائر / Algeria start<input id="newStart" type="datetime-local" required></label>
+      <label id="newStartField">الانطلاق بتوقيت الجزائر / Algeria start<input id="newStart" type="datetime-local" required></label>
       <label>المدة بالدقائق / Duration<input id="duration" type="number" min="1" max="240" value="30" required></label>
       <label>دقائق الحضور المبكر / Check-in minutes<input id="checkin" type="number" min="1" max="120" value="15" required></label>
       <label>عدد المحاولات الافتراضي / Default attempts<input id="attempts" type="number" min="1" max="20" value="1" required></label>
@@ -100,6 +123,7 @@
     </div>
     <label><input id="autocomplete" type="checkbox"> إكمال Python الأساسي / Basic Python completion</label>
     <label><input id="showSolution" type="checkbox"> الحل النموذجي بعد السماح بالمعاينة / Reference answers after review approval</label>
+    <label id="draftField"><input id="saveDraft" type="checkbox"> حفظ كمسودة / Save as draft</label>
     <p id="eventError" role="alert"></p>
     <div class="faculty-toolbar"><button id="publishEvent" class="landing-primary">حفظ / Save</button><button id="cancelEvent" type="button" class="landing-secondary">إلغاء / Cancel</button></div>
   </form></dialog>
@@ -111,10 +135,10 @@
   </form></dialog>
 </main>
 <script src="session-config.js?v=next-gen-1"></script>
-<script src="admission-client.js?v=next-gen-1"></script>
+<script src="admission-client.js?v=event-admin-1"></script>
 <script src="realtime.js?v=next-gen-1"></script>
 <script src="lab.js?v=next-gen-3"></script>
 <script src="report.js?v=next-gen-1"></script>
-<script src="supervisor.js?v=next-gen-2"></script>
+<script src="supervisor.js?v=event-admin-1"></script>
 </body>
 </html>

@@ -13,6 +13,7 @@ const ts=value=>value?new Date(value).toLocaleString('en-GB',{timeZone:'Africa/A
 const notice=message=>{$('notice').textContent=message;};
 const mark=value=>Number(value).toFixed(2);
 const activeEvent=()=>$('event').value;
+let eventMode='scheduled',requestId,demoRequestId;
 let jwt,owner=false,events=[],rows=[],permission={},timer,heartbeat,stopRealtime=()=>{};
 const pageSize=12;
 let page=0, rosterSignature=null;
@@ -217,6 +218,8 @@ async function selectEvent() {
   clearView();
   const event=events.find(item=>item.id===activeEvent());
   $('schedule').textContent=event?`${event.room} · ${ts(event.startsAt)} · ${event.duration||30} min`:'لا توجد جلسات / No sessions';
+  $('demoLink').hidden=!event?.demo||event.visibility!=='published';
+  if (event?.demo) $('demoLink').href='./?demo='+encodeURIComponent(event.id);
   if (event?.staffTopic) stopRealtime=root.examSubscribe?.('pme-staff:'+event.staffTopic,refresh)||(()=>{});
   await refresh();
 }
@@ -229,6 +232,8 @@ async function loadEvents(preferred=activeEvent()) {
   $('ownerTools').hidden=$('settingsLink').hidden=!owner;
   $('event').replaceChildren(...events.map(event=>new Option(event.title+(event.demo?' — Demo':''),event.id)));
   if (events.some(e=>e.id===preferred)) $('event').value=preferred;
+  else if (events.some(e=>!e.demo&&e.visibility==='published')) $('event').value=events.find(e=>!e.demo&&e.visibility==='published').id;
+  if (owner) drawEvents();
   await selectEvent();
 }
 $('signInForm').onsubmit=async e=>{
@@ -261,24 +266,111 @@ $('signUp').onclick=async()=>{
   } catch {notice('تعذر إنشاء الحساب / Could not create account');}
 };
 
+const eventLabels={
+  draft:'مسودة / Draft',hidden:'مخفي / Hidden',archived:'مؤرشف / Archived',
+  scheduled:'مبرمج / Scheduled',open:'مفتوح / Open',ended:'منتهٍ / Ended',
+};
+function displayState(event) {
+  if (event.visibility&&event.visibility!=='published') return event.visibility;
+  if (event.enabled===false) return 'hidden';
+  const phase=AdmissionClient.phase(event,api.now());
+  return phase==='checkin'?'open':phase;
+}
+function drawEvents() {
+  const search=$('eventSearch').value.trim().toLocaleLowerCase();
+  const filter=$('eventFilter').value;
+  const displayed=events.filter(e=>[e.title,e.room].join(' ').toLocaleLowerCase().includes(search)&&
+    (!filter||(filter==='demo'?e.demo:displayState(e)===filter)));
+  const table=$('managedEvents');
+  table.replaceChildren();
+  for (const event of displayed) {
+    const row=table.insertRow();
+    const state=displayState(event);
+    const labels=[event.title+(event.demo?' · اختبار تجريبي / Demo':''),ts(event.startsAt),eventLabels[state],event.attemptCount];
+    for (const value of labels) row.insertCell().textContent=value;
+    const tools=row.insertCell();
+    tools.className='faculty-table-actions';
+    action(tools,'اختيار / Select',async()=>{$('event').value=event.id;await selectEvent();});
+    function manage(label,command,payload=()=>({})) {
+      const button=action(tools,label,async()=>{
+        const token=jwt, args=payload();
+        if (!args) return;
+        $('examManagementStatus').textContent='';
+        try {
+          await api.eventLifecycle(event.id,{command,...args},token);
+          if (token===jwt) await loadEvents();
+        } catch (error) {
+          $('examManagementStatus').textContent='تعذر تعديل الاختبار / Update failed ['+error.message+']';
+        }
+      });
+      button.dataset.command=command;
+    }
+    manage('تعديل الاسم / Rename','rename',()=>{
+      const title=prompt('الاسم الجديد للاختبار / New exam title',event.title)?.trim();
+      return title?{title}:null;
+    });
+    if (event.visibility==='archived') {
+      manage('استعادة / Restore','restore');
+    } else {
+      if (event.visibility==='published') manage('إخفاء / Hide','hide');
+      if (event.visibility!=='draft') manage('أرشفة / Archive','archive');
+      if (['hidden','draft'].includes(event.visibility)&&event.enabled&&
+          Date.parse(event.visibility==='draft'?event.startsAt:event.endsAt)>api.now()) {
+        manage('إظهار للطلبة / Publish','publish');
+      }
+    }
+    if ((event.demo||event.visibility==='draft')&&event.attemptCount===0) {
+      manage('حذف نهائي / Delete','delete',()=>confirm('حذف الاختبار نهائيًا / Permanently delete exam?\n\n'+event.title)
+        ?{confirmedTitle:event.title}:null);
+    }
+  }
+  $('examManagementStatus').textContent=displayed.length?'':'لا توجد اختبارات مطابقة / No matching exams';
+}
+$('eventSearch').oninput=drawEvents;
+$('eventFilter').onchange=drawEvents;
+const timezone='Africa/Algiers';
+const inputDate=new Intl.DateTimeFormat('sv-SE',{
+  timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',
+});
+function formatInput(value) {
+  const fields=Object.fromEntries(inputDate.formatToParts(value).map(part=>[part.type,part.value]));
+  return `${fields.year}-${fields.month}-${fields.day}T${fields.hour}:${fields.minute}`;
+}
+function parseInput(value) {
+  const target=Date.parse(value+'Z');
+  const offset=Date.parse(formatInput(target)+'Z')-target;
+  return new Date(target-offset).toISOString();
+}
+
 const defaults={duration:30,checkin:15,attempts:1,releaseDelay:120,specialty:'',group:'',
   exercises:['linear','power'],marks:[8,12]};
 $('newDemo').onclick=async()=>{
+  if ($('newDemo').disabled) return;
   $('newDemo').disabled=true;
+  demoRequestId??=crypto.randomUUID();
   try {
-    const record=await api.createEvent({title:'Python Lab · Demo',room:'قاعة تجريبية',demo:true,
-      startsAt:new Date(api.now()+120000).toISOString(),assessment:defaults},jwt);
+    const record=await api.createEvent({title:'Python Lab · Demo',room:'قاعة تجريبية',mode:'demo',
+      requestId:demoRequestId,assessment:{...defaults,releaseDelay:0}},jwt);
     await loadEvents(record.id);
-  } catch(error) {notice(error.message);}
+    demoRequestId=null;
+    notice('التجربة مفتوحة الآن. استخدم رابط الطالب التجريبي. / Demo is open. Use the demo student link.');
+  } catch(error) {notice('تعذر فتح التجربة / Demo failed ['+error.message+']');}
   finally {$('newDemo').disabled=false;}
 };
-function openEvent(event) {
+function openEvent(event,mode='scheduled') {
   const cfg=event?.assessment||defaults;
   editId=event?.id||null;
+  eventMode=mode;
+  requestId=crypto.randomUUID();
   $('eventForm').reset();
+  $('eventDialogTitle').textContent=editId?'تعديل إعدادات الاختبار / Edit exam'
+    :mode==='now'?'فتح اختبار الآن / Open exam now':'جدولة اختبار / Schedule exam';
   $('newTitle').value=event?.title||'';
   $('newRoom').value=event?.room||'';
-  $('newStart').value=new Date((event?Date.parse(event.startsAt):api.now()+3600000)+3600000).toISOString().slice(0,16);
+  $('newStart').value=formatInput(event?Date.parse(event.startsAt):api.now()+3600000);
+  $('newStartField').hidden=mode==='now';
+  $('newStart').disabled=mode==='now';
+  $('draftField').hidden=!!editId||mode==='now';
   for (const key of ['duration','checkin','attempts','releaseDelay','specialty','group']) $(key).value=cfg[key];
   $('exercise1').value=cfg.exercises[0];$('exercise2').value=cfg.exercises[1];$('marks').value=cfg.marks[0];
   $('showSolution').checked=cfg.showSolution===true;
@@ -288,23 +380,26 @@ function openEvent(event) {
   $('eventDialog').showModal();
 }
 $('newOfficial').onclick=()=>openEvent(null);
+$('openOfficial').onclick=()=>openEvent(null,'now');
 $('editEvent').onclick=()=>openEvent(events.find(e=>e.id===activeEvent()));
 $('cancelEvent').onclick=()=>$('eventDialog').close();
 $('eventForm').onsubmit=async e=>{
   e.preventDefault();
   const button=$('publishEvent');
+  if (button.disabled) return;
   button.disabled=true;
   try {
     const assessment=Object.fromEntries(['duration','checkin','attempts','releaseDelay'].map(id=>[id,Number($(id).value)]));
     const marks=Number($('marks').value);
     Object.assign(assessment,{showSolution:$('showSolution').checked,autocomplete:$('autocomplete').checked,specialty:$('specialty').value,group:$('group').value.trim(),exercises:[$('exercise1').value,$('exercise2').value],
       marks:[marks,Math.round((20-marks)*100)/100]});
-    const payload={title:$('newTitle').value.trim(),room:$('newRoom').value.trim(),
-      startsAt:new Date($('newStart').value+':00+01:00').toISOString(),
+    const mode=$('saveDraft').checked?'draft':eventMode;
+    const payload={title:$('newTitle').value.trim(),room:$('newRoom').value.trim(),mode,requestId,
+      startsAt:mode==='now'?null:parseInput($('newStart').value),
       supervisorEmail:$('newStaff').value.trim(),teacherEmail:$('newTeacher').value.trim(),assessment};
     const result=editId?await api.editEvent(editId,payload,jwt):await api.createEvent(payload,jwt);
-    $('eventDialog').close();
     await loadEvents(result.id||editId);
+    $('eventDialog').close();
   } catch(error) {$('eventError').textContent='تعذر حفظ الجلسة / Save failed ['+error.message+']';}
   finally {button.disabled=false;}
 };
