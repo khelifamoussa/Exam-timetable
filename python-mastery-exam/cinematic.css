@@ -211,37 +211,5 @@ body:has(.exam-portal) {
   .portal-form .identity-fields { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .portal-emblem {
-  position: relative;
-  width: 38%;
-  height: 90%;
-  display: grid;
-  place-items: center;
-}
-.portal-emblem b {
-  display: grid;
-  place-items: center;
-  width: 47%;
-  max-height: 83%;
-  aspect-ratio: 1;
-  border: 1px solid #b6f9ff;
-  border-radius: 22%;
-  background: linear-gradient(146deg, #87edff, #3471a9 34%, #322654 59%, #d89637 60%, #ffe296);
-  color: #fff8df;
-  font-size: clamp(1.5rem, 5vw, 4.7rem);
-  line-height: 1;
-  text-shadow: 0 3px 8px #362043;
-  transform: rotate(-10deg) skewY(5deg);
-  box-shadow: inset 0 2px 4px #fff9, 0 6px 0 #45304b, 0 12px 22px #21172e, 0 0 38px #8cdeff8c;
-}
-.portal-emblem i {
-  position: absolute;
-  inset: 13% 0;
-  transform: rotate(-15deg);
-  border: 1px solid #80eaffb0;
-  border-radius: 50%;
-  box-shadow: inset 0 0 18px #a296f184, 0 0 12px #6bf5ffaa;
-}
-.portal-emblem i:nth-child(2) { inset: 19% -8%; transform: rotate(24deg); border-color: #ffca888c; }
-.portal-art::after { animation: none; background: none; }
+  .portal-art::after { animation: none; background: none; }
 }
