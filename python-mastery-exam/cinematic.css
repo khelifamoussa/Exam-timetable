@@ -247,7 +247,7 @@ body:has(.exam-portal) {
   color: var(--text);
 }
 .exam-portal .landing-secondary:hover { background: #e6f8ed; border-color: #38877a; }
-.portal-grid { gap: clamp(14px, 2.5vw, 38px); padding-block: 20px 32px; }
+.portal-grid { align-items: start; gap: clamp(14px, 2.2vw, 30px); padding-block: 16px 28px; }
 .portal-heading { grid-column: 1/-1; text-align: center; justify-self: center; min-width: 0; }
 .portal-heading h1 {
   margin: 0;
@@ -258,7 +258,7 @@ body:has(.exam-portal) {
   border-radius: 24px 6px;
   box-shadow: inset 0 2px 5px #ffffffb6, 0 7px 0 #a97f47,
     0 9px 0 #70c3cc, 0 14px 29px #32a9bf49;
-  font-size: clamp(1.8rem, 5vw, 5.4rem);
+  font-size: clamp(1.8rem, 4.5vw, 4.9rem);
   line-height: .98;
   letter-spacing: -.04em;
   text-wrap: balance;
@@ -273,8 +273,8 @@ body:has(.exam-portal) {
 .portal-heading .portal-cohort { margin: 1.02rem 0 .22rem; color: #634119; }
 .portal-heading .portal-platform { color: #226065; margin: 0; }
 .portal-art {
-  aspect-ratio: 1260 / 556;
-  background: #edddba url("assets/exam-portal-reference.webp") 0 90% / 132.70% 169.24% no-repeat;
+  aspect-ratio: 1260 / 540;
+  background: #edddba url("assets/exam-portal-reference.webp") 0 100% / 132.70% 174.26% no-repeat;
   border-color: #c9a568;
   border-radius: 22px 6px;
   box-shadow: 0 0 22px #23b8cf50, 0 13px 30px #6d67474d;
@@ -293,6 +293,7 @@ body:has(.exam-portal) {
   box-shadow: inset 0 1px #fff, 0 0 0 4px #6fc3c52c, 0 19px 42px #3a777b39;
 }
 .portal-form h2 { color: #513717; }
+.exam-portal .portal-form { padding: clamp(16px, 2vw, 28px); }
 .exam-portal .landing-form input,.exam-portal .landing-form select {
   background: #fffefb;
   border-color: #9dbbb1;

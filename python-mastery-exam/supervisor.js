@@ -283,11 +283,16 @@ function drawEvents() {
     (!filter||(filter==='demo'?e.demo:displayState(e)===filter)));
   const table=$('managedEvents');
   table.replaceChildren();
+  const headers=Array.from(table.closest('table').querySelectorAll('th'),th=>th.textContent);
   for (const event of displayed) {
     const row=table.insertRow();
     const state=displayState(event);
     const labels=[event.title+(event.demo?' · اختبار تجريبي / Demo':''),ts(event.startsAt),eventLabels[state],event.attemptCount];
-    for (const value of labels) row.insertCell().textContent=value;
+    for (const [index,value] of labels.entries()) {
+      const cell=row.insertCell();
+      cell.textContent=value;
+      cell.dataset.label=headers[index];
+    }
     const tools=row.insertCell();
     tools.className='faculty-table-actions';
     action(tools,'اختيار / Select',async()=>{$('event').value=event.id;await selectEvent();});
