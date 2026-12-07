@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f4f3eb">
-<title>Python Mastery Exam · AI Assessment Lab</title>
+<meta name="theme-color" content="#130e1c">
+<title>Advanced Python Programming · Digital Examination Platform</title>
 <style>
 :root{--bg:#06111f;--bg2:#0a1d31;--card:rgba(13,38,60,.86);--card2:#102b44;--ink:#f4fbff;--muted:#95b6c9;--cyan:#38e6ff;--emer:#29dda1;--gold:#e3be63;--red:#ff6f78;--amber:#ffbd59;--line:rgba(149,205,230,.18);--ivory:#f8f5e9}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,"Segoe UI",sans-serif;color:var(--ink);background:radial-gradient(circle at 15% 0%,#123e61 0,transparent 32%),radial-gradient(circle at 100% 20%,#0b5048 0,transparent 24%),linear-gradient(150deg,var(--bg),#071827 54%,#07131f);min-height:100vh}
@@ -43,6 +43,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background-ima
 </style>
 <link rel="stylesheet" href="future.css?v=20261202-results">
 <link rel="stylesheet" href="daylight.css?v=20261206">
+<link rel="stylesheet" href="cinematic.css?v=20261207">
 </head>
 <body>
 <div id="app"></div>
@@ -71,12 +72,69 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 function h32(s){var h=2166136261>>>0;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function normalizeLoginName(s){return String(s||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[-_.,]+/g,' ').replace(/\s+/g,' ').trim().split(' ').filter(Boolean).sort().join(' ')}
 function verifyRoster(name,mat){mat=String(mat||'').normalize('NFKC').replace(/\s+/g,'').trim();var roster=window.PME_ROSTER||{},hit=roster[String(h32(mat))];if(!hit)return null;var nh=h32(normalizeLoginName(name));if(!Array.isArray(hit[3])||hit[3].indexOf(nh)<0)return null;var spec=hit[0]==='ELT'?'M1 Electrotechnique':hit[0]==='MACH'?'M1 Machines électriques':'M1 Réseaux électriques';return {mat:mat,specialty:spec,group:hit[1],section:hit[2]}}
-function layout(body){document.body.className=lang==='ar'?'rtl':'';document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';app.innerHTML='<div class="shell"><div class="top"><div class="brand"><div class="logo">Py</div><div><b>PYTHON MASTERY EXAM</b><small>'+esc(tr('sub'))+'</small></div></div><button class="btn ghost" id="langBtn">'+esc(tr('language'))+'</button></div>'+body+'<div class="footer">Academic Year 2026–2027 · Electrical Engineering · Python Mastery Exam</div></div>';document.getElementById('langBtn').onclick=function(){lang=lang==='en'?'ar':'en';localStorage.setItem('pme_lang',lang);if(waitingGuard.armed){showLobby(admission.credentials.mat);}else{home();}}}
-function home(){layout('<section class="hero daylight-hero"><div class="hero-copy"><div class="eyebrow">'+esc(tr('open'))+'</div><h1>'+esc(tr('title'))+'</h1><div class="daylight-subtitle">'+(lang==='ar'?'المختبر الافتراضي للذكاء الاصطناعي والتعلّم الآلي':'AI &amp; Machine Learning Virtual Lab')+'</div><p>'+esc(tr('desc'))+'</p><div class="actions"><button class="btn primary" id="studentBtn">'+esc(tr('student'))+'</button><button class="btn gold" id="adminBtn">'+esc(tr('admin'))+'</button></div></div><div class="daylight-visual" aria-hidden="true"><span class="daylight-ring"></span><span class="daylight-ring second"></span><span class="daylight-ring third"></span><span class="daylight-logo">Py</span></div></section><div class="grid"><div class="mini"><strong>30:00</strong><span>Timed assessment</span></div><div class="mini"><strong>2</strong><span>Final retry: staff approval only</span></div><div class="mini"><strong>15.00</strong><span>Score released after 2 hours</span></div></div>');document.getElementById('studentBtn').onclick=function(){studentLogin();};document.getElementById('adminBtn').onclick=function(){location.href='supervisor.html';}}
-function studentLogin(msg){clearInterval(lobbyTimer);waitingGuard.disarm();layout('<div class="card form"><div class="eyebrow">'+esc(tr('student'))+'</div><h2>'+esc(tr('login'))+'</h2><div class="notice">'+esc(tr('rules'))+'</div>'+(msg?'<div class="notice bad" style="margin-top:12px">'+esc(msg)+'</div>':'')+'<div class="field"><label>الاختبار / Exam</label><select id="eventSelect"><option value="">جارٍ تحميل المواعيد…</option></select><div id="eventInfo" class="notice"></div></div><div class="field"><label>'+esc(tr('name'))+'</label><input id="nm" autocomplete="name" placeholder="Full name / الاسم واللقب"></div><div class="field"><label>'+esc(tr('mat'))+'</label><input id="mt" inputmode="numeric" placeholder="Registration number / رقم التسجيل"></div><button class="btn primary" id="go">'+esc(tr('start'))+'</button> <button class="btn gold" id="myResults">نتيجتي ومعاينتي / Results</button> <button class="btn ghost" id="back">'+esc(tr('back'))+'</button></div>');document.getElementById('back').onclick=home;loadEvents();document.getElementById('myResults').onclick=function(){currentEvent=eventList.find(function(e){return e.id===document.getElementById('eventSelect').value});if(!currentEvent)return;admission.identify(document.getElementById('nm').value.trim(),document.getElementById('mt').value.trim());showStudentResult();};document.getElementById('go').onclick=function(){currentEvent=eventList.find(function(e){return e.id===document.getElementById('eventSelect').value});if(!currentEvent){studentLogin('لا يوجد اختبار متاح.');return;}var name=document.getElementById('nm').value.trim(),mat=document.getElementById('mt').value.trim(),btn=this;btn.disabled=true;btn.textContent='Checking…';try{var profile=currentEvent.demo&&name==='طالب تجريبي'&&/^DEMO[0-9]{3}$/.test(mat)?{mat:mat,specialty:'تجريبي',group:'DEMO'}:verifyRoster(name,mat);if(!profile){studentLogin(tr('invalid'));return}enterStudent(name,profile)}catch(e){console.error(e);studentLogin(lang==='ar'?'حدث خطأ في التحقق. أعد تحميل الصفحة وحاول مرة أخرى.':'Verification error. Reload the page and try again.')}}}
+function layout(body, isEntrance) {
+ document.body.className=lang==='ar'?'rtl':'';
+ document.documentElement.lang=lang;
+ document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+ var ar=lang==='ar';
+ var brand=isEntrance
+   ? (ar?'جامعة قاصدي مرباح ورقلة':'Kasdi Merbah University of Ouargla')
+   : 'PYTHON MASTERY EXAM';
+ var sub=isEntrance
+   ? (ar?'كلية العلوم التطبيقية · قسم الهندسة الكهربائية':'Faculty of Applied Sciences · Department of Electrical Engineering')
+   : tr('sub');
+ app.innerHTML=`<div class="shell ${isEntrance?'exam-portal':''}"><header class="top landing-header">
+   <div class="brand landing-brand"><div class="logo landing-icon" aria-hidden="true">Py</div><div><b>${esc(brand)}</b><small>${esc(sub)}</small></div></div>
+   <nav class="portal-nav">
+    ${isEntrance?`<a class="btn landing-secondary" href="supervisor.html">${ar?'بوابة الأستاذ':'Faculty portal'}</a>`:''}
+    <button type="button" class="btn ${isEntrance?'landing-secondary':'ghost'}" id="langBtn" lang="${ar?'en':'ar'}">${esc(tr('language'))}</button>
+   </nav></header>${body}${isEntrance?'':'<div class="footer">Academic Year 2026–2027 · Electrical Engineering · Python Mastery Exam</div>'}</div>`;
+ document.getElementById('langBtn').onclick=function(){
+   lang=ar?'en':'ar';
+   localStorage.setItem('pme_lang',lang);
+   if(waitingGuard.armed){showLobby(admission.credentials.mat);}
+   else if(isEntrance){
+     studentLogin('',{name:document.getElementById('nm').value,registration:document.getElementById('mt').value,event:document.getElementById('eventSelect').value});
+   }else{home();}
+ };
+}
+function home(){studentLogin();}
+function studentLogin(msg,draft) {
+ clearInterval(lobbyTimer);
+ waitingGuard.disarm();
+ var ar=lang==='ar';
+ var heading=ar?'<span>البرمجة المتقدمة</span><span>بلغة <bdi>Python</bdi></span>':'<span>Advanced Python</span><span>Programming</span>';
+ layout(`<main class="portal-grid">
+   <div class="portal-hero">
+     <p class="portal-platform">${ar?'منصة الاختبارات الرقمية':'Digital Examination Platform'}</p>
+     <h1>${heading}</h1>
+     <p class="portal-cohort">${ar?'السنة الأولى ماستر · جميع التخصصات':'Master 1 · All specializations'}</p>
+     <div class="portal-art" aria-hidden="true"></div>
+     <div class="portal-credit"><span>${ar?'السنة الجامعية':'Academic year'} <bdi>2026–2027</bdi></span><span>${ar?'د. موسى خليفة':'Dr. Moussa Khelifa'}</span></div>
+   </div>
+   <section class="card form landing-form portal-form" aria-labelledby="portal-login-title">
+     <h2 id="portal-login-title">${esc(tr('login'))}</h2>
+     ${msg?`<p class="notice bad" role="alert">${esc(msg)}</p>`:''}
+     <div class="field"><label for="eventSelect">${ar?'جلسة الاختبار':'Exam session'}</label><select id="eventSelect"><option value="">${ar?'جارٍ تحميل المواعيد…':'Loading schedule…'}</option></select>
+     <div id="eventInfo" role="status"></div></div>
+     <div class="field"><label for="mt">${esc(tr('mat'))}</label><input id="mt" dir="ltr" inputmode="numeric" spellcheck="false"></div>
+     <div class="field"><label for="nm">${esc(tr('name'))}</label><input id="nm" dir="auto" autocomplete="name"></div>
+     <div class="landing-actions">
+       <button class="btn primary landing-primary" id="go">${ar?'تسجيل الحضور':'Check in'}</button>
+       <button class="btn landing-secondary" id="myResults">${ar?'النتيجة والمعاينة':'Results and review'}</button>
+     </div>
+     <p class="portal-rules">${esc(tr('rules'))}</p>
+   </section>
+ </main>`,true);
+ if(draft){
+   document.getElementById('nm').value=draft.name;
+   document.getElementById('mt').value=draft.registration;
+ }
+ loadEvents(draft?.event);
+ document.getElementById('myResults').onclick=function(){currentEvent=eventList.find(function(e){return e.id===document.getElementById('eventSelect').value});if(!currentEvent)return;admission.identify(document.getElementById('nm').value.trim(),document.getElementById('mt').value.trim());showStudentResult();};document.getElementById('go').onclick=function(){currentEvent=eventList.find(function(e){return e.id===document.getElementById('eventSelect').value});if(!currentEvent){studentLogin('لا يوجد اختبار متاح.');return;}var name=document.getElementById('nm').value.trim(),mat=document.getElementById('mt').value.trim(),btn=this;btn.disabled=true;btn.textContent='Checking…';try{var profile=currentEvent.demo&&name==='طالب تجريبي'&&/^DEMO[0-9]{3}$/.test(mat)?{mat:mat,specialty:'تجريبي',group:'DEMO'}:verifyRoster(name,mat);if(!profile){studentLogin(tr('invalid'));return}enterStudent(name,profile)}catch(e){console.error(e);studentLogin(lang==='ar'?'حدث خطأ في التحقق. أعد تحميل الصفحة وحاول مرة أخرى.':'Verification error. Reload the page and try again.')}}}
 var eventList=[];
 function dateLabel(value){return new Date(value).toLocaleString(lang==='ar'?'ar-DZ':'en-GB',{timeZone:'Africa/Algiers'});}
-async function loadEvents(){try{var r=await admission.events();eventList=r.events;var select=document.getElementById('eventSelect');if(!select)return;select.innerHTML=eventList.map(function(e){return '<option value="'+esc(e.id)+'">'+esc(e.title)+(e.demo?' — تجريبي':'')+'</option>'}).join('');function info(){var e=eventList.find(function(x){return x.id===select.value});document.getElementById('eventInfo').textContent=e?'القاعة: '+e.room+' | الحضور: '+dateLabel(e.checkinAt)+' | الانطلاق: '+dateLabel(e.startsAt)+' | المدة: 30 دقيقة من بدايتك'+(e.demo?' | للتجربة: الاسم «طالب تجريبي»، الرقم DEMO001 إلى DEMO999':''):'لا يوجد اختبار منشور حاليًا.';}select.onchange=info;info();}catch(e){var box=document.getElementById('eventInfo');if(box)box.textContent=sessionError(e);}}
+async function loadEvents(preferred){var select=document.getElementById('eventSelect');try{var r=await admission.events();if(!select?.isConnected)return;eventList=r.events;select.innerHTML=eventList.map(function(e){return '<option value="'+esc(e.id)+'">'+esc(e.title)+(e.demo?' — تجريبي':'')+'</option>'}).join('');if(eventList.some(function(e){return e.id===preferred;}))select.value=preferred;function info(){var e=eventList.find(function(x){return x.id===select.value});document.getElementById('eventInfo').textContent=e?'القاعة: '+e.room+' | الحضور: '+dateLabel(e.checkinAt)+' | الانطلاق: '+dateLabel(e.startsAt)+' | المدة: 30 دقيقة من بدايتك'+(e.demo?' | للتجربة: الاسم «طالب تجريبي»، الرقم DEMO001 إلى DEMO999':''):'لا يوجد اختبار منشور حاليًا.';}select.onchange=info;info();}catch(e){var box=select?.isConnected&&document.getElementById('eventInfo');if(box)box.textContent=sessionError(e);}}
 async function enterStudent(name,profile){
  var left=false;function track(){if(document.visibilityState==='hidden')left=true;}function leave(){left=true;}
  document.addEventListener('visibilitychange',track);window.addEventListener('pagehide',leave);
