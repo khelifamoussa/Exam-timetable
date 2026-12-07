@@ -1,0 +1,41 @@
+#pme-print-sheet{display:none}
+@page{size:A4;margin:15mm 13mm}
+@media print{
+  :root{color-scheme:light}
+  html,body{background:#fff!important;color:#111!important;margin:0!important}
+  body:has(> #pme-print-sheet) > :not(#pme-print-sheet){display:none!important}
+  body:has(> #pme-print-sheet) > #pme-print-sheet{display:block!important}
+  #pme-print-sheet{color:#161616;background:#fff;font:10pt/1.5 "DejaVu Sans","Noto Sans Arabic",Arial,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .answer-sheet{break-before:page}
+  .answer-sheet:first-child{break-before:auto}
+  .answer-sheet header{text-align:center;border-bottom:2px solid #293441;padding:0 0 8pt}
+  .answer-sheet header p{margin:3pt}
+  .answer-sheet h1{font-size:19pt;margin:8pt 0 0}
+  .answer-sheet h1 span{display:block;font-size:11pt;font-style:italic}
+  .sheet-meta{display:grid;grid-template-columns:1fr auto;gap:12pt;align-items:center;margin:8pt 0}
+  .sheet-meta dl{display:grid;grid-template-columns:1fr 1fr;gap:5pt}
+  .sheet-meta dd,.sheet-meta dt{margin:0}
+  .sheet-meta dt{color:#334755;font-size:9pt}
+  .sheet-meta dd{font-weight:700}
+  .sheet-exercise{border-top:1px solid #8896a0;padding-top:5pt;margin-top:12pt}
+  .sheet-exercise h2{display:flex;gap:8pt;align-items:center;justify-content:space-between;font-size:13pt;margin:0 0 6pt;break-after:avoid}
+  .sheet-exercise h3,.sheet-prompt h2{font-size:10pt;margin:4pt 0;break-after:avoid}
+  .sheet-prompt{display:grid;grid-template-columns:1fr 1fr;gap:10pt}
+  .sheet-prompt dd,.sheet-prompt p{margin:0 0 3pt}
+  .sheet-prompt dt{font-weight:700}
+  .mark-circle{border:2px solid #a0192a;border-radius:50%;padding:3pt 8pt;color:#9c1023;font:italic 700 11pt "DejaVu Serif",serif;white-space:nowrap}
+  .mark-total{display:inline-block;transform:rotate(-5deg);font-size:19pt;padding:7pt 9pt}
+  .mark-pen,.mark-no,.teacher-note{color:#a01526}
+  .mark-pen{display:inline-block;transform:rotate(-4deg);font:italic 700 11pt "DejaVu Serif",serif;margin-inline:4pt}
+  .mark-ok{color:#0d663d;font-size:14pt}
+  .mark-no{font-size:14pt}
+  .mark-list{list-style:none;margin:0;padding:0}
+  .mark-criterion{border-bottom:1px solid #e4e9e9;padding:3pt 0;break-inside:avoid}
+  .case-data{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7pt;font-size:8pt}
+  .answer-sheet pre,.answer-code{font:8.7pt/1.35 "DejaVu Sans Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #c5d6cb;background:#f9fcfa;color:#154e31;text-align:left;margin:4pt 0;padding:5pt 7pt}
+  .answer-code{padding-left:28pt}
+  .answer-code code{font:inherit;white-space:pre-wrap;tab-size:4}
+  .answer-code li{break-inside:avoid;padding-left:3pt}
+  .answer-code li::marker{color:#677a72}
+  .teacher-note{white-space:pre-wrap;font-style:italic}
+}

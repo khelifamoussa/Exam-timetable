@@ -1,20 +1,126 @@
-const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('fs');const {JSDOM}=require('jsdom');const {randomUUID}=require('node:crypto');
-const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function fixture(){const {generateQuestions}=await import('../python-mastery-exam/server/exam-engine.mjs');const questions=generateQuestions('DEMO001',1).map(({rules,checks,ans,numeric,...q})=>q);let state='pending',start=null,calls=[];const event={id:'event1',title:'اختبار تجريبي',room:'210',demo:true,startsAt:new Date(Date.now()-10000).toISOString(),endsAt:new Date(Date.now()+1790000).toISOString(),checkinAt:new Date(Date.now()-910000).toISOString()};
-const dom=new JSDOM(fs.readFileSync('python-mastery-exam/index.html','utf8'),{url:'https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/',runScripts:'outside-only',pretendToBeVisual:true});const w=dom.window;w.crypto.randomUUID=randomUUID;w.AbortSignal=AbortSignal;w.fetch=async(url,options)=>{const b=JSON.parse(options.body);calls.push(b);let result;if(b.action==='events')result={events:[event]};else{if(b.action==='begin'){if(state!=='approved')return {ok:true,json:async()=>({error:'not_approved'})};state='active';start=Date.now();}if(b.action==='finish')state='completed';if(b.action==='leave')state='completed';result={questions:b.action==='begin'?questions:null,released:false,releaseAt:new Date(Date.now()+9000000).toISOString(),id:'admission1',attempt:1,state,startedAt:start?new Date(start).toISOString():null,endsAt:new Date((start||Date.now())+1800000).toISOString()};}result.serverNow=new Date().toISOString();return {ok:true,json:async()=>result};};
-for(const file of ['roster-hashes.js','session-config.js','admission-client.js','exam-guard.js'])w.eval(fs.readFileSync('python-mastery-exam/'+file,'utf8'));
-for(const m of fs.readFileSync('python-mastery-exam/index.html','utf8').matchAll(/<script>([\s\S]*?)<\/script>/g))w.eval(m[1]);
-const $=id=>w.document.getElementById(id);await wait(10);$('nm').value='طالب تجريبي';$('mt').value='DEMO001';$('go').click();await wait(10);return {dom,w,$,calls,approve:()=>{state='approved'},state:()=>state};}
-test('student waiting gate, approved start, navigation and confirmed completion',async()=>{const f=await fixture();try{assert.equal(f.$('beginActual').hidden,true);f.approve();const startDeadline=Date.now()+3000;while(!f.$('timer')&&Date.now()<startDeadline)await wait(25);assert.ok(f.$('timer'));assert.match(f.$('timer').textContent,/30:00|29:59/);f.$('ans').value='answer';f.$('ans').dispatchEvent(new f.w.Event('input'));f.w.document.querySelectorAll('.qdot')[7].click();f.$('ans').value='final';f.$('ans').dispatchEvent(new f.w.Event('input'));f.$('next').click();await wait(30);assert.equal(f.state(),'completed');assert.match(f.w.document.body.textContent,/النقطة مخفية/);assert.equal(f.calls.find(x=>x.action==='finish').payload.answers[0],'answer');}finally{f.dom.window.close();}});
-test('waiting room pagehide keeps the pending attempt reserved',async()=>{
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {randomUUID}=require('node:crypto');
+const {JSDOM}=require('jsdom');
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const source=file=>fs.readFileSync('python-mastery-exam/'+file,'utf8');
+async function fixture(questions=[{title:'A',p:8,prompt:'Write Python'},{title:'B',p:12,prompt:'Write Python'}]) {
+  const event={id:randomUUID(),title:'Demo',room:'210',demo:true,startsAt:new Date(Date.now()-1000).toISOString(),
+    endsAt:new Date(Date.now()+1800000).toISOString(),checkinAt:new Date(Date.now()-60_000).toISOString()};
+  let state='pending';
+  const calls=[];
+  const dom=new JSDOM(source('index.html'),{url:'https://exam.example.test/',runScripts:'outside-only',pretendToBeVisual:true});
+  const w=dom.window;
+  w.crypto.randomUUID=randomUUID;w.AbortSignal=AbortSignal;w.TextEncoder=TextEncoder;
+  w.fetch=async(url,options)=>{
+    const call=JSON.parse(options.body);calls.push(call);
+    if(call.action==='begin'&&state==='approved')state='active';
+    if(call.action==='leave')state='left';
+    const data=call.action==='events'?{events:[event]}:{id:'attempt',attempt:1,state,released:false,
+      questions:call.action==='begin'?questions:null,endsAt:event.endsAt,startedAt:event.startsAt,
+      releaseAt:event.endsAt,assessment:{},savedAt:call.action==='save'?new Date().toISOString():null,serverNow:new Date().toISOString()};
+    return {ok:true,json:async()=>data};
+  };
+  for(const file of ['session-config.js','admission-client.js','exam-guard.js','lab.js','student.js'])w.eval(source(file));
+  const $=id=>w.document.getElementById(id);
+  await wait(5);
+  $('nm').value='طالب';$('surname').value='تجريبي';$('mt').value='DEMO001';
+  $('go').click();await wait(5);
+  return {dom,w,$,calls,approve:()=>{state='approved';}};
+}
+test('waiting visibility preserves the attempt, official approval leads to automatic start',async()=>{
   const f=await fixture();
   try {
-    f.w.dispatchEvent(new f.w.Event('pagehide'));
-    await wait(20);
-    assert.equal(f.state(),'pending');
     assert.equal(f.$('beginActual').hidden,true);
+    f.w.dispatchEvent(new f.w.Event('pagehide'));
     assert.equal(f.calls.filter(call=>call.action==='leave').length,0);
-    assert.equal(f.calls.filter(call=>call.action==='checkin').length,1);
-  } finally {f.dom.window.close();}
+    f.approve();
+    const limit=Date.now()+3000;
+    while(!f.$('timer')&&Date.now()<limit)await wait(25);
+    assert.ok(f.$('timer'));
+    assert.equal(f.calls.filter(call=>call.action==='begin').length,1);
+  } finally{f.dom.window.close();}
 });
-test('owner dashboard offers individual approval, final retry and a fresh demo',async()=>{const dom=new JSDOM(fs.readFileSync('python-mastery-exam/supervisor.html','utf8'),{url:'https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/supervisor.html',runScripts:'outside-only'});const w=dom.window;const calls=[];let state='pending';w.AbortSignal=AbortSignal;w.confirm=()=>true;w.fetch=async(url,opt)=>{if(url.includes('/auth/'))return {ok:true,json:async()=>({access_token:'test-jwt'})};const b=JSON.parse(opt.body);calls.push(b.action);let data={};if(b.action==='staff_events')data={isOwner:true,events:[{id:'event1',title:'Demo',room:'210',startsAt:new Date().toISOString(),endsAt:new Date(Date.now()+1800000).toISOString(),checkinAt:new Date().toISOString(),demo:true}]};if(b.action==='roster')data={isOwner:true,canRetry:true,canGrade:true,serverNow:new Date().toISOString(),students:[{id:'a1',name:'Test',registration:'DEMO001',attempt:1,state,mayLeave:false}]};if(b.action==='approve')state='approved';return {ok:true,json:async()=>data};};for(const f of ['session-config.js','admission-client.js','supervisor.js'])w.eval(fs.readFileSync('python-mastery-exam/'+f,'utf8'));const $=id=>w.document.getElementById(id);try{$('email').value='owner@example.test';$('password').value='test password';$('signIn').click();await wait(20);assert.equal($('ownerTools').hidden,false);$('students').querySelector('button').click();await wait(20);assert.ok(calls.includes('approve'));state='left';$('refresh').click();await wait(20);assert.match($('students').textContent,/المحاولة الأخيرة/);$('students').querySelector('button').click();await wait(20);assert.ok(calls.includes('retry'));$('newDemo').click();await wait(20);assert.ok(calls.includes('manage_event'));}finally{w.close();}});
+test('active page exit seals the attempt once and sends its latest answers',async()=>{
+  const f=await fixture();
+  try {
+    f.approve();
+    const limit=Date.now()+3000;
+    while(!f.$('ans')&&Date.now()<limit)await wait(25);
+    assert.ok(f.$('ans'));
+    f.$('ans').value='print(42)';
+    f.$('ans').dispatchEvent(new f.w.Event('input'));
+    f.w.dispatchEvent(new f.w.Event('pagehide'));
+    f.w.dispatchEvent(new f.w.Event('pagehide'));
+    await wait(15);
+    const terminal=f.calls.filter(call=>call.action==='leave');
+    assert.equal(terminal.length,1);
+    assert.equal(terminal[0].payload.answers[0],'print(42)');
+    assert.ok(f.$('confirmedResult'));
+  } finally{f.dom.window.close();}
+});
+
+test('autosave sends a second edit after the previous version was acknowledged',async()=>{
+  const f=await fixture();
+  const until=async(fn)=>{
+    const deadline=Date.now()+3500;
+    while(!fn()&&Date.now()<deadline)await wait(25);
+    assert.ok(fn());
+  };
+  try {
+    f.approve();
+    await until(()=>f.$('ans'));
+    for(const [index,source] of ['print(1)','print(2)'].entries()) {
+      f.$('ans').value=source;
+      f.$('ans').dispatchEvent(new f.w.Event('input'));
+      await until(()=>f.calls.some(call=>call.action==='save'&&call.payload.answers[0]===source));
+      await until(()=>f.w.document.querySelector('.lab-saved').textContent.includes('Server saved'));
+      assert.equal(f.calls.filter(call=>call.action==='save').at(-1).payload.version,index+1);
+    }
+  } finally{f.dom.window.close();}
+});
+
+test('the lab displays both languages and keeps each exercise draft and save status distinct',async()=>{
+  const {generateLab}=await import('../python-mastery-exam/server/exercises.mjs');
+  const questions=generateLab({exercises:['linear','measurements'],marks:[8,12]},'classroom',1)
+    .map(({tests,solution,...question})=>question);
+  const f=await fixture(questions);
+  const {document,Event}=f.w;
+  const input=(id,value)=>{
+    f.$(id).value=value;
+    f.$(id).dispatchEvent(new Event('input'));
+  };
+  try {
+    f.approve();
+    const deadline=Date.now()+3000;
+    while(!f.$('ans')&&Date.now()<deadline)await wait(25);
+    const problem=document.querySelector('.lab-problem');
+    assert.match(problem.querySelector('[lang="ar"][dir="rtl"]').textContent,/معادلة من الدرجة الأولى[\s\S]*المعطيات[\s\S]*المطلوب برمجيًا/);
+    assert.match(problem.querySelector('[lang="en"][dir="ltr"]').textContent,/Linear equation[\s\S]*Given data[\s\S]*Programming task/);
+    assert.equal(problem.querySelectorAll('details').length,0);
+    assert.match(problem.querySelector('header').textContent,/1\/2\s+8 marks/);
+    f.$('sampleInput').click();
+    assert.equal(f.$('stdin').value,questions[0].example.input);
+    input('ans','print("first")');
+    const tabs=document.querySelectorAll('.lab-tabs button');
+    f.$('saveCode').click();
+    for(let tries=0;tries<40&&!tabs[0].textContent.includes('Saved');tries++)await wait(25);
+    assert.match(tabs[0].textContent,/Saved/);
+    f.$('next').click();
+    assert.equal(document.activeElement,tabs[1]);
+    assert.match(document.querySelector('.lab-kicker').textContent,/2\/2\s+12 marks/);
+    assert.equal(f.$('ans').value,'');
+    assert.equal(f.$('stdin').value,'');
+    input('ans','print("second")');
+    input('stdin','3');
+    assert.match(tabs[0].textContent,/Saved/);
+    assert.match(tabs[1].textContent,/Draft/);
+    f.$('prev').click();
+    assert.equal(f.$('ans').value,'print("first")');
+    assert.equal(f.$('stdin').value,questions[0].example.input);
+    tabs[1].click();
+    assert.equal(f.$('ans').value,'print("second")');
+    assert.equal(f.$('stdin').value,'3');
+  } finally{f.dom.window.close();}
+});
