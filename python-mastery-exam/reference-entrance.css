@@ -1,0 +1,160 @@
+/* The supplied illustration is the full desktop composition. */
+body:has(.reference-entrance) {
+  background: #f4f3eb;
+}
+.shell.reference-entrance {
+  max-width: none;
+  padding: 0;
+}
+.reference-main, .reference-stage, .reference-poster {
+  display: block;
+  width: 100%;
+}
+.reference-stage {
+  position: relative;
+  isolation: isolate;
+}
+.reference-poster {
+  height: auto;
+  aspect-ratio: 1672 / 941;
+}
+.reference-heading, .reference-controls label > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.reference-session, .reference-entrance > .landing-header {
+  max-width: 1040px;
+  margin-inline: auto;
+  padding: 12px 16px;
+}
+.reference-session {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 14px;
+}
+.reference-session select {
+  width: 100%;
+  padding: 9px 10px;
+  background: #fffefa;
+  border: 1px solid #98b1a7;
+  border-radius: 8px;
+  color: #1b3436;
+}
+.reference-session p {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.reference-session #myResults { grid-column: 3; grid-row: 1; }
+.reference-controls {
+  direction: ltr;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.reference-controls label, .reference-access {
+  position: absolute;
+  left: 78.05%;
+  width: 18.45%;
+  height: 4.2%;
+  margin: 0;
+  pointer-events: auto;
+}
+.reference-registration { top: 38.72%; }
+.reference-first { top: 43.84%; }
+.reference-last { top: 48.85%; }
+.reference-controls input, .reference-access {
+  display: block;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  margin: 0;
+  color: transparent;
+  font: 700 clamp(13px, 1.13vw, 24px)/1.2 "Segoe UI", system-ui, sans-serif;
+}
+.reference-controls input {
+  width: 100%;
+  height: 100%;
+  padding: 0 15%;
+}
+.reference-controls input::placeholder { color: transparent; }
+.reference-controls input:focus, .reference-controls input:not(:placeholder-shown) {
+  outline: 2px solid #94ebff;
+  outline-offset: -1px;
+  background: #102c41;
+  color: white;
+}
+.reference-controls input:focus::placeholder { color: #e1f5ff; }
+.reference-access {
+  left: 78.18%;
+  top: 54.55%;
+  width: 18.55%;
+  height: 5.05%;
+  cursor: pointer;
+}
+.reference-access:focus-visible { outline: 3px solid white; outline-offset: 2px; }
+.reference-access:hover { background: #fff2b63a; transform: none; }
+.reference-access:disabled { cursor: wait; background: #17150b71; }
+[dir=rtl] .reference-controls input, [dir=rtl] .reference-access { direction: rtl; }
+[dir=rtl] .reference-controls input:not(#mt) { text-align: right; }
+[dir=rtl] .reference-controls input { background: #102c41; color: white; outline: 1px solid #7bc1cb; }
+[dir=rtl] .reference-controls input::placeholder { color: #e1f5ff; }
+[dir=rtl] .reference-access { background: #ffd470; color: #271902; }
+
+@media (max-width: 780px) {
+  .reference-stage picture { display: block; overflow: hidden; aspect-ratio: 1.72; direction: ltr; }
+  .reference-stage .reference-poster { width: 134%; max-width: none; }
+  .reference-controls {
+    position: static;
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+    pointer-events: auto;
+  }
+  [dir=rtl] .reference-controls { direction: rtl; }
+  .reference-controls label, .reference-access {
+    position: static;
+    width: auto;
+    height: auto;
+  }
+  .reference-controls label > span {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0 0 3px;
+    display: block;
+    clip-path: none;
+    color: #244647;
+    font-weight: 650;
+  }
+  .reference-controls input,
+  [dir=rtl] .reference-controls input {
+    min-height: 45px;
+    padding: 8px 12px;
+    background: #fffefa;
+    border: 1px solid #98b1a7;
+    color: #1b3436;
+    outline: none;
+  }
+  .reference-controls input:focus {
+    outline: 2px solid #246f8c;
+    outline-offset: 2px;
+  }
+  .reference-controls input::placeholder,
+  [dir=rtl] .reference-controls input::placeholder { color: transparent; }
+  .reference-access {
+    min-height: 46px;
+    color: #282003;
+    background: linear-gradient(#fff0ae, #ffc052);
+  }
+  .reference-session { grid-template-columns: minmax(0, 1fr); }
+  .reference-session #myResults { grid-column: 1; grid-row: auto; }
+  .reference-entrance > .landing-header { align-items: flex-start; }
+}
