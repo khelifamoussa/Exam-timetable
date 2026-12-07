@@ -57,7 +57,6 @@ async function main(){
       assert.equal(new URL(endpoint).origin,base,'The browser must use the isolated admission service');
     }
     await student.screenshot({path:out+'student-home.png'});
-    await student.locator('#studentBtn').click();
     await student.locator('#eventSelect option').first().waitFor({state:'attached'});
     await student.locator('#eventSelect').selectOption(event.id);
     await student.locator('#nm').fill('LoCaL');
