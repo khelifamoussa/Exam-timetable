@@ -76,7 +76,7 @@ function frame(name,content) {
   view=name;generation++;
   document.documentElement.lang=language;
   document.documentElement.dir=language==='ar'?'rtl':'ltr';
-  app.innerHTML=`<div class="landing exam-portal"><header class="landing-header">
+  app.innerHTML=`<div class="landing exam-portal"><header class="landing-header${name==='login'?' portal-campus':''}">
     <a class="landing-brand" href="#home" id="brandHome"><span class="landing-icon">Py</span><span>${t('university')}<small>${t('facultyName')} · ${t('department')}</small></span></a>
     <nav class="portal-nav">
       <a class="landing-secondary" href="supervisor.html" id="adminBtn">${t('faculty')}</a>
@@ -113,6 +113,11 @@ function login({draft}={}) {
     </div>
     <div class="portal-hero">
       <div class="portal-art" aria-hidden="true"></div>
+      <nav class="portal-tools" aria-label="${language==='ar'?'مسارات الطالب':'Student tools'}">
+        <a href="#eventSelect"><span aria-hidden="true">▤</span>${t('event')}</a>
+        <a href="#mt"><span aria-hidden="true">⌘</span>${language==='ar'?'دخول المختبر':'Lab access'}</a>
+        <a href="#myResults"><span aria-hidden="true">▧</span>${t('results')}</a>
+      </nav>
       <div class="portal-credit"><span>${t('academicYear')} <bdi>${t('year')}</bdi></span><span>${t('instructor')}</span></div>
     </div>
     <section class="landing-form portal-form" aria-labelledby="portal-login-title">
@@ -137,6 +142,9 @@ function login({draft}={}) {
     </section></main>`);
   const seen=generation;
   const selector=$('eventSelect');
+  for (const link of app.querySelectorAll('.portal-tools a')) {
+    link.addEventListener('click',()=>$(link.hash.slice(1))?.focus());
+  }
   if (draft) {
     $('mt').value=draft.registration;
     $('nm').value=draft.given;

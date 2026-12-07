@@ -324,3 +324,57 @@ body:has(.exam-portal) {
 @media (max-width: 800px) {
   .portal-form { grid-row: 2; }
 }
+
+.portal-art {
+  aspect-ratio: 1260 / 350;
+  background-size: 132.70% 268.85%;
+  background-position: 0 64.30%;
+}
+.portal-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-block: .9rem 1rem;
+}
+.portal-tools a {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .35rem .75rem;
+  min-height: 44px;
+  color: #264143;
+  text-decoration: none;
+  border: 1px solid #c9a26a;
+  border-radius: 22px;
+  background: #fff9e9;
+  box-shadow: inset 0 1px #fff, 0 3px #d1b688;
+  font-weight: 650;
+}
+.portal-tools a:hover { background: #e0f4eb; }
+.portal-tools span {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #e3efeb;
+  color: #0d626d;
+}
+@media (min-width: 1201px) {
+  .exam-portal .portal-campus { min-height: 84px; }
+  .portal-campus::before, .portal-campus::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 85px;
+    height: 54px;
+    border-radius: 24px 6px;
+    border: 1px solid #c9a26a;
+    box-shadow: 0 4px 12px #a8845349;
+    background-image: url("assets/exam-portal-reference.webp");
+    background-repeat: no-repeat;
+  }
+  .portal-campus::before { left: 24%; background-size: 763% 741%; background-position: 15.83% 4.05%; }
+  .portal-campus::after { right: 24%; background-size: 904% 658%; background-position: 85.1% 1.25%; }
+}
