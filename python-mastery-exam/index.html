@@ -49,13 +49,15 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background-ima
 <div id="app"></div>
 <script src="roster-hashes.js?v=20261125-2248"></script>
 <script src="session-config.js?v=20261202"></script>
-<script src="admission-client.js?v=reservations-1-20261202-results"></script>
+<script src="admission-client.js?v=live-demo-1"></script>
 <script src="exam-guard.js?v=20261202"></script>
 <script>
 (function(){
 'use strict';
 var STORE='python_mastery_exam_github_v3';
-var admission=new AdmissionClient(window.PME_ADMISSION_ENDPOINT);var session={now:function(){return admission.now()}};var currentEvent=null,admissionRecord=null,lobbyTimer=null,saveTimer=null;var waitingGuard={armed:false,arm:function(){this.armed=true;},disarm:function(){this.armed=false;}};
+const demoId=new URLSearchParams(location.search).get('demo')||undefined;
+const localIdentity=mat=>demoId?'demo:'+demoId+':'+h32(mat):mat;
+var admission=new AdmissionClient(window.PME_ADMISSION_ENDPOINT,demoId);var session={now:function(){return admission.now()}};var currentEvent=null,admissionRecord=null,lobbyTimer=null,saveTimer=null;var waitingGuard={armed:false,arm:function(){this.armed=true;},disarm:function(){this.armed=false;}};
 function sessionError(e){var messages={booking_required:['يلزم حجز مؤكد قبل تسجيل الحضور.','You need a confirmed booking before check-in.'],not_approved:['لم يؤكد الحارس حضورك بعد.','Awaiting invigilator approval.'],not_started:['لم يحن موعد الانطلاق.','The exam has not started yet.'],attempt_closed:['أُغلقت المحاولة نهائيًا.','This attempt is closed.'],checkin_not_open:['يفتح طلب الدخول قبل الموعد بـ15 دقيقة.','Check-in opens 15 minutes before the start.'],exam_ended:['انتهت فترة استقبال الطلبة.','Check-in has ended.'],account_in_use:['هذا الحساب قيد الاستخدام على جهاز آخر.','This account is already in use on another device.'],attempts_exhausted:['استنفدت المحاولتين.','Both attempts have been used.'],already_completed:['تم تسليم اختبار هذا الحساب نهائيًا.','This account has already submitted its exam.'],backend_not_configured:['خدمة تأمين الاختبار غير مفعلة بعد.','Exam session service is not configured.']};var m=messages[e.message];return m?m[lang==='ar'?0:1]:(lang==='ar'?'تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مجددًا.':'Cannot reach the server. Check your connection and try again.');}
 
 var W=[1,1.5,1.5,2,2,2,2,3];
@@ -97,7 +99,7 @@ function layout(body, isEntrance, onLanguageChange) {
    if(isEntrance&&document.getElementById('go').disabled)return;
    lang=ar?'en':'ar';
    localStorage.setItem('pme_lang',lang);
-   if(waitingGuard.armed){showLobby(admission.credentials.mat);}
+   if(waitingGuard.armed){showLobby(localIdentity(admission.credentials.mat));}
    else if(isEntrance){
      studentLogin('',entranceDraft());
    }else if(onLanguageChange){onLanguageChange();}
@@ -131,14 +133,15 @@ function studentLogin(msg,draft) {
      <p class="studio-credit"><span>${ar?'السنة الجامعية':'Academic year'} <bdi>2026–2027</bdi></span><span>${ar?'د. موسى خليفة':'Dr. Moussa Khelifa'}</span></p>
    </section>
    <section class="studio-panel studio-login" aria-labelledby="student-window-title">
-     <h2 id="student-window-title">${ar?'دخول الطالب':'Student access'}</h2>
+     <h2 id="student-window-title">${demoId?'PYTHON 1 — '+(ar?'تجريبي':'Demo'):ar?'دخول الطالب':'Student access'}</h2>
+     ${demoId?`<p class="notice">${ar?'أدخل رقم التسجيل فقط ثم وافق من لوحة الأستاذ على الهاتف الآخر أو الحاسوب. هذه محاولة تجريبية معزولة.':'Enter a registration number. Confirm the test check-in from the faculty dashboard.'}</p>`:''}
      <form id="entranceForm">
        <label class="studio-session" for="eventSelect">${ar?'جلسة الاختبار':'Exam session'}
          <select id="eventSelect"><option value="">${ar?'جارٍ تحميل المواعيد…':'Loading schedule…'}</option></select>
        </label>
        <p id="eventInfo" class="studio-info" role="status"></p>
        <label for="mt">${labels[0]}<input id="mt" dir="ltr" inputmode="numeric" spellcheck="false" maxlength="64"></label>
-       <div class="studio-identity">
+       <div class="studio-identity" ${demoId?'hidden':''}>
          <label for="nm">${labels[1]}<input id="nm" dir="auto" autocomplete="given-name" maxlength="95"></label>
          <label for="surname">${labels[2]}<input id="surname" dir="auto" autocomplete="family-name" maxlength="95"></label>
        </div>
@@ -162,6 +165,7 @@ function studentLogin(msg,draft) {
    registration.value=draft.registration;
  }
  function identity() {
+   if(demoId)return 'طالب تجريبي';
    return [firstName.value,lastName.value].map(function(part){return part.trim()}).filter(Boolean).join(' ');
  }
  function selectEvent() {
@@ -219,7 +223,8 @@ function studentLogin(msg,draft) {
    currentEvent=selectEvent();
    if(!currentEvent){showError(ar?'لا يوجد اختبار متاح.':'No exam session is available.');return;}
    var name=identity(),mat=registration.value.trim();
-   var profile=currentEvent.demo&&name==='طالب تجريبي'&&/^DEMO[0-9]{3}$/.test(mat)
+   var profile=demoId&&currentEvent.liveDemo&&mat?{mat:mat,specialty:'تجريبي',group:'DEMO'}:
+     currentEvent.demo&&name==='طالب تجريبي'&&/^DEMO[0-9]{3}$/.test(mat)
      ?{mat:mat,specialty:'تجريبي',group:'DEMO'}:verifyRoster(name,mat);
    if(!profile){showError(tr('invalid'));return;}
    submit.disabled=true;
@@ -246,9 +251,11 @@ async function loadEvents(preferred) {
    const info=document.getElementById('eventInfo');
    function updateInfo(){
      const event=eventList.find(item=>item.id===select.value);
-     document.getElementById('bookSlot').hidden=!event?.managed;
+     document.getElementById('bookSlot').hidden=!event?.managed||!!demoId;
      if(!event){
-       info.textContent=ar?'لا يوجد اختبار منشور حاليًا.':'No exam session is currently available.';
+       info.textContent=demoId
+         ?(ar?'رابط التجربة منتهي أو غير متاح. أطلق تجربة جديدة من لوحة الأستاذ.':'The demo link is unavailable or expired. Launch a new one from the faculty dashboard.')
+         :(ar?'لا يوجد اختبار منشور حاليًا.':'No exam session is currently available.');
        return;
      }
      const schedule=document.createElement('span');
@@ -256,13 +263,13 @@ async function loadEvents(preferred) {
        ?`القاعة ${event.room} · تسجيل الحضور ${dateLabel(event.checkinAt)} · الانطلاق ${dateLabel(event.startsAt)} · ${ar?'الإغلاق':'Closes'} ${dateLabel(event.endsAt)}`
        :`Room ${event.room} · Check-in ${dateLabel(event.checkinAt)} · Starts ${dateLabel(event.startsAt)} · ${ar?'الإغلاق':'Closes'} ${dateLabel(event.endsAt)}`;
      info.replaceChildren(schedule);
-     if(event.managed){
+     if(event.managed&&!event.liveDemo){
        const capacity=document.createElement('span');
        capacity.textContent=ar?`الحجوزات المؤكدة ${event.confirmed} · السعة الأساسية ${event.capacity}`
          :`Confirmed ${event.confirmed} · standard capacity ${event.capacity}`;
        info.append(capacity);
      }
-     if(event.demo){
+     if(event.demo&&!event.liveDemo){
        const hint=document.createElement('span');
        hint.textContent=ar?'للتجربة أدخل «طالب تجريبي» ورقمًا من DEMO001 إلى DEMO999.'
          :'Demo identity: طالب تجريبي · registration DEMO001–DEMO999.';
@@ -284,10 +291,13 @@ async function enterStudent(name,profile,draft){
  document.addEventListener('visibilitychange',track);window.addEventListener('pagehide',leave);
  try{
   admissionRecord=await admission.checkin(currentEvent.id,name,profile.mat);
-  var d=db();d.students=d.students||{};var s=d.students[profile.mat]||{name:name,mat:profile.mat,attempts:[],review:null};Object.assign(s,profile,{name:name});d.students[profile.mat]=s;save(d);
+  const studentId=localIdentity(profile.mat);
+  var d=db();d.students=d.students||{};var s=d.students[studentId]||{name:name,attempts:[],review:null};
+  Object.assign(s,profile,{name:name,mat:demoId?'••••'+profile.mat.slice(-4):profile.mat});
+  d.students[studentId]=s;save(d);
   if(left&&!currentEvent.managed){closeOnLeave({});return;}
   if(['left','completed','expired'].indexOf(admissionRecord.state)>=0){studentLogin('أُغلقت هذه المحاولة. لا يمكن إعادة فتحها دون إذن المسؤول.');return;}
-  waitingGuard.arm({id:admissionRecord.id});showLobby(profile.mat);
+  waitingGuard.arm({id:admissionRecord.id});showLobby(studentId);
  }catch(e){studentLogin(sessionError(e),draft);}finally{document.removeEventListener('visibilitychange',track);window.removeEventListener('pagehide',leave);}
 }
 function showLobby(mat){

@@ -12,9 +12,9 @@ Deno.serve(async(req:Request)=>{
  try{
   const raw=await req.text();if(raw.length>50000)return reply({error:'too_large'},413);
   const b=JSON.parse(raw),base=Deno.env.get('SUPABASE_URL')!,key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-  if(!['events','book','checkin','status','result','request_review','begin','save','finish','leave','roster','approve','retry','staff_events','manage_event','set_room','set_visibility','allow_overflow','details','set_grade','set_review','assign_teacher'].includes(b.action))return reply({error:'invalid_action'},400);
+  if(!['events','book','checkin','status','result','request_review','begin','save','finish','leave','roster','approve','retry','staff_events','launch_demo','manage_event','set_room','set_visibility','allow_overflow','details','set_grade','set_review','assign_teacher'].includes(b.action))return reply({error:'invalid_action'},400);
   let actor=null,email=null,studentKey=null,token=null;let payload=b.payload||{};
-  if(['roster','approve','retry','staff_events','manage_event','set_room','set_visibility','allow_overflow','details','set_grade','set_review','assign_teacher'].includes(b.action)){
+  if(['roster','approve','retry','staff_events','launch_demo','manage_event','set_room','set_visibility','allow_overflow','details','set_grade','set_review','assign_teacher'].includes(b.action)){
    // Never accept a caller-provided supervisor ID: validate the session with Auth.
    if(typeof b.accessToken!=='string')return reply({error:'unauthorized'},401);
    const auth=await fetch(base+'/auth/v1/user',{headers:{apikey:key,Authorization:'Bearer '+b.accessToken}});
@@ -23,14 +23,19 @@ Deno.serve(async(req:Request)=>{
   }else if(b.action!=='events'){
    if(typeof b.mat!=='string'||typeof b.name!=='string'||b.mat.length>64||b.name.length>200||! /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(b.token))return reply({error:'invalid_request'},400);
    const mat=b.mat.normalize('NFKC').replace(/\s+/g,'').trim(),hit=roster[String(h32(mat))];
-   let demoIdentity=false;
-   if(b.name==='طالب تجريبي'&&/^DEMO[0-9]{3}$/.test(mat)&&/^[0-9a-f-]{36}$/i.test(b.event)){
-    const er=await fetch(base+'/rest/v1/pme_exam_events?id=eq.'+b.event+'&select=demo',{headers:{apikey:key,Authorization:'Bearer '+key}});
-    demoIdentity=er.ok&&(await er.json())[0]?.demo===true;
+   const preview=b.demoId!==undefined;
+   if(preview && (b.demoId!==b.event || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.demoId))){
+    return reply({error:'invalid_demo'},403);
    }
-   if(!demoIdentity&&(!hit||!hit[3].includes(h32(norm(b.name)))))return reply({error:'invalid_identity'},403);
-   studentKey=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pme-2026|'+mat)))).map(v=>v.toString(16).padStart(2,'0')).join('');token=b.token;
-   if(b.action==='checkin')payload={name:b.name,registration:mat};
+   if(preview ? !hit&&!/^DEMO[0-9]{3}$/.test(mat) : !hit||!hit[3].includes(h32(norm(b.name)))){
+    return reply({error:'invalid_identity'},403);
+   }
+   const namespace=preview?'pme-demo|'+b.event+'|':'pme-2026|';
+   studentKey=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(namespace+mat)))).map(v=>v.toString(16).padStart(2,'0')).join('');
+   token=b.token;
+   if(b.action==='checkin')payload=preview
+    ?{name:'طالب تجريبي',registration:/^DEMO[0-9]{3}$/.test(mat)?mat:'••••'+mat.slice(-4)}
+    :{name:b.name,registration:mat};
    if(b.action==='begin'){
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.event))return reply({error:'invalid_request'},400);
     const event=await fetch(base+'/rest/v1/pme_exam_events?id=eq.'+b.event+'&select=booking_group,starts_at,ends_at',{
@@ -45,6 +50,7 @@ Deno.serve(async(req:Request)=>{
       :generateQuestions(mat,attempt);
     payload={variants:[questions(1),questions(2)]};
    }
+   if(preview)payload={...payload,demoSession:b.event};
   }
   const response=await fetch(base+'/rest/v1/rpc/pme_admission_command',{method:'POST',headers:{'Content-Type':'application/json',apikey:key,Authorization:'Bearer '+key},body:JSON.stringify({p_action:b.action,p_event:b.action==='events'?null:b.event,p_student_key:studentKey,p_token:token,p_actor:actor,p_payload:payload,p_email:email})});
   if(!response.ok)return reply({error:'server_unavailable'},503);

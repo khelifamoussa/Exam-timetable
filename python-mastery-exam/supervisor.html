@@ -5,6 +5,18 @@
 <section id="dashboard" hidden><div class="metrics"><article><span>الطلبة / Students</span><strong id="countAll">0</strong></article><article><span>يجتازون / Active</span><strong id="countActive">0</strong></article><article><span>أكملوا / Closed</span><strong id="countDone">0</strong></article></div>
 <section id="ownerTools" class="card" hidden>
 <h2>إدارة مواعيد الاختبار</h2>
+<div class="notice">
+ <button id="launchDemo" type="button">إطلاق PYTHON 1 تجريبي الآن</button>
+ <div id="demoShare" hidden>
+  <label for="demoUrl">رابط الهاتف الآخر</label>
+  <input id="demoUrl" type="url" dir="ltr" readonly>
+  <div class="actions">
+   <button id="copyDemo" type="button">نسخ الرابط</button>
+   <a id="openDemo" target="_blank" rel="noopener noreferrer">فتح واجهة التجربة</a>
+  </div>
+  <p>استخدم رقم تسجيل طالب أو DEMO001، ثم أكّد حضوره من جدول الطلبة في هذه الجلسة.</p>
+ </div>
+</div>
 <div class="actions">
   <button id="changeRoom" hidden>تغيير القاعة</button>
   <button id="changeVisibility" hidden>إخفاء الموعد عن الطلبة</button>
@@ -31,4 +43,4 @@
 </section>
 <section class="card"><label>الاختبار / Exam <select id="event"></select></label> <label><input id="showArchive" type="checkbox"> عرض الاختبارات القديمة والمخفية</label><p id="schedule"></p><div class="actions"><button id="refresh">تحديث / Refresh</button><button id="exportCsv">تصدير Excel CSV</button><button id="logout" class="secondary">خروج / Sign out</button></div><p>النقطة متاحة للأستاذ فور الإغلاق، وللطالب بعد ساعتين من نهاية المدة. المعاينة تتطلب إذنًا فرديًا بعد الموعد.<br>Staff see marks immediately; students wait two hours. Answer review requires individual approval.</p><div class="scroll"><table><thead><tr><th>الطالب / Student</th><th>التسجيل / ID</th><th>المحاولة / Attempt</th><th>الحالة / State</th><th>النقطة / Score</th><th>التصحيح / Grading</th><th>موعد النشر / Release</th><th>الخروج / Exit</th><th>الإجراءات / Actions</th></tr></thead><tbody id="students"></tbody></table></div></section>
 <section id="detail" class="card" hidden></section></section><footer>PYTHON ENGINEERING · ACADEMIC YEAR 2026–2027</footer></main>
-<script src="session-config.js?v=20261202-results"></script><script src="admission-client.js?v=reservations-1"></script><script src="supervisor.js?v=reservations-1"></script></body></html>
+<script src="session-config.js?v=20261202-results"></script><script src="admission-client.js?v=live-demo-1"></script><script src="supervisor.js?v=live-demo-1"></script></body></html>

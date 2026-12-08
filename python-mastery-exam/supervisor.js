@@ -50,7 +50,7 @@ async function loadStaffEvents(){
 function renderStaffEvents(){
  const list=$('event'),previous=list.value;
  const hasVisibility=events.some(event=>event.managed);
- const visible=events.filter(event=>$('showArchive').checked||!hasVisibility||event.visible);
+ const visible=events.filter(event=>$('showArchive').checked||!hasVisibility||event.visible||(event.liveDemo&&Date.parse(event.endsAt)>api.now()));
  list.replaceChildren(...visible.map(event=>new Option(
    event.title+' — '+event.room+(hasVisibility&&!event.visible?' — خاص بالأستاذ':''),event.id)));
  if(visible.some(event=>event.id===previous))list.value=previous;
@@ -58,6 +58,34 @@ function renderStaffEvents(){
    list.value=visible.filter(event=>event.managed&&event.visible).sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt))[0].id;
 }
 $('showArchive').onchange=()=>{renderStaffEvents();updateSchedule();refresh();};
+function showDemoLink(event){
+ const box=$('demoShare');
+ box.hidden=!event?.liveDemo||Date.parse(event.endsAt)<=api.now();
+ if(box.hidden)return;
+ const url=new URL('./',location.href);
+ url.searchParams.set('demo',event.id);
+ $('demoUrl').value=url.href;
+ $('openDemo').href=url.href;
+}
+$('copyDemo').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('demoUrl').value);notice('تم نسخ رابط التجربة.');}
+ catch{$('demoUrl').select();notice('انسخ الرابط المحدد.');}
+};
+$('launchDemo').onclick=async()=>{
+ const button=$('launchDemo');
+ if(button.disabled)return;
+ button.disabled=true;
+ try{
+  const event=await api.launchDemo(jwt);
+  await loadStaffEvents();
+  $('event').value=event.id;
+  updateSchedule();
+  await refresh();
+  notice('التجربة مفتوحة الآن. انسخ رابطها وافتحه من الهاتف الآخر.');
+ }catch(error){notice('تعذّر إطلاق التجربة: '+error.message);}
+ finally{button.disabled=false;}
+};
+
 $('signUp').onclick=async()=>{try{const r=await fetch(window.PME_SUPABASE_URL+'/auth/v1/signup',{method:'POST',headers:{'Content-Type':'application/json',apikey:window.PME_PUBLIC_KEY},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});if(!r.ok)throw Error();notice('أكّد بريدك ثم سجّل الدخول / Confirm your email, then sign in.');}catch{notice('تعذر إنشاء الحساب / Could not create account.');}};
 function parseAlgiers(value){
  if(!value)throw Error('missing_time');
@@ -81,8 +109,8 @@ $('newExamForm').onsubmit=async event=>{
 };
 const selectedExam=()=>events.find(event=>event.id===$('event').value);
 function showBookingActions(event){
- $('changeRoom').hidden=!event?.managed||Date.parse(event.startsAt)<=api.now();
- $('changeVisibility').hidden=!event?.managed;
+ $('changeRoom').hidden=!event?.managed||event.liveDemo||Date.parse(event.startsAt)<=api.now();
+ $('changeVisibility').hidden=!event?.managed||event.liveDemo;
  $('changeVisibility').textContent=event?.visible?'إخفاء الموعد عن الطلبة':'نشر الموعد للطلبة';
  $('allowOverflow').hidden=!event?.overflow||!event.waiting||Date.parse(event.endsAt)<=api.now();
  $('allowOverflow').textContent='الموافقة على قائمة الانتظار ('+(event?.waiting||0)+')';
@@ -110,7 +138,7 @@ manage($('allowOverflow'),async event=>{
  }
 });
 $('assignTeacher').onclick=async()=>{try{await api.assignTeacher($('event').value,$('teacherEmail').value,jwt);notice('تم تعيين مسؤول المقياس / Teacher assigned.');}catch(e){notice(e.message);}};
-function updateSchedule(){const e=events.find(x=>x.id===$('event').value);$('schedule').textContent=e?'القاعة / Room: '+e.room+' | الحضور / Check-in: '+time(e.checkinAt)+' | البداية / Start: '+time(e.startsAt)+' | الإغلاق: '+time(e.endsAt):'';$('detail').hidden=true;showBookingActions(e);}
+function updateSchedule(){const e=events.find(x=>x.id===$('event').value);$('schedule').textContent=e?'القاعة / Room: '+e.room+' | الحضور / Check-in: '+time(e.checkinAt)+' | البداية / Start: '+time(e.startsAt)+' | الإغلاق: '+time(e.endsAt):'';$('detail').hidden=true;showBookingActions(e);showDemoLink(e);}
 $('event').onchange=()=>{updateSchedule();refresh();};$('refresh').onclick=refresh;
 $('exportCsv').onclick=()=>{if(!lastRows.length)return;const safe=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const rows=[['Name','Registration','Attempt','Status','Score /15','Reviewed','Release time'],...lastRows.map(s=>[s.name,s.registration,s.attempt,s.state,s.score,s.reviewed,time(s.releaseAt)])];const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(safe).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='Python_Exam_Results.csv';a.click();URL.revokeObjectURL(url);};
 $('logout').onclick=()=>{jwt=null;clearInterval(timer);lastRows=[];$('students').replaceChildren();$('detail').hidden=true;$('dashboard').hidden=true;$('login').hidden=false;notice('تم تسجيل الخروج / Signed out.');};
