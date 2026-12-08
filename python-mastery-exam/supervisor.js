@@ -14,7 +14,7 @@ function remark(row){
  const used=attempts(row);
  const state={
   active:'يجتاز الاختبار',left:'أُغلقت المحاولة عند مغادرة الواجهة',
-  completed:row.finishReason==='page_left'?'أُغلقت المحاولة عند مغادرة الواجهة':'سلّم الإجابة',
+  completed:row.finishReason==='page_left'?'أُغلقت المحاولة عند مغادرة الواجهة':'سلّم الاختبار وطلب الخروج',
   expired:'انتهى الوقت',approved:row.attempt===2?'سُمح بفرصة ثانية':'تأكّد الحضور',
   pending:'بانتظار تأكيد الحضور',unconfirmed:'لا يوجد تسجيل حضور'
  }[row.state]||'';
@@ -37,7 +37,9 @@ async function refresh(){
   $('exportCsv').disabled=!lastRows.length;$('printAttendance').disabled=!lastRows.length;
   if(slot&&r.bookings){Object.assign(slot,r.bookings);showBookingActions(slot);}$('students').replaceChildren();
   $('countAll').textContent=r.students.length;$('countActive').textContent=r.students.filter(x=>x.state==='active').length;$('countDone').textContent=r.students.filter(x=>['completed','expired','left'].includes(x.state)).length;
-  for(const s of r.students){const row=document.createElement('tr');cell(row,s.name);cell(row,s.registration);cell(row,s.specialty||'—');cell(row,attendance(s));cell(row,attempts(s)+' / 2');cell(row,states[s.state]||s.state);cell(row,s.score==null?'—':Number(s.score).toFixed(2)+' / 15');cell(row,s.score==null?'—':s.reviewed?'مراجع / Reviewed':'آلي أولي / Provisional');cell(row,time(s.releaseAt));cell(row,s.mayLeave?'يمكن السماح بالخروج / May leave':'ينتظر / Wait',s.mayLeave?'good':'hold');const action=cell(row,'');
+  for(const s of r.students){const row=document.createElement('tr');cell(row,s.name);cell(row,s.registration);cell(row,s.specialty||'—');cell(row,attendance(s));cell(row,attempts(s)+' / 2');cell(row,states[s.state]||s.state);cell(row,s.score==null?'—':Number(s.score).toFixed(2)+' / 15');cell(row,s.score==null?'—':s.reviewed?'مراجع / Reviewed':'آلي أولي / Provisional');cell(row,time(s.releaseAt));const exitRequested=s.state==='completed'&&s.finishReason==='student_submit';
+   cell(row,exitRequested?'سلّم الاختبار وطلب الخروج / Exit requested':
+    s.mayLeave?'المحاولة مغلقة / Attempt closed':'ينتظر / Wait',s.mayLeave?'good':'hold');const action=cell(row,'');
    if(s.state==='pending')actionButton(action,'تأكيد الحضور / Approve',async()=>{if(confirm('هل تحققت من هوية '+s.name+' ووجوده أمامك؟')){await api.approve(id,s.id,jwt);await refresh();}});
    if(r.canRetry&&s.attempt===1&&s.retryAvailable!==false&&['left','completed','expired'].includes(s.state))actionButton(action,'المحاولة الأخيرة / Final retry',async()=>{if(confirm('السماح بمحاولة ثانية للطالب '+s.name+' ضمن نهاية محاولته الأصلية؟')){await api.retry(id,s.id,jwt);await refresh();}});
    if(r.canGrade&&['left','completed','expired'].includes(s.state))actionButton(action,(s.reviewRequested?'● ':'')+'الإجابات والتنقيط / Details',()=>openDetail(s.id));

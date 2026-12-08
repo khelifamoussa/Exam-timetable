@@ -43,7 +43,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background-ima
 </style>
 <link rel="stylesheet" href="future.css?v=20261202-results">
 <link rel="stylesheet" href="daylight.css?v=20261206">
-<link rel="stylesheet" href="student-studio.css?v=interactive-15">
+<link rel="stylesheet" href="student-studio.css?v=cinematic-16">
 </head>
 <body>
 <div class="studio-backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -385,7 +385,41 @@ function attachCodeEditor(input){
  editor.querySelector('#indentCode').onclick=()=>{input.focus();insert('    ');};
  draw();
 }
-function exam(mat,id,qi){qi=qi||0;clearInterval(tick);var z=getAttempt(mat,id),a=z.a;if(!a||a.status!=='active'){home();return}if(session.now()>=a.deadline){submitExam(mat,id,true);return}guard.arm({mat:mat,id:id});var q=a.questions[qi],val=a.answers[qi]||'',ar=lang==='ar';app.innerHTML='<div class="examHead"><div class="examBar"><div><div class="exam-identity" id="examIdentity"><b>'+esc(z.s.name)+'</b><bdi>'+esc(z.s.mat)+'</bdi></div><div class="studio-save-status">'+esc(tr('attempt'))+' '+a.n+' · <span id="saveStatus" aria-live="polite">'+(ar?'المسودة المحلية':'Local draft')+'</span></div></div><div class="timer" id="timer">30:00</div></div></div><div class="examLayout"><aside class="card qnav"><div class="qgrid" id="qgrid"></div></aside><main class="card question"><span class="tag">'+esc(tr('question'))+' '+(qi+1)+' / '+a.questions.length+'</span><span class="tag">'+q.p+' pt</span><h2>'+esc(q.title)+'</h2>'+(q.titleAr?'<h3 lang="ar" dir="rtl">'+esc(q.titleAr)+'</h3>':'')+'<div class="prompt" lang="en" dir="ltr">'+esc(q.prompt)+'</div>'+(q.promptAr?'<p class="prompt" lang="ar" dir="rtl">'+esc(q.promptAr)+'</p>':'')+(q.code?'<pre class="codebox code">'+esc(q.code)+'</pre>':'')+answerMarkup(q,val,ar)+'<label><input type="checkbox" id="flag" '+(a.flags[qi]?'checked':'')+'> '+esc(tr('flag'))+'</label><div class="navrow"><button class="btn" id="prev">'+esc(tr('prev'))+'</button><button class="btn '+(qi===a.questions.length-1?'gold':'primary')+'" id="next">'+esc(qi===a.questions.length-1?tr('submit'):tr('next'))+'</button></div></main><aside class="card side"><div class="sideStat"><div class="stat"><span>'+esc(tr('attempt'))+'</span><b>'+a.n+' / 2</b></div><div class="stat"><span>Total</span><b>15.00</b></div><div class="notice">'+esc(tr('open'))+'</div></div></aside></div>';
+function exam(mat,id,qi=0){
+ clearInterval(tick);
+ const z=getAttempt(mat,id),a=z.a,ar=lang==='ar';
+ if(!a||a.status!=='active'){home();return;}
+ if(session.now()>=a.deadline){submitExam(mat,id,true);return;}
+ guard.arm({mat,id});
+ const q=a.questions[qi],val=a.answers[qi]||'';
+ app.innerHTML=`<header class="examHead"><div class="examBar">
+   <div class="exam-session"><div class="exam-identity" id="examIdentity"><b>${esc(z.s.name)}</b><bdi>${esc(z.s.mat)}</bdi></div>
+     <div class="studio-save-status">${esc(tr('attempt'))} ${a.n} · <span id="saveStatus" aria-live="polite">${ar?'المسودة المحلية':'Local draft'}</span></div></div>
+   <div class="exam-controls"><div class="timer" id="timer" aria-label="${ar?'الوقت المتبقي':'Time remaining'}"></div>
+     <button type="button" class="btn exam-exit" id="endExam">${ar?'إنهاء وطلب الخروج':'Finish and request exit'}</button></div>
+ </div></header>
+ <div class="examLayout">
+   <nav class="card qnav" aria-label="${ar?'التنقل بين الأسئلة':'Question navigation'}">
+     <div class="exam-progress"><label id="progressLabel" for="examProgress"></label><progress id="examProgress" max="${a.questions.length}" value="0"></progress></div>
+     <div class="qgrid" id="qgrid"></div>
+   </nav>
+   <main class="card question">
+     <header class="question-header"><div class="question-meta"><span class="tag">${esc(tr('question'))} ${qi+1} / ${a.questions.length}</span>
+       <span class="tag">${esc(q.p)} ${ar?'نقطة':'pt'}</span></div>
+       <h2>${esc(q.title)}</h2>${q.titleAr?'<h3 lang="ar" dir="rtl">'+esc(q.titleAr)+'</h3>':''}</header>
+     <div class="question-instructions"><div class="prompt" lang="en" dir="ltr">${esc(q.prompt)}</div>
+     ${q.promptAr?'<p class="prompt" lang="ar" dir="rtl">'+esc(q.promptAr)+'</p>':''}
+     ${q.code?'<pre class="codebox code" dir="ltr">'+esc(q.code)+'</pre>':''}</div>
+     ${answerMarkup(q,val,ar)}
+     <div class="exam-navigation"><label class="exam-flag"><input type="checkbox" id="flag" ${a.flags[qi]?'checked':''}> ${esc(tr('flag'))}</label>
+        <div class="navrow"><button type="button" class="btn" id="prev" ${qi===0?'disabled':''}>${esc(tr('prev'))}</button>
+          <button type="button" class="btn primary" id="next">${esc(qi===a.questions.length-1?tr('submit'):tr('next'))}</button></div>
+     </div>
+   </main>
+   <aside class="card side"><div class="sideStat"><div class="stat"><span>${esc(tr('attempt'))}</span><b>${a.n} / 2</b></div>
+     <div class="stat"><span>${ar?'المجموع':'Total'}</span><b>15.00</b></div><div class="notice">${esc(tr('open'))}</div></div></aside>
+ </div>`;
+ document.documentElement.scrollTop=0;
 if(!identityDisplayUntil.has(id))identityDisplayUntil.set(id,Date.now()+15000);
 const identityBanner=document.getElementById('examIdentity');
 const identityTime=identityDisplayUntil.get(id)-Date.now();
@@ -396,13 +430,51 @@ const confirmation=document.createElement('dialog');
 confirmation.className='studio-confirm studio-panel';
 confirmation.setAttribute('aria-labelledby','confirm-title');
 confirmation.innerHTML=`<form method="dialog"><h2 id="confirm-title">${ar?'تأكيد تسليم الاختبار':'Submit the exam?'}</h2>
- <p>${ar?'سيتم إرسال إجاباتك وإغلاق المحاولة.':'Your answers will be sent and your attempt will be closed.'}</p>
+ <p id="submitSummary"></p>
  <div class="studio-actions"><button class="btn" value="cancel" autofocus>${ar?'متابعة الاختبار':'Keep working'}</button>
- <button id="confirmSubmit" class="btn primary" value="submit">${ar?'تسليم الإجابات':'Submit answers'}</button></div></form>`;
+ <button id="confirmSubmit" class="btn primary" value="submit">${ar?'تسليم وطلب الخروج':'Submit and request exit'}</button></div></form>`;
 app.append(confirmation);
 confirmation.addEventListener('close',()=>{if(confirmation.returnValue==='submit')submitExam(mat,id,false)});
 
-var g=document.getElementById('qgrid');a.questions.forEach(function(_,i){var b=document.createElement('button');b.className='qdot '+(i===qi?'current ':'')+(a.answers[i]?'done':'');b.textContent=String(i+1);b.onclick=function(){storeAnswer();exam(mat,id,i)};g.appendChild(b)});
+const grid=document.getElementById('qgrid'),progress=document.getElementById('examProgress');
+const progressLabel=document.getElementById('progressLabel');
+const answered=value=>typeof value==='string'&&value.trim().length>0;
+const questionButtons=a.questions.map((_,index)=>{
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='qdot';
+ button.textContent=String(index+1);
+ if(index===qi){button.classList.add('current');button.setAttribute('aria-current','step');}
+ button.onclick=()=>{storeAnswer();exam(mat,id,index);};
+ grid.append(button);
+ return button;
+});
+function updateProgress(answers,flags){
+ let count=0;
+ questionButtons.forEach((button,index)=>{
+  const hasAnswer=answered(answers[index]),flagged=Boolean(flags[index]);
+  if(hasAnswer)count++;
+  button.classList.toggle('done',hasAnswer);
+  button.classList.toggle('flagged',flagged);
+  const state=hasAnswer?(ar?'أُجيب عنه':'answered'):(ar?'بلا إجابة':'unanswered');
+  const mark=flagged?(ar?'، للمراجعة':', flagged'):'';
+  button.setAttribute('aria-label',tr('question')+' '+(index+1)+': '+state+mark);
+ });
+ progress.value=count;
+ progressLabel.textContent=ar?`أُجيب عن ${count} من ${a.questions.length}`:`${count} of ${a.questions.length} answered`;
+}
+updateProgress(a.answers,a.flags);
+function confirmFinish(){
+ storeAnswer();
+ const empty=progress.value===0;
+ const summary=ar
+  ? (empty?'لم تُجب عن أي سؤال. يمكنك تسليم المحاولة فارغة وطلب الخروج.':'ستُسلّم إجاباتك ويظهر طلب الخروج للأستاذ.')
+  : (empty?'You have not answered any questions. You can submit the blank attempt and request to leave.':'Your answers will be submitted and the instructor will see your exit request.');
+ document.getElementById('submitSummary').textContent=summary;
+ confirmation.returnValue='';
+ confirmation.showModal();
+}
+document.getElementById('endExam').onclick=confirmFinish;
 let saveRevision=0;
 function storeAnswer(){
  const revision=++saveRevision;
@@ -410,6 +482,7 @@ function storeAnswer(){
  answers[qi]=document.getElementById('ans').value;
  zs.a.flags[qi]=document.getElementById('flag').checked;
  save(zs.d);
+ updateProgress(answers,zs.a.flags);
  const status=document.getElementById('saveStatus');
  if(status) status.textContent=ar?'حُفظ على جهازك':'Saved on this device';
  clearTimeout(saveTimer);
@@ -427,9 +500,8 @@ document.getElementById('ans').oninput=storeAnswer;
 document.getElementById('flag').onchange=storeAnswer;
 document.getElementById('prev').onclick=function(){storeAnswer();exam(mat,id,Math.max(0,qi-1))};
 document.getElementById('next').onclick=function(){
- storeAnswer();
- if(qi===a.questions.length-1)confirmation.showModal();
- else exam(mat,id,qi+1);
+ if(qi===a.questions.length-1)confirmFinish();
+ else{storeAnswer();exam(mat,id,qi+1);}
 };
 function updateTimer(){var left=Math.max(0,a.deadline-session.now()),sec=Math.ceil(left/1000),mm=Math.floor(sec/60),ss=sec%60,t=document.getElementById('timer');if(!t)return;t.textContent=String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');t.className='timer '+(sec<=300?'red':sec<=600?'amber':'');if(left<=0){clearInterval(tick);submitExam(mat,id,true)}}updateTimer();tick=setInterval(updateTimer,1000)}
 async function submitExam(mat,id,auto){
@@ -446,9 +518,10 @@ async function submitExam(mat,id,auto){
    retry.disabled=true;
    retry.hidden=true;
    try {
-     var result=await admission.finish(currentEvent.id,a.answers);
+     const answers=Object.fromEntries(Object.entries(a.answers).filter(([,value])=>typeof value==='string'&&value.trim()));
+     var result=await admission.finish(currentEvent.id,answers);
      if(result.state!=='completed'&&result.state!=='expired')throw Error('attempt_closed');
-     a.status='completed';a.submitted=Date.now();save(z.d);showStudentResult();
+     a.status='completed';a.submitted=Date.now();save(z.d);showStudentResult(!auto&&result.state==='completed');
    } catch(error) {
      document.getElementById('submitStatus').textContent=sessionError(error);
      retry.hidden=false;
@@ -459,10 +532,12 @@ async function submitExam(mat,id,auto){
  await send();
 }
 
-async function showStudentResult(){
+async function showStudentResult(exitRequested){
+ const ar=lang==='ar',confirmed=exitRequested===true;
+ const message=confirmed?(ar?'تم تسليم الاختبار وإرسال طلب الخروج. انتظر إذن الأستاذ قبل مغادرة القاعة.':'Your exam was submitted and your exit request is visible to the instructor. Wait for permission before leaving.'):'';
  clearInterval(lobbyTimer);guard.disarm();waitingGuard.disarm();
- layout('<div class="card form"><h2>النتيجة والمعاينة / Result & review</h2><div id="resultBody" class="notice">جارٍ التحقق من الخادم…</div><div class="actions"><button class="btn primary" id="refreshResult">تحديث / Refresh</button><button class="btn" id="resultHome">الرئيسية / Home</button></div></div>',false,showStudentResult);
- document.getElementById('refreshResult').onclick=showStudentResult;document.getElementById('resultHome').onclick=home;
+ layout('<div class="card form"><h2>النتيجة والمعاينة / Result & review</h2>'+(confirmed?'<p class="notice good" id="exitReceipt" role="status">'+esc(message)+'</p>':'')+'<div id="resultBody" class="notice">جارٍ التحقق من الخادم…</div><div class="actions"><button class="btn primary" id="refreshResult">تحديث / Refresh</button><button class="btn" id="resultHome">الرئيسية / Home</button></div></div>',false,()=>showStudentResult(confirmed));
+ document.getElementById('refreshResult').onclick=()=>showStudentResult(confirmed);document.getElementById('resultHome').onclick=home;
  try{var r=await admission.result(currentEvent.id);var box=document.getElementById('resultBody');if(!box)return;
   if(!['completed','expired','left'].includes(r.state)){box.textContent='لا توجد نتيجة مكتملة بعد. إذا سُمح لك بالمحاولة الأخيرة، ارجع إلى بوابة الطالب. / No completed result yet.';return;}
   if(!r.released){box.innerHTML='<h3>تم إغلاق المحاولة / Attempt closed</h3><p>النقطة مخفية حتى: <strong>'+esc(dateLabel(r.releaseAt))+'</strong></p><p>تظهر بعد ساعتين من نهاية مدة المحاولة. يمكنك العودة إلى صفحة النتائج في ذلك الموعد.</p>';return;}
