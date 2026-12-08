@@ -1,19 +1,19 @@
 :root {
   --studio-ink: #183d43;
   --studio-muted: #49656a;
-  --studio-frame: #8dbec1;
-  --studio-glass: linear-gradient(142deg, #fffffa 10%, #edf8f8 68%, #fff9e8);
-  --studio-depth: inset 0 1px #fff, 0 4px #c4dcda, 0 8px #e8d7ac, 0 22px 42px #3b747421;
+  --studio-frame: #aecac3;
+  --studio-glass: linear-gradient(145deg, #fffef7 12%, #f4fbf7 68%, #fcf3e2);
+  --studio-depth: inset 0 0 0 4px #ffffffb5, 0 4px #c4d2c5, 0 8px #dcc492, 0 23px 35px -13px #3b63554d;
   --studio-gold: linear-gradient(#fff4cd, #ffd66e);
   --studio-mint: linear-gradient(#ecfff5, #c9efdf);
 }
 body {
   color: var(--studio-ink);
-  background: radial-gradient(ellipse at 16% 23%, #daeff0 0, transparent 60%),
-    linear-gradient(135deg, #f7fbf7 0%, #f3f9f7 60%, #fff5dd 100%);
+  background: radial-gradient(ellipse at 18% 13%, #e0f2ec 0, transparent 58%),
+    linear-gradient(138deg, #f9fbf8 28%, #fffaed);
 }
-.studio-shell { max-width: 1370px; padding-inline: clamp(18px, 4vw, 52px); }
-.studio-header { padding-block: 12px 18px; }
+.studio-shell { max-width: 1380px; padding-inline: clamp(16px, 4vw, 54px); }
+.studio-header { padding-block: 14px 18px; border-bottom: 1px solid #cad9d0; }
 .studio-header .landing-brand { min-width: 0; }
 .studio-header .landing-brand b { color: var(--studio-ink); }
 .studio-header .landing-brand small { color: var(--studio-muted); }
@@ -35,80 +35,69 @@ body {
 .studio-nav { flex: none; }
 .studio-home {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr);
-  align-items: center;
-  gap: clamp(28px, 5vw, 86px);
-  padding: clamp(18px, 4vw, 64px) 0 40px;
+  grid-template-columns: minmax(0, 1.32fr) minmax(325px, .85fr);
+  grid-template-areas: "course login" "visual login";
+  align-items: start;
+  column-gap: clamp(28px, 5vw, 78px);
+  row-gap: clamp(15px, 2vw, 27px);
+  padding: clamp(23px, 3.8vw, 52px) 0 40px;
 }
-.studio-course { min-width: 0; }
+[dir=rtl] .studio-home {
+  grid-template-columns: minmax(325px, .85fr) minmax(0, 1.32fr);
+  grid-template-areas: "login course" "login visual";
+}
+.studio-course { grid-area: course; min-width: 0; }
 .studio-context {
-  color: #26606a;
+  color: #276757;
   text-transform: uppercase;
-  letter-spacing: .11em;
-  font-size: .875rem;
+  letter-spacing: .12em;
+  font-size: .8rem;
   font-weight: 800;
-  margin: 0 0 .7rem;
+  margin: 0 0 .55rem;
 }
 .studio-course h1 {
   color: var(--studio-ink);
-  font-size: clamp(2.4rem, 5.1vw, 5.2rem);
-  line-height: .99;
-  letter-spacing: -.043em;
+  font-size: clamp(2.55rem, 5.2vw, 5.1rem);
+  font-weight: 880;
+  line-height: .98;
+  letter-spacing: -.055em;
+  text-shadow: 0 2px #faf9ec, 0 3px #bcc8ab;
   margin: 0;
 }
+.studio-course h1 bdi { color: #916218; }
 [dir=rtl] .studio-context, [dir=rtl] .studio-course h1 { letter-spacing: normal; }
-[dir=rtl] .studio-course h1 { line-height: 1.26; }
-.studio-cohort { color: var(--studio-muted); margin-block: .9rem 0; font-weight: 660; }
+[dir=rtl] .studio-course h1 { line-height: 1.17; }
+.studio-cohort { color: var(--studio-muted); margin-block: .8rem 0; font-weight: 670; }
+.studio-visual {
+  grid-area: visual;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #bfd3c6;
+  border-radius: 24px;
+  padding: 5px;
+  background: #fbfff5;
+  box-shadow: 0 4px #c8d8cf, 0 7px #d9c799, 0 20px 32px -18px #43675c71;
+}
+.studio-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.63;
+  object-fit: cover;
+  object-position: 50% 52%;
+  border-radius: 19px 19px 9px 9px;
+  background: #e6f3eb;
+}
 .studio-credit {
   display: flex;
   flex-wrap: wrap;
-  gap: .35rem 1rem;
   justify-content: space-between;
-  margin: .2rem 0 0;
+  gap: .35rem 1rem;
+  padding: .62rem .85rem .45rem;
   color: var(--studio-muted);
-  font-size: .86rem;
+  font-size: .85rem;
 }
-.studio-credit span:last-child { color: #72501e; }
-
-/* A single sculptural accent, rendered with CSS so it stays sharp as the screen scales. */
-.studio-scene {
-  position: relative;
-  height: clamp(160px, 25vw, 290px);
-  display: grid;
-  place-items: center;
-  isolation: isolate;
-  perspective: 720px;
-}
-.studio-platform {
-  position: absolute;
-  bottom: 11%;
-  width: 72%;
-  max-width: 470px;
-  height: 31%;
-  border: 2px solid #ecffff;
-  border-radius: 50%;
-  background: radial-gradient(ellipse, #e8faf9 34%, #a3dce3 60%, #f0ffff 75%);
-  box-shadow: 0 8px #95c4c8, 0 15px #dfbc71, 0 28px 35px #83aeb375;
-  transform: rotateX(28deg);
-}
-.studio-symbol {
-  position: relative;
-  bottom: 9%;
-  width: clamp(104px, 18vw, 224px);
-  aspect-ratio: 1.16;
-  display: grid;
-  place-items: center;
-  border: 2px solid #faffff;
-  border-radius: 29% 11% 29% 11%;
-  background: linear-gradient(145deg, #f1feff 3%, #9fe0ea 42%, #77c0cf 58%, #ffd277 59%, #fee8a9 86%);
-  color: #205865;
-  text-shadow: 0 2px #ecffff;
-  box-shadow: inset 0 0 12px #f7ffffc2, -8px 8px #67aab8, -14px 15px #ddb66d, -20px 26px 29px #5180875c;
-  transform: rotateY(14deg) rotateZ(-7deg);
-  font-weight: 900;
-  font-size: clamp(2.8rem, 9vw, 7.5rem);
-  letter-spacing: -.065em;
-}
+.studio-credit span:last-child { color: #755225; font-weight: 700; }
 
 .studio-panel, .student-flow .card, .examLayout > .card {
   min-width: 0;
@@ -118,7 +107,32 @@ body {
   background: var(--studio-glass);
   box-shadow: var(--studio-depth);
 }
-.studio-login { padding: clamp(20px, 3vw, 38px); }
+.studio-login {
+  grid-area: login;
+  align-self: center;
+  padding: clamp(19px, 3vw, 39px);
+  border-radius: 30px 14px;
+  border-top: 3px solid #d2b475;
+}
+.studio-window-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: .85rem;
+  border: 1px solid #b9d8c8;
+  border-radius: 12px 7px;
+  background: linear-gradient(145deg, #fafff9, #c6e4d5);
+  box-shadow: inset 0 1px #fff, 0 3px #9fc7b4;
+}
+.studio-window-icon::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  border: 2px solid #285f50;
+  border-radius: 4px;
+  box-shadow: inset 0 4px #b0d7c1;
+}
 .studio-login h2, .studio-confirm h2, .student-flow .card h2 {
   color: var(--studio-ink);
   margin: 0 0 .85rem;
@@ -166,6 +180,14 @@ body {
   box-shadow: inset 0 1px #fff9dd, 0 3px #d2b168;
 }
 .studio-actions .btn:not(.primary) { background: var(--studio-mint); }
+.studio-login #go {
+  background: linear-gradient(160deg, #e5fff0, #9ee2bf 42%, #68c39b);
+  border: 1px solid #3d9270;
+  color: #143e31;
+  box-shadow: inset 0 1px #effff6, 0 4px #509a7c, 0 10px 16px -8px #205d55;
+}
+.studio-login #go:active:not(:disabled) { transform: translateY(2px); }
+.studio-login #go:disabled { opacity: .7; cursor: progress; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
   outline: 3px solid #257786;
   outline-offset: 2px;
@@ -194,20 +216,28 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   line-height: 1.55;
   resize: vertical;
 }
-.examLayout .qdot { color: var(--studio-ink); border-color: #9dc4c5; background: #fffdf4; box-shadow: none; }
+.examLayout .qdot { color: var(--studio-ink); border-color: #9dc4c5; background: #fffdf4; box-shadow: 0 2px #b5cabc; }
 .examLayout .qdot.done { background: #ddefe4; }
+.examLayout .question { padding: clamp(14px, 2.4vw, 28px); }
 .examLayout .qdot.current { background: #beeaf0; border-color: #6babb2; }
 .examLayout .field textarea, .examLayout .codebox, .student-flow .codebox { overflow-wrap: anywhere; }
 .studio-confirm { max-width: min(480px, calc(100% - 32px)); padding: clamp(18px, 4vw, 28px); }
 .studio-confirm::backdrop { background: #25515a45; }
 @media (max-width: 760px) {
-  .studio-home { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .studio-home, [dir=rtl] .studio-home {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "course" "login" "visual";
+    gap: 21px;
+  }
   .studio-header { flex-wrap: wrap; }
   .studio-header .landing-brand small { max-width: none; }
   .studio-header .studio-nav { flex-wrap: wrap; }
   .studio-course h1 { font-size: clamp(2.1rem, 8vw, 3.75rem); }
-  .studio-scene { height: clamp(124px, 29vw, 205px); }
-  .studio-symbol { width: clamp(88px, 23vw, 148px); }
+  .studio-login h2 { margin-bottom: .65rem; }
+  .studio-window-icon { display: none; }
+  .examLayout .side { order: 1; }
+  .examLayout > .qnav { padding: 10px; }
+  .examLayout .qdot { min-height: 44px; }
 }
 @media (max-width: 350px) {
   .studio-identity { grid-template-columns: minmax(0, 1fr); }

@@ -43,7 +43,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background-ima
 </style>
 <link rel="stylesheet" href="future.css?v=20261202-results">
 <link rel="stylesheet" href="daylight.css?v=20261206">
-<link rel="stylesheet" href="student-studio.css?v=reservations-1">
+<link rel="stylesheet" href="student-studio.css?v=studio-3d-1">
 </head>
 <body>
 <div id="app"></div>
@@ -127,13 +127,9 @@ function studentLogin(msg,draft) {
      <p class="studio-context">${ar?'منصة الاختبارات الرقمية':'Digital Examination Platform'}</p>
      <h1 id="studio-title">${ar?'البرمجة المتقدمة<br>بلغة <bdi>Python</bdi>':'Advanced Python<br>Programming'}</h1>
      <p class="studio-cohort">${ar?'السنة الأولى ماستر · جميع التخصصات':'Master 1 · All specializations'}</p>
-     <div class="studio-scene" aria-hidden="true">
-       <span class="studio-platform"></span>
-       <span class="studio-symbol">Py</span>
-     </div>
-     <p class="studio-credit"><span>${ar?'السنة الجامعية':'Academic year'} <bdi>2026–2027</bdi></span><span>${ar?'د. موسى خليفة':'Dr. Moussa Khelifa'}</span></p>
    </section>
    <section class="studio-panel studio-login" aria-labelledby="student-window-title">
+     <span class="studio-window-icon" aria-hidden="true"></span>
      <h2 id="student-window-title">${demoId?'PYTHON 1 — '+(ar?'تجريبي':'Demo'):ar?'دخول الطالب':'Student access'}</h2>
      ${demoId?`<p class="notice">${ar?'أدخل رقم التسجيل بالأرقام فقط، أو استخدم 900000001. ثم وافق من لوحة الأستاذ على الهاتف الآخر أو الحاسوب. هذه محاولة تجريبية معزولة.':'Enter digits only, or use 900000001. Confirm the test check-in from the faculty dashboard.'}</p>`:''}
      <form id="entranceForm">
@@ -155,6 +151,10 @@ function studentLogin(msg,draft) {
        <p class="notice bad studio-error" id="entranceError" role="alert" ${msg?'':'hidden'}>${esc(msg||'')}</p>
      </form>
    </section>
+   <figure class="studio-visual">
+     <img class="studio-scene" src="assets/python-studio.webp" width="1200" height="800" alt="" fetchpriority="high">
+     <figcaption class="studio-credit"><span>${ar?'السنة الجامعية':'Academic year'} <bdi>2026–2027</bdi></span><span>${ar?'د. موسى خليفة':'Dr. Moussa Khelifa'}</span></figcaption>
+   </figure>
  </main>`,true);
  var registration=document.getElementById('mt');
  var firstName=document.getElementById('nm');
