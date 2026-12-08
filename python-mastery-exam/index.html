@@ -44,7 +44,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background-ima
 <link rel="stylesheet" href="future.css?v=20261202-results">
 <link rel="stylesheet" href="daylight.css?v=20261206">
 <link rel="stylesheet" href="cinematic.css?v=20261207">
-<link rel="stylesheet" href="reference-entrance.css?v=1">
+<link rel="stylesheet" href="reference-entrance.css?v=20261208">
 </head>
 <body>
 <div id="app"></div>
@@ -92,7 +92,7 @@ function layout(body, isEntrance) {
    </nav></header>`;
  app.innerHTML=isEntrance
    ? `<div class="shell exam-portal reference-entrance">${body}${header}</div>`
-   : `<div class="shell">${header}${body}<div class="footer">Academic Year 2026–2027 · Electrical Engineering · Python Mastery Exam</div></div>`;
+   : `<div class="shell student-flow">${header}${body}<div class="footer">Academic Year 2026–2027 · Electrical Engineering · Python Mastery Exam</div></div>`;
  document.getElementById('langBtn').onclick=function(){
    lang=ar?'en':'ar';
    localStorage.setItem('pme_lang',lang);
@@ -124,7 +124,10 @@ function studentLogin(msg,draft) {
        <picture>
          <img class="reference-poster" src="assets/exam-portal-reference.webp" width="1672" height="941" alt="" fetchpriority="high">
        </picture>
-       <div class="reference-controls">
+       <div class="reference-controls" role="group" aria-labelledby="student-window-title">
+         <div class="reference-window" aria-hidden="true"></div>
+         <span class="reference-cap" aria-hidden="true"></span>
+         <h2 id="student-window-title">${ar?'دخول الطالب':'Student Login'}</h2>
          <label class="reference-registration" for="mt"><span>${labels[0]}</span>
            <input id="mt" dir="ltr" inputmode="numeric" spellcheck="false" maxlength="64" placeholder="${labels[0]}"></label>
          <label class="reference-first" for="nm"><span>${labels[1]}</span>
@@ -132,6 +135,7 @@ function studentLogin(msg,draft) {
          <label class="reference-last" for="surname"><span>${labels[2]}</span>
            <input id="surname" dir="auto" autocomplete="family-name" maxlength="95" placeholder="${labels[2]}"></label>
          <button type="submit" class="reference-access" id="go"><span>${labels[3]}</span></button>
+         <span class="reference-shield" aria-hidden="true"></span>
        </div>
      </div>
      <section class="reference-session">
