@@ -43,13 +43,14 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background-ima
 </style>
 <link rel="stylesheet" href="future.css?v=20261202-results">
 <link rel="stylesheet" href="daylight.css?v=20261206">
-<link rel="stylesheet" href="student-studio.css?v=studio-3d-1">
+<link rel="stylesheet" href="student-studio.css?v=interactive-15">
 </head>
 <body>
+<div class="studio-backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
 <script src="roster-hashes.js?v=20261125-2248"></script>
 <script src="session-config.js?v=20261202"></script>
-<script src="admission-client.js?v=live-demo-1"></script>
+<script src="admission-client.js?v=interactive-15"></script>
 <script src="exam-guard.js?v=20261202"></script>
 <script>
 (function(){
@@ -59,7 +60,7 @@ const demoId=new URLSearchParams(location.search).get('demo')||undefined;
 const demoRegistration=value=>value.normalize('NFKC').trim().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)%16));
 const localIdentity=mat=>demoId?'demo:'+demoId+':'+h32(mat):mat;
 var admission=new AdmissionClient(window.PME_ADMISSION_ENDPOINT,demoId);var session={now:function(){return admission.now()}};var currentEvent=null,admissionRecord=null,lobbyTimer=null,saveTimer=null;var waitingGuard={armed:false,arm:function(){this.armed=true;},disarm:function(){this.armed=false;}};
-function sessionError(e){var messages={booking_required:['يلزم حجز مؤكد قبل تسجيل الحضور.','You need a confirmed booking before check-in.'],not_approved:['لم يؤكد الحارس حضورك بعد.','Awaiting invigilator approval.'],not_started:['لم يحن موعد الانطلاق.','The exam has not started yet.'],attempt_closed:['أُغلقت المحاولة نهائيًا.','This attempt is closed.'],checkin_not_open:['يفتح طلب الدخول قبل الموعد بـ15 دقيقة.','Check-in opens 15 minutes before the start.'],exam_ended:['انتهت فترة استقبال الطلبة.','Check-in has ended.'],account_in_use:['هذا الحساب قيد الاستخدام على جهاز آخر.','This account is already in use on another device.'],attempts_exhausted:['استنفدت المحاولتين.','Both attempts have been used.'],already_completed:['تم تسليم اختبار هذا الحساب نهائيًا.','This account has already submitted its exam.'],backend_not_configured:['خدمة تأمين الاختبار غير مفعلة بعد.','Exam session service is not configured.']};var m=messages[e.message];return m?m[lang==='ar'?0:1]:(lang==='ar'?'تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مجددًا.':'Cannot reach the server. Check your connection and try again.');}
+function sessionError(e){var messages={booking_required:['يلزم حجز مؤكد قبل تسجيل الحضور.','You need a confirmed booking before check-in.'],not_approved:['لم يؤكد الحارس حضورك بعد.','Awaiting invigilator approval.'],not_started:['لم يحن موعد الانطلاق.','The exam has not started yet.'],attempt_closed:['أُغلقت المحاولة نهائيًا.','This attempt is closed.'],checkin_not_open:['يفتح طلب الدخول قبل الموعد بـ15 دقيقة.','Check-in opens 15 minutes before the start.'],exam_ended:['انتهت فترة استقبال الطلبة.','Check-in has ended.'],account_in_use:['هذا الحساب قيد الاستخدام على جهاز آخر.','This account is already in use on another device.'],attempts_exhausted:['استنفدت المحاولتين.','Both attempts have been used.'],already_completed:['تم تسليم اختبار هذا الحساب نهائيًا.','This account has already submitted its exam.'],variant_unavailable:['تعذّر تجهيز نسخة مختلفة من الأسئلة. أبلغ الأستاذ.','Could not assign a distinct set of questions. Contact your instructor.'],backend_not_configured:['خدمة تأمين الاختبار غير مفعلة بعد.','Exam session service is not configured.']};var m=messages[e.message];return m?m[lang==='ar'?0:1]:(lang==='ar'?'تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مجددًا.':'Cannot reach the server. Check your connection and try again.');}
 
 var W=[1,1.5,1.5,2,2,2,2,3];
 var T={
@@ -127,6 +128,7 @@ function studentLogin(msg,draft) {
      <p class="studio-context">${ar?'منصة الاختبارات الرقمية':'Digital Examination Platform'}</p>
      <h1 id="studio-title">${ar?'البرمجة المتقدمة<br>بلغة <bdi>Python</bdi>':'Advanced Python<br>Programming'}</h1>
      <p class="studio-cohort">${ar?'السنة الأولى ماستر · جميع التخصصات':'Master 1 · All specializations'}</p>
+     <p class="studio-credit"><span>${ar?'السنة الجامعية':'Academic year'} <bdi>2026–2027</bdi></span><span>${ar?'د. موسى خليفة':'Dr. Moussa Khelifa'}</span></p>
    </section>
    <section class="studio-panel studio-login" aria-labelledby="student-window-title">
      <span class="studio-window-icon" aria-hidden="true"></span>
@@ -151,10 +153,6 @@ function studentLogin(msg,draft) {
        <p class="notice bad studio-error" id="entranceError" role="alert" ${msg?'':'hidden'}>${esc(msg||'')}</p>
      </form>
    </section>
-   <figure class="studio-visual">
-     <img class="studio-scene" src="assets/python-studio.webp" width="1200" height="800" alt="" fetchpriority="high">
-     <figcaption class="studio-credit"><span>${ar?'السنة الجامعية':'Academic year'} <bdi>2026–2027</bdi></span><span>${ar?'د. موسى خليفة':'Dr. Moussa Khelifa'}</span></figcaption>
-   </figure>
  </main>`,true);
  var registration=document.getElementById('mt');
  var firstName=document.getElementById('nm');
@@ -195,7 +193,7 @@ function studentLogin(msg,draft) {
    reservation.disabled=true;
    document.getElementById('entranceError').hidden=true;
    try {
-     const result=await admission.book(slot.id,name,mat);
+     const result=await admission.book(slot.id,name,mat,{firstName:firstName.value.trim(),lastName:lastName.value.trim()});
      if(!reservation.isConnected)return;
      const agenda=`${dateLabel(result.checkinAt)} · ${ar?'القاعة':'Room'} ${result.room}`;
      bookingStatus.textContent=result.state==='waitlist'
@@ -297,7 +295,7 @@ async function enterStudent(name,profile,draft){
  var left=false;function track(){if(document.visibilityState==='hidden')left=true;}function leave(){left=true;}
  document.addEventListener('visibilitychange',track);window.addEventListener('pagehide',leave);
  try{
-  admissionRecord=await admission.checkin(currentEvent.id,name,profile.mat);
+  admissionRecord=await admission.checkin(currentEvent.id,name,profile.mat,{firstName:draft?.name?.trim(),lastName:draft?.surname?.trim()});
   const studentId=localIdentity(profile.mat);
   var d=db();d.students=d.students||{};var s=d.students[studentId]||{name:name,attempts:[],review:null};
   Object.assign(s,profile,{name:name,mat:demoId?'••••'+profile.mat.slice(-4):profile.mat});
@@ -312,17 +310,88 @@ function showLobby(mat){
  layout('<div class="card form"><h2>قاعة الانتظار / Waiting room</h2><div class="notice">'+esc(currentEvent.title)+' — '+esc(currentEvent.room)+'</div><p>الانطلاق الرسمي: '+esc(dateLabel(currentEvent.startsAt))+'</p><h3 id="approvalStatus"></h3><div id="waitClock" class="timer"></div><p>ابقَ في هذه الصفحة. سيبدأ الاختبار تلقائيًا بعد موافقة الأستاذ وحلول الموعد.</p><button class="btn primary" id="beginActual" hidden>ابدأ الاختبار — 30 دقيقة</button><div id="lobbyError"></div></div>');
  var busy=false,starting=false;
  async function poll(){if(busy||!waitingGuard.armed||document.hidden)return;busy=true;try{admissionRecord=await admission.status(currentEvent.id);if(['left','completed','expired'].includes(admissionRecord.state)){waitingGuard.disarm();clearInterval(lobbyTimer);studentLogin('أُغلقت المحاولة.');return;}var left=Math.max(0,Date.parse(currentEvent.startsAt)-admission.now());document.getElementById('approvalStatus').textContent=admissionRecord.state==='pending'?(ar?'بانتظار تأكيد الحارس لحضورك':'Waiting for the invigilator to confirm your attendance.'):(ar?'تمت الموافقة على حضورك':'Attendance confirmed.');document.getElementById('waitClock').textContent=Math.ceil(left/1000)+(ar?' ثانية حتى الموعد':' seconds until start');document.getElementById('beginActual').hidden=admissionRecord.state!=='approved'||left>0;document.getElementById('lobbyError').textContent='';if((admissionRecord.state==='approved'&&left===0)||admissionRecord.state==='active'){await document.getElementById('beginActual').onclick();}}catch(e){var el=document.getElementById('lobbyError');if(el)el.textContent=sessionError(e)+' ['+e.message+']';}finally{busy=false;}}
- document.getElementById('beginActual').onclick=async function(){if(starting)return;starting=true;this.disabled=true;try{var r=await admission.begin(currentEvent.id);if(!waitingGuard.armed){admission.leave(currentEvent.id,{}).catch(function(){});return;}waitingGuard.disarm();clearInterval(lobbyTimer);startAttempt(mat,{id:r.id+'-'+r.attempt,n:r.attempt,started:Date.parse(r.startedAt),deadline:Date.parse(r.endsAt),questions:r.questions});}catch(e){var el=document.getElementById('lobbyError');if(el)el.textContent=sessionError(e)+' ['+e.message+']';this.disabled=false;}finally{starting=false;}};
+ document.getElementById('beginActual').onclick=async function(){
+  if(starting||document.hidden)return;
+  starting=true;this.disabled=true;
+  let leftDuringStart=false;
+  const recordExit=()=>{leftDuringStart=true;};
+  const recordHidden=()=>{if(document.hidden)recordExit();};
+  document.addEventListener('visibilitychange',recordHidden);
+  window.addEventListener('pagehide',recordExit);
+  try{
+   const r=await admission.begin(currentEvent.id);
+   if(leftDuringStart||!waitingGuard.armed){closeOnLeave({});return;}
+   waitingGuard.disarm();clearInterval(lobbyTimer);
+   startAttempt(mat,{id:r.id+'-'+r.attempt,n:r.attempt,started:Date.parse(r.startedAt),deadline:Date.parse(r.endsAt),questions:r.questions});
+  }catch(e){
+   const el=document.getElementById('lobbyError');if(el)el.textContent=sessionError(e)+' ['+e.message+']';this.disabled=false;
+  }finally{
+   document.removeEventListener('visibilitychange',recordHidden);
+   window.removeEventListener('pagehide',recordExit);
+   starting=false;
+  }
+ };
  clearInterval(lobbyTimer);lobbyTimer=setInterval(poll,1000);poll();
 }
-function closeOnLeave(answers){waitingGuard.disarm();clearInterval(lobbyTimer);clearInterval(tick);clearTimeout(saveTimer);var sent=admission.leave(currentEvent.id,answers);layout('<div class="card form"><div class="eyebrow">ASSESSMENT SEALED</div><h2>تم تسليم المحاولة بسبب مغادرة الواجهة</h2><p>تُحسب محاولة مكتملة. لا تتاح إعادة إلا بإذن المسؤول أو الحارس، وستكون الأخيرة.</p><div id="closeStatus" class="notice">جارٍ حفظ الإجابات على الخادم…</div><button class="btn" id="closeRetry">إعادة مزامنة الحفظ</button></div>');function result(){showStudentResult();}function fail(){document.getElementById('closeStatus').textContent='الحفظ المحلي موجود. أعد المزامنة عند عودة الاتصال.';}sent.then(result).catch(fail);document.getElementById('closeRetry').onclick=function(){admission.flush().then(result).catch(fail);};}
+function closeOnLeave(answers){waitingGuard.disarm();clearInterval(lobbyTimer);clearInterval(tick);clearTimeout(saveTimer);var sent=admission.leave(currentEvent.id,answers);layout('<div class="card form"><div class="eyebrow">ASSESSMENT SEALED</div><h2>تم تسليم المحاولة بسبب مغادرة الواجهة</h2><p>تُحسب محاولة مكتملة. إذا وافق الأستاذ على فرصة ثانية، تُستكمل بالوقت المتبقي من الموعد الأصلي.</p><div id="closeStatus" class="notice">جارٍ حفظ الإجابات على الخادم…</div><button class="btn" id="closeRetry">إعادة مزامنة الحفظ</button></div>');function result(){showStudentResult();}function fail(){document.getElementById('closeStatus').textContent='الحفظ المحلي موجود. أعد المزامنة عند عودة الاتصال.';}sent.then(result).catch(fail);document.getElementById('closeRetry').onclick=function(){admission.flush().then(result).catch(fail);};}
 function startAttempt(mat,remote){var d=db(),s=d.students[mat];var n=remote.n,id=remote.id;if(!Array.isArray(remote.questions)||remote.questions.length===0)throw Error('questions_unavailable');
  s.attempts.push({id:id,n:n,status:'active',started:remote.started,deadline:remote.deadline,answers:{},flags:{},questions:remote.questions,score:null});save(d);exam(mat,id);}
 function getAttempt(mat,id){var d=db(),s=d.students[mat];return {d:d,s:s,a:s.attempts.find(function(x){return x.id===id})}}
 var tick=null;
+const identityDisplayUntil=new Map();
 var guard = new ExamGuard({onCancel: cancelAttempt});
 function cancelAttempt(reason){var c=guard.current;if(!c)return;var z=getAttempt(c.mat,c.id);if(z.a&&z.a.status==='active'){z.a.status='closed';z.a.reason=reason;save(z.d);closeOnLeave(z.a.answers);}}
-function exam(mat,id,qi){qi=qi||0;clearInterval(tick);var z=getAttempt(mat,id),a=z.a;if(!a||a.status!=='active'){home();return}if(session.now()>=a.deadline){submitExam(mat,id,true);return}guard.arm({mat:mat,id:id});var q=a.questions[qi],val=a.answers[qi]||'',ar=lang==='ar';app.innerHTML='<div class="examHead"><div class="examBar"><div><b>'+esc(z.s.name)+'</b><div class="studio-save-status">'+esc(tr('attempt'))+' '+a.n+' · <span id="saveStatus" aria-live="polite">'+(ar?'المسودة المحلية':'Local draft')+'</span></div></div><div class="timer" id="timer">30:00</div></div></div><div class="examLayout"><aside class="card qnav"><div class="qgrid" id="qgrid"></div></aside><main class="card question"><span class="tag">'+esc(tr('question'))+' '+(qi+1)+' / '+a.questions.length+'</span><span class="tag">'+q.p+' pt</span><h2>'+esc(q.title)+'</h2>'+(q.titleAr?'<h3 lang="ar" dir="rtl">'+esc(q.titleAr)+'</h3>':'')+'<div class="prompt" lang="en" dir="ltr">'+esc(q.prompt)+'</div>'+(q.promptAr?'<p class="prompt" lang="ar" dir="rtl">'+esc(q.promptAr)+'</p>':'')+(q.code?'<pre class="codebox code">'+esc(q.code)+'</pre>':'')+'<div class="field"><label for="ans">Python Code / كود بايثون</label><textarea class="code" spellcheck="false" id="ans">'+esc(val)+'</textarea></div><label><input type="checkbox" id="flag" '+(a.flags[qi]?'checked':'')+'> '+esc(tr('flag'))+'</label><div class="navrow"><button class="btn" id="prev">'+esc(tr('prev'))+'</button><button class="btn '+(qi===a.questions.length-1?'gold':'primary')+'" id="next">'+esc(qi===a.questions.length-1?tr('submit'):tr('next'))+'</button></div></main><aside class="card side"><div class="sideStat"><div class="stat"><span>'+esc(tr('attempt'))+'</span><b>'+a.n+' / 2</b></div><div class="stat"><span>Total</span><b>15.00</b></div><div class="notice">'+esc(tr('open'))+'</div></div></aside></div>';
+function answerMarkup(question,value,ar){
+ const label=question.kind==='code'?'Python Code / كود بايثون':ar?'إجابتك':'Your answer';
+ if(question.kind!=='code')return '<div class="field"><label for="ans">'+label+'</label><textarea id="ans">'+esc(value)+'</textarea></div>';
+ return '<div class="field"><label for="ans">'+label+'</label><div class="python-editor" dir="ltr">'+
+  '<div class="editor-toolbar"><span>Python</span><button type="button" id="indentCode">'+(ar?'مسافة بادئة':'Indent')+'</button></div>'+
+  '<div class="editor-body"><pre class="editor-lines" aria-hidden="true"></pre><div class="editor-surface">'+
+  '<pre class="editor-highlight" aria-hidden="true"></pre><textarea id="ans" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">'+esc(value)+'</textarea></div></div></div></div>';
+}
+function attachCodeEditor(input){
+ const editor=input.closest('.python-editor'),highlight=editor.querySelector('.editor-highlight'),lines=editor.querySelector('.editor-lines');
+ const tokens=/#.*|"[^"\n]*"|'[^'\n]*'|\b(?:and|as|break|class|continue|def|elif|else|except|False|for|from|if|import|in|is|lambda|None|not|or|pass|raise|return|True|try|while|with|yield)\b|\b(?:print|range|len|input|int|float|str|list|sum|max|min)\b|\b\d+(?:\.\d+)?\b/g;
+ function sync(){
+  highlight.scrollTop=input.scrollTop;
+  highlight.scrollLeft=input.scrollLeft;
+  lines.scrollTop=input.scrollTop;
+ }
+ function draw(){
+  const value=input.value;
+  let end=0,markup='';
+  for(const match of value.matchAll(tokens)){
+   const token=match[0],kind=token[0]==='#'?'comment':token[0]==='"'||token[0]==="'"?'string':/^\d/.test(token)?'number':/^(print|range|len|input|int|float|str|list|sum|max|min)$/.test(token)?'builtin':'keyword';
+   markup+=esc(value.slice(end,match.index))+'<span class="syntax-'+kind+'">'+esc(token)+'</span>';
+   end=match.index+token.length;
+  }
+  highlight.innerHTML=markup+esc(value.slice(end))+'\n';
+  lines.textContent=value.split('\n').map((_,index)=>index+1).join('\n')+'\n';
+  sync();
+ }
+ function insert(value){
+  input.setRangeText(value,input.selectionStart,input.selectionEnd,'end');
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+ }
+ input.addEventListener('scroll',sync);
+ input.addEventListener('input',draw);
+ input.addEventListener('keydown',event=>{
+  if(event.key==='Enter'&&!event.isComposing&&!event.ctrlKey&&!event.metaKey&&!event.altKey){
+   event.preventDefault();
+   const previous=input.value.slice(0,input.selectionStart).split('\n').pop();
+   insert('\n'+previous.match(/^ */)[0]+(previous.trimEnd().endsWith(':')?'    ':''));
+  }
+ });
+ editor.querySelector('#indentCode').onclick=()=>{input.focus();insert('    ');};
+ draw();
+}
+function exam(mat,id,qi){qi=qi||0;clearInterval(tick);var z=getAttempt(mat,id),a=z.a;if(!a||a.status!=='active'){home();return}if(session.now()>=a.deadline){submitExam(mat,id,true);return}guard.arm({mat:mat,id:id});var q=a.questions[qi],val=a.answers[qi]||'',ar=lang==='ar';app.innerHTML='<div class="examHead"><div class="examBar"><div><div class="exam-identity" id="examIdentity"><b>'+esc(z.s.name)+'</b><bdi>'+esc(z.s.mat)+'</bdi></div><div class="studio-save-status">'+esc(tr('attempt'))+' '+a.n+' · <span id="saveStatus" aria-live="polite">'+(ar?'المسودة المحلية':'Local draft')+'</span></div></div><div class="timer" id="timer">30:00</div></div></div><div class="examLayout"><aside class="card qnav"><div class="qgrid" id="qgrid"></div></aside><main class="card question"><span class="tag">'+esc(tr('question'))+' '+(qi+1)+' / '+a.questions.length+'</span><span class="tag">'+q.p+' pt</span><h2>'+esc(q.title)+'</h2>'+(q.titleAr?'<h3 lang="ar" dir="rtl">'+esc(q.titleAr)+'</h3>':'')+'<div class="prompt" lang="en" dir="ltr">'+esc(q.prompt)+'</div>'+(q.promptAr?'<p class="prompt" lang="ar" dir="rtl">'+esc(q.promptAr)+'</p>':'')+(q.code?'<pre class="codebox code">'+esc(q.code)+'</pre>':'')+answerMarkup(q,val,ar)+'<label><input type="checkbox" id="flag" '+(a.flags[qi]?'checked':'')+'> '+esc(tr('flag'))+'</label><div class="navrow"><button class="btn" id="prev">'+esc(tr('prev'))+'</button><button class="btn '+(qi===a.questions.length-1?'gold':'primary')+'" id="next">'+esc(qi===a.questions.length-1?tr('submit'):tr('next'))+'</button></div></main><aside class="card side"><div class="sideStat"><div class="stat"><span>'+esc(tr('attempt'))+'</span><b>'+a.n+' / 2</b></div><div class="stat"><span>Total</span><b>15.00</b></div><div class="notice">'+esc(tr('open'))+'</div></div></aside></div>';
+if(!identityDisplayUntil.has(id))identityDisplayUntil.set(id,Date.now()+15000);
+const identityBanner=document.getElementById('examIdentity');
+const identityTime=identityDisplayUntil.get(id)-Date.now();
+if(identityTime<=0)identityBanner.hidden=true;
+else setTimeout(()=>{identityBanner.hidden=true;},identityTime);
+if(q.kind==='code')attachCodeEditor(document.getElementById('ans'));
 const confirmation=document.createElement('dialog');
 confirmation.className='studio-confirm studio-panel';
 confirmation.setAttribute('aria-labelledby','confirm-title');

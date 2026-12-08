@@ -37,9 +37,21 @@ Deno.serve(async(req:Request)=>{
    const namespace=preview?'pme-demo|'+b.event+'|':'pme-2026|';
    studentKey=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(namespace+mat)))).map(v=>v.toString(16).padStart(2,'0')).join('');
    token=b.token;
-   if(b.action==='checkin')payload=preview
-    ?{name:'طالب تجريبي',registration:synthetic?mat:'••••'+mat.slice(-4)}
-    :{name:b.name,registration:mat};
+   if(b.action==='book'||b.action==='checkin'){
+    if(preview){
+     payload={name:'طالب تجريبي',registration:synthetic?mat:'••••'+mat.slice(-4),
+      identity:{firstName:'طالب',lastName:'تجريبي',specialty:'تجريبي'}};
+    }else{
+     const {firstName,lastName}=payload;
+     const hasParts=typeof firstName==='string'&&typeof lastName==='string'&&
+      firstName.trim().length>0&&firstName.length<=95&&lastName.trim().length>0&&lastName.length<=95&&
+      norm(firstName+' '+lastName)===norm(b.name);
+     const specialty=hit[0]==='ELT'?'M1 Électrotechnique':hit[0]==='MACH'?'M1 Machines électriques':'M1 Réseaux électriques';
+     payload={name:b.name,registration:mat,identity:{
+      firstName:hasParts?firstName.trim():null,lastName:hasParts?lastName.trim():null,specialty
+     }};
+    }
+   }
    if(b.action==='begin'){
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.event))return reply({error:'invalid_request'},400);
     const event=await fetch(base+'/rest/v1/pme_exam_events?id=eq.'+b.event+'&select=booking_group,starts_at,ends_at',{
@@ -49,10 +61,15 @@ Deno.serve(async(req:Request)=>{
     const slot=(await event.json())[0];
     if(!slot)return reply({error:'event_unavailable'},404);
     const minutes=(Date.parse(slot.ends_at)-Date.parse(slot.starts_at))/60000;
-    const questions=(attempt:number)=>slot.booking_group
-      ?generateScheduledQuestions(studentKey!,b.event,attempt,minutes)
-      :generateQuestions(mat,attempt);
-    payload={variants:[questions(1),questions(2)]};
+    const questions=(attempt:number,alternate=0)=>{
+     const salt=alternate?'|alternate:'+alternate:'';
+     return slot.booking_group
+       ?generateScheduledQuestions(studentKey!+salt,b.event,attempt,minutes)
+       :generateQuestions(mat+salt,attempt);
+    };
+    payload={variants:[questions(1),questions(2)],
+     alternativeVariants:[1,2].map(attempt=>Array.from({length:5},(_,i)=>questions(attempt,i+1)))};
+
    }
    if(preview)payload={...payload,demoSession:b.event};
   }

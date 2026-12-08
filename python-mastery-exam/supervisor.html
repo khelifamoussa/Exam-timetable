@@ -1,4 +1,17 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Python AI · Academic Control</title><link rel="stylesheet" href="future.css?v=20261202-results"><link rel="stylesheet" href="daylight.css?v=20261206"><style>#ownerTools input[type=checkbox],#showArchive{display:inline-block;width:auto;margin:0 .35rem;vertical-align:middle}</style></head><body class="supervisor">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Python AI · Academic Control</title><link rel="stylesheet" href="future.css?v=20261202-results"><link rel="stylesheet" href="daylight.css?v=20261206"><style>#ownerTools input[type=checkbox],#showArchive{display:inline-block;width:auto;margin:0 .35rem;vertical-align:middle}
+#attendanceReport{display:none}
+@media print {
+  body.print-attendance{min-height:0;margin:0;padding:0}
+  body.print-attendance > main{display:none}
+  body.print-attendance #attendanceReport{display:block;margin:0;color:#111;background:white}
+  #attendanceReport h1{font-size:18pt;margin:0}
+  #attendanceReport p{margin:.45em 0}
+  #attendanceReport table{width:100%;border-collapse:collapse;font-size:10pt}
+  #attendanceReport th,#attendanceReport td{border:1px solid #666;padding:5px;text-align:right;color:#111}
+  #attendanceReport tr{break-inside:avoid}
+  #attendanceReport thead{display:table-header-group}
+}
+</style></head><body class="supervisor">
 <main><header class="command-hero"><div class="eyebrow">PYTHON × ARTIFICIAL INTELLIGENCE × MACHINE LEARNING</div><div class="tech-orbit" aria-hidden="true"><span>Py</span><span>AI</span><span>ML</span></div><h1>مركز التقييم الذكي<br><small>Academic Intelligence Center</small></h1><p>الحضور • النتائج • المعاينة<br>Attendance · Results · Review</p></header>
 <section id="login" class="card form"><h2>دخول الأستاذ / Faculty access</h2><label>البريد / Email <input id="email" type="email" autocomplete="username"></label><label>كلمة المرور / Password <input id="password" type="password" autocomplete="current-password"></label><div class="actions"><button id="signIn">دخول / Sign in</button><button id="signUp" class="secondary">إنشاء حساب / Create account</button></div><p>فعّل بريدك أولًا. صلاحياتك مرتبطة بتكليفك بالاختبار.<br>Verify your email. Access follows your exam assignment.</p></section>
 <div id="notice" class="notice" role="status"></div>
@@ -41,6 +54,17 @@
 <details><summary>تعيين مسؤول للمقياس في الاختبار المحدد</summary>
 <label>البريد<input id="teacherEmail" type="email"></label><button id="assignTeacher">تعيين</button></details>
 </section>
-<section class="card"><label>الاختبار / Exam <select id="event"></select></label> <label><input id="showArchive" type="checkbox"> عرض الاختبارات القديمة والمخفية</label><p id="schedule"></p><div class="actions"><button id="refresh">تحديث / Refresh</button><button id="exportCsv">تصدير Excel CSV</button><button id="logout" class="secondary">خروج / Sign out</button></div><p>النقطة متاحة للأستاذ فور الإغلاق، وللطالب بعد ساعتين من نهاية المدة. المعاينة تتطلب إذنًا فرديًا بعد الموعد.<br>Staff see marks immediately; students wait two hours. Answer review requires individual approval.</p><div class="scroll"><table><thead><tr><th>الطالب / Student</th><th>التسجيل / ID</th><th>المحاولة / Attempt</th><th>الحالة / State</th><th>النقطة / Score</th><th>التصحيح / Grading</th><th>موعد النشر / Release</th><th>الخروج / Exit</th><th>الإجراءات / Actions</th></tr></thead><tbody id="students"></tbody></table></div></section>
+<section class="card"><label>الاختبار / Exam <select id="event"></select></label> <label><input id="showArchive" type="checkbox"> عرض الاختبارات القديمة والمخفية</label><p id="schedule"></p><div class="actions"><button id="refresh">تحديث / Refresh</button><button id="exportCsv" type="button" disabled>تصدير Excel CSV</button><button id="printAttendance" type="button" disabled>طباعة محضر الحضور والنتائج</button><button id="logout" class="secondary">خروج / Sign out</button></div><p>النقطة متاحة للأستاذ فور الإغلاق، وللطالب بعد ساعتين من نهاية المدة. المعاينة تتطلب إذنًا فرديًا بعد الموعد.<br>Staff see marks immediately; students wait two hours. Answer review requires individual approval.</p><div class="scroll"><table><thead><tr><th>الطالب / Student</th><th>التسجيل / ID</th><th>التخصص / Specialization</th><th>الحضور / Attendance</th><th>المحاولات / Attempts</th><th>الحالة / State</th><th>النقطة / Score</th><th>التصحيح / Grading</th><th>موعد النشر / Release</th><th>الخروج / Exit</th><th>الإجراءات / Actions</th></tr></thead><tbody id="students"></tbody></table></div></section>
 <section id="detail" class="card" hidden></section></section><footer>PYTHON ENGINEERING · ACADEMIC YEAR 2026–2027</footer></main>
-<script src="session-config.js?v=20261202-results"></script><script src="admission-client.js?v=live-demo-1"></script><script src="supervisor.js?v=live-demo-1"></script></body></html>
+<section id="attendanceReport" lang="ar" dir="rtl" aria-hidden="true">
+  <p>جامعة قاصدي مرباح ورقلة · كلية العلوم التطبيقية · قسم الهندسة الكهربائية</p>
+  <h1>محضر الحضور والنتائج</h1>
+  <p id="reportExam"></p><p id="reportCounts"></p>
+  <table>
+    <thead><tr><th>اللقب</th><th>الاسم</th><th>رقم التسجيل</th><th>التخصص</th><th>الحضور</th><th>النقطة / 15</th><th>الملاحظات</th></tr></thead>
+    <tbody id="reportRows"></tbody>
+  </table>
+  <p id="reportMissing" hidden>الشرطة تشير إلى بيانات لم تُسجّل في حجوزات قديمة.</p>
+  <p>اسم الأستاذ وتوقيعه _____________________________________</p>
+</section>
+<script src="session-config.js?v=20261202-results"></script><script src="admission-client.js?v=interactive-15"></script><script src="supervisor.js?v=interactive-15"></script></body></html>
