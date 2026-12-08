@@ -22,19 +22,23 @@ Deno.serve(async(req:Request)=>{
    const user=await auth.json();if(!user.email_confirmed_at)return reply({error:'email_not_verified'},403);actor=user.id;email=user.email;
   }else if(b.action!=='events'){
    if(typeof b.mat!=='string'||typeof b.name!=='string'||b.mat.length>64||b.name.length>200||! /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(b.token))return reply({error:'invalid_request'},400);
-   const mat=b.mat.normalize('NFKC').replace(/\s+/g,'').trim(),hit=roster[String(h32(mat))];
    const preview=b.demoId!==undefined;
+   const entered=b.mat.normalize('NFKC').trim();
+   const mat=preview?entered.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)%16)):entered.replace(/\s+/g,'');
+   if(preview&&!/^[0-9]+$/.test(mat))return reply({error:'numeric_registration_required'},400);
+   const hit=roster[String(h32(mat))];
+   const synthetic=preview&&mat==='900000001';
    if(preview && (b.demoId!==b.event || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.demoId))){
     return reply({error:'invalid_demo'},403);
    }
-   if(preview ? !hit&&!/^DEMO[0-9]{3}$/.test(mat) : !hit||!hit[3].includes(h32(norm(b.name)))){
+   if(preview ? !hit&&!synthetic : !hit||!hit[3].includes(h32(norm(b.name)))){
     return reply({error:'invalid_identity'},403);
    }
    const namespace=preview?'pme-demo|'+b.event+'|':'pme-2026|';
    studentKey=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(namespace+mat)))).map(v=>v.toString(16).padStart(2,'0')).join('');
    token=b.token;
    if(b.action==='checkin')payload=preview
-    ?{name:'طالب تجريبي',registration:/^DEMO[0-9]{3}$/.test(mat)?mat:'••••'+mat.slice(-4)}
+    ?{name:'طالب تجريبي',registration:synthetic?mat:'••••'+mat.slice(-4)}
     :{name:b.name,registration:mat};
    if(b.action==='begin'){
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.event))return reply({error:'invalid_request'},400);

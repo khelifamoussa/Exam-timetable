@@ -56,6 +56,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background-ima
 'use strict';
 var STORE='python_mastery_exam_github_v3';
 const demoId=new URLSearchParams(location.search).get('demo')||undefined;
+const demoRegistration=value=>value.normalize('NFKC').trim().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)%16));
 const localIdentity=mat=>demoId?'demo:'+demoId+':'+h32(mat):mat;
 var admission=new AdmissionClient(window.PME_ADMISSION_ENDPOINT,demoId);var session={now:function(){return admission.now()}};var currentEvent=null,admissionRecord=null,lobbyTimer=null,saveTimer=null;var waitingGuard={armed:false,arm:function(){this.armed=true;},disarm:function(){this.armed=false;}};
 function sessionError(e){var messages={booking_required:['يلزم حجز مؤكد قبل تسجيل الحضور.','You need a confirmed booking before check-in.'],not_approved:['لم يؤكد الحارس حضورك بعد.','Awaiting invigilator approval.'],not_started:['لم يحن موعد الانطلاق.','The exam has not started yet.'],attempt_closed:['أُغلقت المحاولة نهائيًا.','This attempt is closed.'],checkin_not_open:['يفتح طلب الدخول قبل الموعد بـ15 دقيقة.','Check-in opens 15 minutes before the start.'],exam_ended:['انتهت فترة استقبال الطلبة.','Check-in has ended.'],account_in_use:['هذا الحساب قيد الاستخدام على جهاز آخر.','This account is already in use on another device.'],attempts_exhausted:['استنفدت المحاولتين.','Both attempts have been used.'],already_completed:['تم تسليم اختبار هذا الحساب نهائيًا.','This account has already submitted its exam.'],backend_not_configured:['خدمة تأمين الاختبار غير مفعلة بعد.','Exam session service is not configured.']};var m=messages[e.message];return m?m[lang==='ar'?0:1]:(lang==='ar'?'تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مجددًا.':'Cannot reach the server. Check your connection and try again.');}
@@ -134,13 +135,13 @@ function studentLogin(msg,draft) {
    </section>
    <section class="studio-panel studio-login" aria-labelledby="student-window-title">
      <h2 id="student-window-title">${demoId?'PYTHON 1 — '+(ar?'تجريبي':'Demo'):ar?'دخول الطالب':'Student access'}</h2>
-     ${demoId?`<p class="notice">${ar?'أدخل رقم التسجيل فقط ثم وافق من لوحة الأستاذ على الهاتف الآخر أو الحاسوب. هذه محاولة تجريبية معزولة.':'Enter a registration number. Confirm the test check-in from the faculty dashboard.'}</p>`:''}
+     ${demoId?`<p class="notice">${ar?'أدخل رقم التسجيل بالأرقام فقط، أو استخدم 900000001. ثم وافق من لوحة الأستاذ على الهاتف الآخر أو الحاسوب. هذه محاولة تجريبية معزولة.':'Enter digits only, or use 900000001. Confirm the test check-in from the faculty dashboard.'}</p>`:''}
      <form id="entranceForm">
        <label class="studio-session" for="eventSelect">${ar?'جلسة الاختبار':'Exam session'}
          <select id="eventSelect"><option value="">${ar?'جارٍ تحميل المواعيد…':'Loading schedule…'}</option></select>
        </label>
        <p id="eventInfo" class="studio-info" role="status"></p>
-       <label for="mt">${labels[0]}<input id="mt" dir="ltr" inputmode="numeric" spellcheck="false" maxlength="64"></label>
+       <label for="mt">${labels[0]}<input id="mt" dir="ltr" inputmode="numeric" spellcheck="false" maxlength="64" ${demoId?'pattern="[0-9٠-٩۰-۹]+" placeholder="900000001" required':''}></label>
        <div class="studio-identity" ${demoId?'hidden':''}>
          <label for="nm">${labels[1]}<input id="nm" dir="auto" autocomplete="given-name" maxlength="95"></label>
          <label for="surname">${labels[2]}<input id="surname" dir="auto" autocomplete="family-name" maxlength="95"></label>
@@ -167,6 +168,9 @@ function studentLogin(msg,draft) {
  function identity() {
    if(demoId)return 'طالب تجريبي';
    return [firstName.value,lastName.value].map(function(part){return part.trim()}).filter(Boolean).join(' ');
+ }
+ function registrationValue() {
+   return demoId?demoRegistration(registration.value):registration.value.trim();
  }
  function selectEvent() {
    return eventList.find(function(event){return event.id===document.getElementById('eventSelect').value});
@@ -213,8 +217,10 @@ function studentLogin(msg,draft) {
  document.getElementById('myResults').onclick=function(){
    currentEvent=selectEvent();
    if(!currentEvent){showError(ar?'اختر جلسة الاختبار.':'Choose an exam session.');return;}
-   if(!identity()||!registration.value.trim()){showError(tr('invalid'));return;}
-   admission.identify(identity(),registration.value.trim());
+   const value=registrationValue();
+   if(demoId&&!/^[0-9]+$/.test(value)){showError(ar?'أدخل رقم التسجيل بالأرقام فقط.':'Enter digits only.');return;}
+   if(!identity()||!value){showError(tr('invalid'));return;}
+   admission.identify(identity(),value);
    showStudentResult();
  };
  document.getElementById('entranceForm').onsubmit=function(e){
@@ -222,7 +228,8 @@ function studentLogin(msg,draft) {
    if(submit.disabled)return;
    currentEvent=selectEvent();
    if(!currentEvent){showError(ar?'لا يوجد اختبار متاح.':'No exam session is available.');return;}
-   var name=identity(),mat=registration.value.trim();
+   var name=identity(),mat=registrationValue();
+   if(demoId&&!/^[0-9]+$/.test(mat)){showError(ar?'أدخل رقم التسجيل بالأرقام فقط.':'Enter digits only.');return;}
    var profile=demoId&&currentEvent.liveDemo&&mat?{mat:mat,specialty:'تجريبي',group:'DEMO'}:
      currentEvent.demo&&name==='طالب تجريبي'&&/^DEMO[0-9]{3}$/.test(mat)
      ?{mat:mat,specialty:'تجريبي',group:'DEMO'}:verifyRoster(name,mat);
