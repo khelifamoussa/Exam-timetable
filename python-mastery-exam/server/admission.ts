@@ -1,4 +1,4 @@
-import { generateQuestions } from './exam-engine.mjs';
+import { generateQuestions, generateScheduledQuestions } from './exam-engine.mjs';
 import { roster } from './roster.ts';
 const origin='https://khelifamoussa.github.io';
 const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin'};
@@ -12,9 +12,9 @@ Deno.serve(async(req:Request)=>{
  try{
   const raw=await req.text();if(raw.length>50000)return reply({error:'too_large'},413);
   const b=JSON.parse(raw),base=Deno.env.get('SUPABASE_URL')!,key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-  if(!['events','checkin','status','result','request_review','begin','save','finish','leave','roster','approve','retry','staff_events','manage_event','details','set_grade','set_review','assign_teacher'].includes(b.action))return reply({error:'invalid_action'},400);
+  if(!['events','book','checkin','status','result','request_review','begin','save','finish','leave','roster','approve','retry','staff_events','manage_event','set_room','set_visibility','allow_overflow','details','set_grade','set_review','assign_teacher'].includes(b.action))return reply({error:'invalid_action'},400);
   let actor=null,email=null,studentKey=null,token=null;let payload=b.payload||{};
-  if(['roster','approve','retry','staff_events','manage_event','details','set_grade','set_review','assign_teacher'].includes(b.action)){
+  if(['roster','approve','retry','staff_events','manage_event','set_room','set_visibility','allow_overflow','details','set_grade','set_review','assign_teacher'].includes(b.action)){
    // Never accept a caller-provided supervisor ID: validate the session with Auth.
    if(typeof b.accessToken!=='string')return reply({error:'unauthorized'},401);
    const auth=await fetch(base+'/auth/v1/user',{headers:{apikey:key,Authorization:'Bearer '+b.accessToken}});
@@ -31,7 +31,20 @@ Deno.serve(async(req:Request)=>{
    if(!demoIdentity&&(!hit||!hit[3].includes(h32(norm(b.name)))))return reply({error:'invalid_identity'},403);
    studentKey=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pme-2026|'+mat)))).map(v=>v.toString(16).padStart(2,'0')).join('');token=b.token;
    if(b.action==='checkin')payload={name:b.name,registration:mat};
-   if(b.action==='begin')payload={variants:[generateQuestions(mat,1),generateQuestions(mat,2)]};
+   if(b.action==='begin'){
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.event))return reply({error:'invalid_request'},400);
+    const event=await fetch(base+'/rest/v1/pme_exam_events?id=eq.'+b.event+'&select=booking_group,starts_at,ends_at',{
+      headers:{apikey:key,Authorization:'Bearer '+key},signal:AbortSignal.timeout(5000),
+    });
+    if(!event.ok)return reply({error:'server_unavailable'},503);
+    const slot=(await event.json())[0];
+    if(!slot)return reply({error:'event_unavailable'},404);
+    const minutes=(Date.parse(slot.ends_at)-Date.parse(slot.starts_at))/60000;
+    const questions=(attempt:number)=>slot.booking_group
+      ?generateScheduledQuestions(studentKey!,b.event,attempt,minutes)
+      :generateQuestions(mat,attempt);
+    payload={variants:[questions(1),questions(2)]};
+   }
   }
   const response=await fetch(base+'/rest/v1/rpc/pme_admission_command',{method:'POST',headers:{'Content-Type':'application/json',apikey:key,Authorization:'Bearer '+key},body:JSON.stringify({p_action:b.action,p_event:b.action==='events'?null:b.event,p_student_key:studentKey,p_token:token,p_actor:actor,p_payload:payload,p_email:email})});
   if(!response.ok)return reply({error:'server_unavailable'},503);

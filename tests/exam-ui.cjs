@@ -15,7 +15,7 @@ async function testStudent(browser,width,arabic,questions) {
   let state='pending', started;
   page.on('pageerror',error=>errors.push(error.message));
   const now=Date.now();
-  const event={id:'local-studio',title:'Studio QA',room:'210',demo:true,
+  const event={id:'local-studio',title:'Studio QA',room:'210',demo:true,managed:true,capacity:50,confirmed:0,
     startsAt:new Date(now-10000).toISOString(),endsAt:new Date(now+1790000).toISOString(),
     checkinAt:new Date(now-910000).toISOString()};
   await page.route('**/*',async route=>{
@@ -30,6 +30,7 @@ async function testStudent(browser,width,arabic,questions) {
     const call=route.request().postDataJSON();
     calls.push(call);
     if(call.action==='events')return route.fulfill({json:{events:[event],serverNow:new Date().toISOString()}});
+    if(call.action==='book')return route.fulfill({json:{...event,state:'confirmed',serverNow:new Date().toISOString()}});
     if(call.action==='begin'){
       assert.equal(state,'approved');
       state='active';
@@ -65,6 +66,9 @@ async function testStudent(browser,width,arabic,questions) {
       assert.ok(await fits());
     }
     if(process.env.PME_TEST_SCREENSHOTS)await page.screenshot({path:`/tmp/studio-entry-${width}.png`,fullPage:true});
+    await page.locator('#bookSlot').click();
+    await page.getByText(/Reservation confirmed|تأكد الحجز/).waitFor();
+    assert.equal(calls.find(call=>call.action==='book').name,'طالب تجريبي');
     await page.locator('#surname').press('Enter');
     await page.locator('#approvalStatus').waitFor();
     assert.equal(await page.locator('#beginActual').isHidden(),true);
