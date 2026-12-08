@@ -1,6 +1,108 @@
-const {chromium}=require('playwright');const fs=require('fs'),path=require('path'),assert=require('assert/strict');
-(async()=>{const {generateQuestions}=await import('../python-mastery-exam/server/exam-engine.mjs');const questions=generateQuestions('DEMO001',1).map(({rules,checks,ans,numeric,...q})=>q);const browser=await chromium.launch({headless:true,args:['--no-sandbox']});const context=await browser.newContext({viewport:{width:390,height:844}});const page=await context.newPage();let state='pending',started=null;const errors=[];page.on('pageerror',e=>errors.push(e.message));
-const event={id:'11111111-1111-4111-8111-111111111111',title:'UI test',room:'210',startsAt:new Date(Date.now()-10000).toISOString(),endsAt:new Date(Date.now()+1790000).toISOString(),checkinAt:new Date(Date.now()-910000).toISOString(),demo:true};
-await page.route('https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/**',async route=>{let file=new URL(route.request().url()).pathname.split('/').pop()||'index.html';const content=fs.readFileSync(path.join('python-mastery-exam',file));await route.fulfill({body:content,contentType:file.endsWith('.js')?'application/javascript':'text/html'});});
-await page.route('https://yvxbqeavtdoerfbdjyvo.supabase.co/functions/v1/pme-admission',async route=>{const b=JSON.parse(route.request().postData());let data;if(b.action==='events')data={events:[event]};else {if(b.action==='begin'){assert.equal(state,'approved');state='active';started=Date.now();}if(b.action==='finish')state='completed';if(b.action==='leave')state='left';data={questions:b.action==='begin'?questions:null,released:false,releaseAt:new Date(Date.now()+9000000).toISOString(),id:'test-attempt',attempt:1,state,startedAt:started?new Date(started).toISOString():null,endsAt:new Date((started||Date.now())+1800000).toISOString(),serverNow:new Date().toISOString()};}await route.fulfill({json:data,headers:{'Access-Control-Allow-Origin':'*'}});});
-await page.goto('https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/');await page.locator('#studentBtn').click();await page.locator('#eventSelect option[value]:not([value=""])').first().waitFor({state:'attached'});await page.locator('#nm').fill('طالب تجريبي');await page.locator('#mt').fill('DEMO001');await page.locator('#go').click();await page.locator('#approvalStatus').waitFor();await page.waitForTimeout(300);assert.equal(await page.locator('#beginActual').isHidden(),true);state='approved';await page.locator('#ans').waitFor({timeout:6000});await page.locator('#ans').fill('answer');assert.match(await page.locator('#timer').innerText(),/29:|30:/);await page.locator('.qdot').last().click();await page.locator('#ans').fill('last answer');await page.locator('#next').click();await page.getByText('تم إغلاق المحاولة / Attempt closed').waitFor();assert.equal(state,'completed');assert.deepEqual(errors,[]);await page.screenshot({path:'/tmp/exam-student-completed.png',fullPage:true});console.log('UI: pending gate, approved start, 30-minute timer, navigation and confirmed submission passed.');await browser.close();})().catch(e=>{console.error(e);process.exit(1)});
+const assert=require('node:assert/strict');
+const { readFile }=require('node:fs/promises');
+const path=require('node:path');
+const { chromium }=require('playwright');
+
+const site='http://127.0.0.1:8782';
+const root='/python-mastery-exam/';
+const mime={css:'text/css', html:'text/html', js:'application/javascript'};
+const activeTitle='تم إغلاق المحاولة / Attempt closed';
+
+async function testStudent(browser,width,arabic,questions) {
+  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
+  const page=await context.newPage();
+  const errors=[], calls=[];
+  let state='pending', started;
+  page.on('pageerror',error=>errors.push(error.message));
+  const now=Date.now();
+  const event={id:'local-studio',title:'Studio QA',room:'210',demo:true,
+    startsAt:new Date(now-10000).toISOString(),endsAt:new Date(now+1790000).toISOString(),
+    checkinAt:new Date(now-910000).toISOString()};
+  await page.route('**/*',async route=>{
+    const url=new URL(route.request().url());
+    if(url.origin===site&&url.pathname.startsWith(root)){
+      const file=url.pathname.slice(root.length)||'index.html';
+      const type=mime[path.extname(file).slice(1)];
+      if(!type||file.includes('/'))return route.abort();
+      return route.fulfill({body:await readFile(path.join('python-mastery-exam',file)),contentType:type});
+    }
+    if(!url.pathname.endsWith('/pme-admission'))return route.abort();
+    const call=route.request().postDataJSON();
+    calls.push(call);
+    if(call.action==='events')return route.fulfill({json:{events:[event],serverNow:new Date().toISOString()}});
+    if(call.action==='begin'){
+      assert.equal(state,'approved');
+      state='active';
+      started=Date.now();
+    }
+    if(call.action==='finish')state='completed';
+    if(call.action==='leave')state='left';
+    return route.fulfill({json:{
+      id:'studio-attempt', attempt:1, state, released:false,
+      questions:call.action==='begin'?questions:null,
+      releaseAt:new Date(now+9000000).toISOString(),
+      startedAt:started?new Date(started).toISOString():null,
+      endsAt:new Date((started||now)+1800000).toISOString(),
+      serverNow:new Date().toISOString(),
+    }});
+  });
+  const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+  try{
+    await page.goto(site+root);
+    await page.locator('#eventSelect option[value="local-studio"]').waitFor({state:'attached'});
+    assert.ok(await fits());
+    assert.equal(await page.locator('.studio-scene').count(),1);
+    assert.equal(await page.locator('a[href="supervisor.html"]').count(),1);
+    await page.locator('#nm').fill('طالب');
+    await page.locator('#surname').fill('تجريبي');
+    await page.locator('#mt').fill('DEMO001');
+    if(arabic){
+      await page.locator('#langBtn').click();
+      await page.locator('#eventSelect option[value="local-studio"]').waitFor({state:'attached'});
+      assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
+      assert.equal(await page.locator('#surname').inputValue(),'تجريبي');
+      assert.equal(await page.locator('#mt').inputValue(),'DEMO001');
+      assert.ok(await fits());
+    }
+    if(process.env.PME_TEST_SCREENSHOTS)await page.screenshot({path:`/tmp/studio-entry-${width}.png`,fullPage:true});
+    await page.locator('#surname').press('Enter');
+    await page.locator('#approvalStatus').waitFor();
+    assert.equal(await page.locator('#beginActual').isHidden(),true);
+    assert.equal(calls.find(call=>call.action==='checkin').name,'طالب تجريبي');
+    state='approved';
+    await page.locator('#ans').waitFor({timeout:6000});
+    assert.ok(await fits());
+    assert.match(await page.locator('#timer').innerText(),/29:|30:/);
+    await page.locator('#ans').fill('print(42)');
+    await page.getByText(/Synced to server|تمت المزامنة/).waitFor();
+    await page.locator('.qdot').last().click();
+    await page.locator('#ans').fill('print(7)');
+    await page.locator('#next').click();
+    const modal=page.getByRole('dialog');
+    await modal.waitFor();
+    assert.equal(state,'active');
+    await modal.locator('[value="cancel"]').click();
+    await modal.waitFor({state:'hidden'});
+    assert.equal(await page.locator('#ans').inputValue(),'print(7)');
+    await page.locator('#next').click();
+    await page.locator('#confirmSubmit').click();
+    await page.getByText(activeTitle).waitFor();
+    assert.equal(state,'completed');
+    assert.ok(await fits());
+    assert.equal(calls.filter(call=>call.action==='finish').length,1);
+    assert.equal(calls.find(call=>call.action==='finish').payload.answers[0],'print(42)');
+    assert.equal(calls.find(call=>call.action==='finish').payload.answers[7],'print(7)');
+    assert.deepEqual(errors,[]);
+    console.log(`PASS ${width}px: entry, gated approval, editor, synced draft, cancel, confirm and results`);
+  }finally{await context.close();}
+}
+
+(async()=>{
+  const {generateQuestions}=await import('../python-mastery-exam/server/exam-engine.mjs');
+  const questions=generateQuestions('DEMO001',1).map(({rules,checks,ans,numeric,...q})=>q);
+  const browser=await chromium.launch({headless:true,executablePath:process.env.PME_CHROMIUM,args:['--no-sandbox']});
+  try{
+    await testStudent(browser,1440,false,questions);
+    await testStudent(browser,390,true,questions);
+  }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});
