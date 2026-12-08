@@ -42,6 +42,17 @@ body:has(.reference-entrance), body:has(.student-flow), body:has(.examLayout) {
 }
 .reference-session p { grid-column: 1/-1; margin: 0; }
 .reference-session #myResults { grid-column: 3; grid-row: 1; }
+.reference-entrance .landing-secondary {
+  color: #284a51;
+  background: #fffdf3;
+  border-color: #a0c3c7;
+}
+.reference-entrance .landing-secondary:hover {
+  background: #e9f7f7;
+  border-color: #739faa;
+}
+.reference-entrance .landing-header .landing-brand b { color: #284c55; }
+.reference-entrance .landing-header .landing-brand small { color: #405c60; }
 
 .reference-controls {
   position: absolute;
@@ -235,7 +246,7 @@ body:has(.reference-entrance), body:has(.student-flow), body:has(.examLayout) {
     font-weight: 650;
   }
   .reference-controls label::before, .reference-controls label::after { display: none; }
-  .reference-controls input { min-height: 45px; padding: 8px 12px; font-size: 1rem; }
+  .reference-controls input { height: auto; min-height: 45px; padding: 8px 12px; font-size: 1rem; }
   .reference-controls input::placeholder { color: transparent; }
   .reference-access { min-height: 46px; font-size: 1rem; }
   .reference-session { grid-template-columns: minmax(0, 1fr); margin: 12px 12px 0; }
