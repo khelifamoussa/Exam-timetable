@@ -11,6 +11,12 @@ class AdmissionClient{
   if(r.serverNow)this.offset=Date.parse(r.serverNow)-Date.now();return r;
  }
  identify(name,mat){this.credentials={name,mat,token:crypto.randomUUID()};}
+ book(event,name,mat){
+  return this.request('book',event,{},null,{name,mat,token:crypto.randomUUID()});
+ }
+ setRoom(event,room,jwt){return this.request('set_room',event,{room},jwt);}
+ setVisibility(event,visible,jwt){return this.request('set_visibility',event,{visible},jwt);}
+ allowOverflow(event,jwt){return this.request('allow_overflow',event,{},jwt);}
  result(event){return this.request('result',event);}
  requestReview(event){return this.request('request_review',event);}
  details(event,id,jwt){return this.request('details',event,{admissionId:id},jwt);}

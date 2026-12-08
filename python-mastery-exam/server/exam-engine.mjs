@@ -21,3 +21,41 @@ export function generateQuestions(mat,n){
  q[7].rules=[rule('Inclusive x range','range\\s*\\(\\s*-3\\s*,\\s*4\\s*\\)'),rule('Quadratic expression',pars[1]+'\\s*\\*\\s*(x\\s*\\*\\s*x|x\\s*\\*\\*\\s*2)\\s*-\\s*'+pars[2]),rule('Append samples','append\\s*\\('),rule('Print maximum','print\\s*\\(\\s*max\\s*\\(\\s*ys\\s*\\)\\s*\\)')];
  q.forEach((x,i)=>{x.rules.forEach(r=>r.points=x.p/x.rules.length);x.number=i+1;});return q;
 }
+
+export function generateScheduledQuestions(studentKey, eventId, attempt, minutes) {
+ const seed=studentKey+'|'+eventId;
+ const questions=generateQuestions(seed,attempt);
+ const threshold=questions[2].prompt.match(/>= (\d+)/)[1];
+ const stop=questions[3].prompt.match(/through (\d+)/)[1];
+ const equation=questions[4].prompt.match(/Solve (.*) = 0/)[1];
+ const expression=questions[7].prompt.match(/y = (.*?) with/)[1];
+ const arabic=[
+   ['تتبّع التنفيذ','اكتب الناتج الدقيق واشرح كيفية حسابه.'],
+   ['تصحيح الكود','صحّح الكود مع الحفاظ على السلوك المقصود.'],
+   ['الشروط','اكتب كودًا يطبع PASS عندما تكون score أكبر من أو تساوي '+threshold+'، ويطبع RETRY في غير ذلك.'],
+   ['حلقة for والدالة range','اكتب حلقة تطبع الأعداد من 1 إلى '+stop+' شاملة الطرفين، واشرح قيمة التوقّف.'],
+   ['معادلة من الدرجة الأولى','حلّ '+equation+' = 0. أعطِ قيمة x واكتب كود بايثون يعالج الحالة a == 0.'],
+   ['تعديل الحاسبة','أكمل فرع القسمة في الحاسبة، مع معالجة حالة القسمة على صفر.'],
+   ['الرسم بـ Matplotlib','صحّح الخطأين وفسّر سبب تعذّر الرسم عند غياب مكتبة Matplotlib.'],
+   ['تمرين على القوائم','أنشئ القائمتين xs وys للدالة y = '+expression+'، حيث يأخذ x القيم من −3 إلى 3 شاملة، ثم اطبع أكبر قيمة في ys.'],
+ ];
+ questions.forEach((question,index)=>{[question.titleAr,question.promptAr]=arabic[index];});
+ const second=minutes<=15?[1,2,3,4]:[0,1,2,3,4,5,6,7];
+ const marks=minutes<=15?[3,3,4,5]:null;
+ const selected=second.map((index,pos)=>{
+   const question=questions[index];
+   if(marks){
+     question.p=marks[pos];
+     question.rules.forEach(rule=>{rule.points=question.p/question.rules.length;});
+   }
+   return question;
+ });
+ // Keep the difficulty and total constant while changing parameters and order by identity.
+ const random=rng(seed+'|order|'+attempt);
+ for(let i=selected.length-1;i>0;i--){
+   const j=rint(random,0,i);
+   [selected[i],selected[j]]=[selected[j],selected[i]];
+ }
+ selected.forEach((question,index)=>{question.number=index+1;});
+ return selected;
+}

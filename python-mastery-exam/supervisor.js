@@ -9,7 +9,9 @@ function cell(row,text,cls){const c=row.insertCell();c.textContent=text;if(cls)c
 function actionButton(parent,text,run){const b=document.createElement('button');b.textContent=text;b.onclick=async()=>{b.disabled=true;try{await run();}catch(e){notice('تعذر التنفيذ / Request failed: '+e.message);}finally{b.disabled=false;}};parent.append(b);}
 async function refresh(){
  if(!jwt)return;const id=$('event').value;if(!id){notice('لا توجد اختبارات منشورة. أنشئ تجربة أو موعدًا رسميًا.');return;}
- try{const r=await api.roster(id,jwt);lastRows=r.students;$('students').replaceChildren();
+ try{const r=await api.roster(id,jwt);if($('event').value!==id)return;lastRows=r.students;
+  const slot=events.find(item=>item.id===id);
+  if(slot&&r.bookings){Object.assign(slot,r.bookings);showBookingActions(slot);}$('students').replaceChildren();
   $('countAll').textContent=r.students.length;$('countActive').textContent=r.students.filter(x=>x.state==='active').length;$('countDone').textContent=r.students.filter(x=>['completed','expired','left'].includes(x.state)).length;
   for(const s of r.students){const row=document.createElement('tr');cell(row,s.name);cell(row,s.registration);cell(row,s.attempt);cell(row,states[s.state]||s.state);cell(row,s.score==null?'—':Number(s.score).toFixed(2)+' / 15');cell(row,s.score==null?'—':s.reviewed?'مراجع / Reviewed':'آلي أولي / Provisional');cell(row,time(s.releaseAt));cell(row,s.mayLeave?'يمكن السماح بالخروج / May leave':'ينتظر / Wait',s.mayLeave?'good':'hold');const action=cell(row,'');
    if(s.state==='pending')actionButton(action,'تأكيد الحضور / Approve',async()=>{if(confirm('هل تحققت من هوية '+s.name+' ووجوده أمامك؟')){await api.approve(id,s.id,jwt);await refresh();}});
@@ -39,12 +41,76 @@ $('signIn').onclick=async()=>{
  try{const r=await fetch(window.PME_SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json',apikey:window.PME_PUBLIC_KEY},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});const body=await r.json();if(!r.ok)throw Error(body.msg||body.error_description||'Sign-in failed');jwt=body.access_token;$('password').value='';await loadStaffEvents();$('login').hidden=true;$('dashboard').hidden=false;updateSchedule();await refresh();clearInterval(timer);timer=setInterval(refresh,5000);
  }catch(e){notice('تعذر الدخول / Sign-in failed: '+e.message);}finally{$('signIn').disabled=false;}
 };
-async function loadStaffEvents(){const data=await api.staffEvents(jwt);events=data.events;$('ownerTools').hidden=!data.isOwner;const previous=$('event').value;$('event').replaceChildren();for(const e of events){const o=document.createElement('option');o.value=e.id;o.textContent=e.title+' — '+e.room+(e.demo?' — تجريبي / Demo':'');$('event').append(o);}if(events.some(e=>e.id===previous))$('event').value=previous;}
+async function loadStaffEvents(){
+ const data=await api.staffEvents(jwt);
+ events=data.events;
+ $('ownerTools').hidden=!data.isOwner;
+ renderStaffEvents();
+}
+function renderStaffEvents(){
+ const list=$('event'),previous=list.value;
+ const hasVisibility=events.some(event=>event.managed);
+ const visible=events.filter(event=>$('showArchive').checked||!hasVisibility||event.visible);
+ list.replaceChildren(...visible.map(event=>new Option(
+   event.title+' — '+event.room+(hasVisibility&&!event.visible?' — خاص بالأستاذ':''),event.id)));
+ if(visible.some(event=>event.id===previous))list.value=previous;
+ else if(visible.some(event=>event.managed&&event.visible))
+   list.value=visible.filter(event=>event.managed&&event.visible).sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt))[0].id;
+}
+$('showArchive').onchange=()=>{renderStaffEvents();updateSchedule();refresh();};
 $('signUp').onclick=async()=>{try{const r=await fetch(window.PME_SUPABASE_URL+'/auth/v1/signup',{method:'POST',headers:{'Content-Type':'application/json',apikey:window.PME_PUBLIC_KEY},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});if(!r.ok)throw Error();notice('أكّد بريدك ثم سجّل الدخول / Confirm your email, then sign in.');}catch{notice('تعذر إنشاء الحساب / Could not create account.');}};
-async function create(demo){try{const starts=demo?new Date(Date.now()+120000).toISOString():new Date($('newStart').value+':00+01:00').toISOString();const r=await api.createEvent({title:demo?'Python • AI — تجربة التقييم':$('newTitle').value,room:demo?'قاعة تجريبية':$('newRoom').value,startsAt:starts,supervisorEmail:demo?'':$('newStaff').value,teacherEmail:demo?'':$('newTeacher').value,demo},jwt);await loadStaffEvents();$('event').value=r.id;updateSchedule();await refresh();}catch(e){notice('تعذر إنشاء الجلسة / Could not create event: '+e.message);}}
-$('newDemo').onclick=()=>create(true);$('newOfficial').onclick=()=>create(false);
+function parseAlgiers(value){
+ if(!value)throw Error('missing_time');
+ return new Date(value+':00+01:00').toISOString();
+}
+$('newExamForm').onsubmit=async event=>{
+ event.preventDefault();
+ const button=$('newOfficial');
+ if(button.disabled)return;
+ button.disabled=true;
+ try{
+  const values={
+   title:$('newTitle').value.trim(),room:$('newRoom').value.trim(),
+   checkinAt:parseAlgiers($('newCheckin').value),startsAt:parseAlgiers($('newStart').value),endsAt:parseAlgiers($('newEnd').value),
+   supervisorEmail:$('newStaff').value,teacherEmail:$('newTeacher').value,overflow:$('newOverflow').checked,
+  };
+  const result=await api.createEvent(values,jwt);
+  await loadStaffEvents();$('event').value=result.id;updateSchedule();await refresh();
+ }catch(error){notice('تعذر نشر الموعد. تحقق من العنوان والقاعة وترتيب الأوقات. '+error.message);}
+ finally{button.disabled=false;}
+};
+const selectedExam=()=>events.find(event=>event.id===$('event').value);
+function showBookingActions(event){
+ $('changeRoom').hidden=!event?.managed||Date.parse(event.startsAt)<=api.now();
+ $('changeVisibility').hidden=!event?.managed;
+ $('changeVisibility').textContent=event?.visible?'إخفاء الموعد عن الطلبة':'نشر الموعد للطلبة';
+ $('allowOverflow').hidden=!event?.overflow||!event.waiting||Date.parse(event.endsAt)<=api.now();
+ $('allowOverflow').textContent='الموافقة على قائمة الانتظار ('+(event?.waiting||0)+')';
+ $('bookingCounts').textContent=event?.managed
+  ?`الحجوزات المؤكدة ${event.confirmed} · قائمة الانتظار ${event.waiting} · السعة الأساسية ${event.capacity}`:'';
+}
+function manage(button,run){
+ button.onclick=async()=>{
+  const exam=selectedExam();
+  if(!exam||button.disabled)return;
+  button.disabled=true;
+  try{await run(exam);await loadStaffEvents();updateSchedule();await refresh();}
+  catch(error){notice('تعذر التنفيذ: '+error.message);}
+  finally{button.disabled=false;}
+ };
+}
+manage($('changeRoom'),async event=>{
+ const room=prompt('القاعة الجديدة',event.room)?.trim();
+ if(room&&room!==event.room)await api.setRoom(event.id,room,jwt);
+});
+manage($('changeVisibility'),event=>api.setVisibility(event.id,!event.visible,jwt));
+manage($('allowOverflow'),async event=>{
+ if(confirm('الموافقة على جميع الحجوزات الإضافية المعلقة لهذه الدفعة؟ يبقى تأكيد حضور كل طالب مطلوبًا.')){
+  await api.allowOverflow(event.id,jwt);
+ }
+});
 $('assignTeacher').onclick=async()=>{try{await api.assignTeacher($('event').value,$('teacherEmail').value,jwt);notice('تم تعيين مسؤول المقياس / Teacher assigned.');}catch(e){notice(e.message);}};
-function updateSchedule(){const e=events.find(x=>x.id===$('event').value);$('schedule').textContent=e?'القاعة / Room: '+e.room+' | الحضور / Check-in: '+time(e.checkinAt)+' | البداية / Start: '+time(e.startsAt)+' | 30 min per student':'';$('detail').hidden=true;}
+function updateSchedule(){const e=events.find(x=>x.id===$('event').value);$('schedule').textContent=e?'القاعة / Room: '+e.room+' | الحضور / Check-in: '+time(e.checkinAt)+' | البداية / Start: '+time(e.startsAt)+' | الإغلاق: '+time(e.endsAt):'';$('detail').hidden=true;showBookingActions(e);}
 $('event').onchange=()=>{updateSchedule();refresh();};$('refresh').onclick=refresh;
 $('exportCsv').onclick=()=>{if(!lastRows.length)return;const safe=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const rows=[['Name','Registration','Attempt','Status','Score /15','Reviewed','Release time'],...lastRows.map(s=>[s.name,s.registration,s.attempt,s.state,s.score,s.reviewed,time(s.releaseAt)])];const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(safe).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='Python_Exam_Results.csv';a.click();URL.revokeObjectURL(url);};
 $('logout').onclick=()=>{jwt=null;clearInterval(timer);lastRows=[];$('students').replaceChildren();$('detail').hidden=true;$('dashboard').hidden=true;$('login').hidden=false;notice('تم تسجيل الخروج / Signed out.');};
