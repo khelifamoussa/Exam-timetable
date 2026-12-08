@@ -7,11 +7,66 @@
   --studio-gold: linear-gradient(#fff4cd, #ffd66e);
   --studio-mint: linear-gradient(#ecfff5, #c9efdf);
 }
-body {
-  color: var(--studio-ink);
-  background: radial-gradient(ellipse at 18% 13%, #e0f2ec 0, transparent 58%),
-    linear-gradient(138deg, #f9fbf8 28%, #fffaed);
+body { color: var(--studio-ink); background: #e6eddf; }
+.studio-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(115deg,#f6fbf3a0 12%,#fffae63b 57%,#e4f9ec75),
+    url("assets/python-studio.webp") center 44% / cover no-repeat, #e6eddf;
+  perspective: 1000px;
 }
+.studio-backdrop i {
+  position: absolute;
+  top: 51%;
+  left: 50%;
+  width: min(70rem, 115vw);
+  aspect-ratio: 1;
+  border: 1px solid #f8fff2;
+  border-radius: 50%;
+  box-shadow: 0 0 22px #23cfc46e, inset 0 0 30px #5fefda5e;
+  background: repeating-conic-gradient(from 24deg, #286c6842 0 1deg, transparent 1deg 12deg);
+  mask-image: radial-gradient(transparent 66%, #000 69% 72%, transparent 75%);
+  --orbit-tilt: 69deg;
+  animation: studio-orbit 31s linear infinite;
+}
+.studio-backdrop i:nth-child(2) {
+  width: min(56rem, 105vw);
+  --orbit-tilt: 53deg;
+  animation-duration: 23s;
+  animation-direction: reverse;
+}
+.studio-backdrop i:nth-child(3) {
+  width: min(28rem, 75vw);
+  --orbit-tilt: 26deg;
+  background: repeating-conic-gradient(#ceb571b0 0 1deg, transparent 1deg 16deg);
+  animation-duration: 16s;
+}
+@keyframes studio-orbit {
+  from { transform: translate(-50%,-50%) rotateX(var(--orbit-tilt)) rotateZ(0deg); }
+  to { transform: translate(-50%,-50%) rotateX(var(--orbit-tilt)) rotateZ(360deg); }
+}
+#app { isolation: isolate; position: relative; }
+.studio-course {
+  padding: clamp(16px, 3vw, 38px);
+  border-radius: 24px;
+  background: linear-gradient(130deg,#fffff3e8,#f6ffefe8 65%,#ffffef71);
+  box-shadow: 0 16px 34px -24px #244e45a0;
+}
+.studio-header { background: #fffff5df; border-radius: 20px; padding-inline: 14px; }
+.exam-identity {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .25rem .65rem;
+  font-size: clamp(1.08rem, 3vw, 1.6rem);
+  overflow-wrap: anywhere;
+}
+.exam-identity bdi { font-size: .85em; font-variant-numeric: tabular-nums; }
+.studio-backdrop + #app:has(.examLayout) { background: #f1fbf1c9; min-height: 100dvh; }
+
 .studio-shell { max-width: 1380px; padding-inline: clamp(16px, 4vw, 54px); }
 .studio-header { padding-block: 14px 18px; border-bottom: 1px solid #cad9d0; }
 .studio-header .landing-brand { min-width: 0; }
@@ -36,15 +91,16 @@ body {
 .studio-home {
   display: grid;
   grid-template-columns: minmax(0, 1.32fr) minmax(325px, .85fr);
-  grid-template-areas: "course login" "visual login";
-  align-items: start;
+  grid-template-areas: "course login";
+  align-items: center;
+  min-height: min(680px, 83vh);
   column-gap: clamp(28px, 5vw, 78px);
   row-gap: clamp(15px, 2vw, 27px);
   padding: clamp(23px, 3.8vw, 52px) 0 40px;
 }
 [dir=rtl] .studio-home {
   grid-template-columns: minmax(325px, .85fr) minmax(0, 1.32fr);
-  grid-template-areas: "login course" "login visual";
+  grid-template-areas: "login course";
 }
 .studio-course { grid-area: course; min-width: 0; }
 .studio-context {
@@ -68,32 +124,12 @@ body {
 [dir=rtl] .studio-context, [dir=rtl] .studio-course h1 { letter-spacing: normal; }
 [dir=rtl] .studio-course h1 { line-height: 1.17; }
 .studio-cohort { color: var(--studio-muted); margin-block: .8rem 0; font-weight: 670; }
-.studio-visual {
-  grid-area: visual;
-  min-width: 0;
-  margin: 0;
-  border: 1px solid #bfd3c6;
-  border-radius: 24px;
-  padding: 5px;
-  background: #fbfff5;
-  box-shadow: 0 4px #c8d8cf, 0 7px #d9c799, 0 20px 32px -18px #43675c71;
-}
-.studio-scene {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1.63;
-  object-fit: cover;
-  object-position: 50% 52%;
-  border-radius: 19px 19px 9px 9px;
-  background: #e6f3eb;
-}
 .studio-credit {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: .35rem 1rem;
-  padding: .62rem .85rem .45rem;
+  padding: .8rem 0 0;
   color: var(--studio-muted);
   font-size: .85rem;
 }
@@ -226,7 +262,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media (max-width: 760px) {
   .studio-home, [dir=rtl] .studio-home {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "course" "login" "visual";
+    grid-template-areas: "course" "login";
+    min-height: 0;
     gap: 21px;
   }
   .studio-header { flex-wrap: wrap; }
@@ -243,6 +280,86 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .studio-identity { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .studio-backdrop i {
+    animation: none;
+    transform: translate(-50%,-50%) rotateX(var(--orbit-tilt));
+  }
   button, .btn { transition: none; }
   button:hover, .btn:hover { transform: none; }
+}
+
+/* The code window uses a real textarea with a synchronized syntax layer. */
+.python-editor {
+  border: 1px solid #718584;
+  border-radius: 14px 14px 10px 10px;
+  overflow: hidden;
+  box-shadow: 0 4px #cadaab, 0 12px 22px -15px #172a24;
+  background: #242932;
+  color: #f0f5ee;
+  font: .93rem/1.65 Consolas, "Liberation Mono", monospace;
+}
+.editor-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 9px 4px 12px;
+  border-bottom: 1px solid #525a58;
+  background: linear-gradient(120deg,#393e42,#2d3e39);
+  color: #eddb8e;
+}
+.editor-toolbar button {
+  padding: .25rem .6rem;
+  min-height: 36px;
+  color: #f5fff3;
+  background: #41534e;
+  border: 1px solid #899b8b;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+}
+.editor-body { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+.editor-surface { position: relative; min-width: 0; }
+.editor-body pre, .examLayout .python-editor textarea {
+  box-sizing: border-box;
+  min-height: 0;
+  height: 228px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  tab-size: 4;
+  white-space: pre;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.editor-lines {
+  min-width: 3ch;
+  border-inline-end: 1px solid #485555 !important;
+  color: #b4c0c0;
+  text-align: end;
+}
+.editor-highlight { position: absolute; inset: 0; pointer-events: none; }
+.examLayout .python-editor textarea {
+  position: relative;
+  display: block;
+  width: 100%;
+  resize: none;
+  color: transparent;
+  caret-color: #fff8cc;
+  -webkit-text-fill-color: transparent;
+  box-shadow: none;
+}
+.examLayout .python-editor textarea:focus-visible { outline-offset: -3px; outline-color: #a4e8c2; }
+.examLayout .python-editor textarea::selection { background: #78b19666; }
+.syntax-keyword { color: #ff8eb0; }
+.syntax-string { color: #b8e77a; }
+.syntax-comment { color: #a9b8b2; }
+.syntax-number { color: #d1afff; }
+.syntax-builtin { color: #86e2ff; }
+@media (forced-colors: active) {
+  .editor-highlight { visibility: hidden; }
+  .examLayout .python-editor textarea { color: CanvasText; caret-color: CanvasText; -webkit-text-fill-color: currentColor; }
 }
