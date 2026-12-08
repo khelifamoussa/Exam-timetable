@@ -1,7 +1,7 @@
 (function(root){
 'use strict';
 class AdmissionClient{
- constructor(endpoint){this.endpoint=endpoint;this.offset=0;this.credentials=null;this.version=0;}
+ constructor(endpoint,demoId){this.endpoint=endpoint;this.demoId=demoId;this.offset=0;this.credentials=null;this.version=0;}
  now(){return Date.now()+this.offset;}
  async request(action,event,payload={},accessToken,credentials=this.credentials){
   if(!this.endpoint)throw Error('backend_not_configured');
@@ -10,7 +10,7 @@ class AdmissionClient{
   if(r.error)throw Error(r.error);if(!response.ok)throw Error('connection_error');
   if(r.serverNow)this.offset=Date.parse(r.serverNow)-Date.now();return r;
  }
- identify(name,mat){this.credentials={name,mat,token:crypto.randomUUID()};}
+ identify(name,mat){this.credentials={name,mat,token:crypto.randomUUID(),demoId:this.demoId||undefined};}
  book(event,name,mat){
   return this.request('book',event,{},null,{name,mat,token:crypto.randomUUID()});
  }
@@ -23,8 +23,8 @@ class AdmissionClient{
  setGrade(event,id,scores,reason,jwt){return this.request('set_grade',event,{admissionId:id,scores,reason},jwt);}
  setReview(event,id,allowed,jwt){return this.request('set_review',event,{admissionId:id,allowed},jwt);}
  assignTeacher(event,email,jwt){return this.request('assign_teacher',event,{email},jwt);}
- events(){return this.request('events',null);}
- async checkin(event,name,mat){await this.flush();this.credentials={name,mat,token:crypto.randomUUID()};this.version=0;return this.request('checkin',event);}
+ events(){return this.request('events',null,this.demoId?{demoId:this.demoId}:{},null,null);}
+ async checkin(event,name,mat){await this.flush();this.credentials={name,mat,token:crypto.randomUUID(),demoId:this.demoId||undefined};this.version=0;return this.request('checkin',event);}
  pending(){try{return JSON.parse(localStorage.getItem('pme_admission_outbox')||'[]');}catch{return [];}}
  queue(op){localStorage.setItem('pme_admission_outbox',JSON.stringify(this.pending().filter(x=>x.credentials.token!==op.credentials.token).concat(op)));}
  async flush(){for(const op of this.pending()){try{await this.sendTerminal(op);}catch(e){if(!['account_in_use','attempt_closed','admission_not_found'].includes(e.message))throw e;localStorage.setItem('pme_admission_outbox',JSON.stringify(this.pending().filter(x=>x.credentials.token!==op.credentials.token)));}}}
@@ -36,6 +36,7 @@ class AdmissionClient{
  save(event,answers){return this.request('save',event,{answers,version:++this.version});}
  finish(event,answers){return this.terminal('finish',event,answers);}
  staffEvents(jwt){return this.request('staff_events',null,{},jwt);}
+ launchDemo(jwt){return this.request('launch_demo',null,{},jwt);}
  createEvent(payload,jwt){return this.request('manage_event',null,payload,jwt);}
  retry(event,id,jwt){return this.request('retry',event,{admissionId:id},jwt);}
  roster(event,jwt){return this.request('roster',event,{},jwt);}
