@@ -14,7 +14,7 @@ function remark(row){
  const used=attempts(row);
  const state={
   active:'يجتاز الاختبار',left:'أُغلقت المحاولة عند مغادرة الواجهة',
-  completed:row.finishReason==='page_left'?'أُغلقت المحاولة عند مغادرة الواجهة':'سلّم الاختبار وطلب الخروج',
+  completed:row.finishReason==='teacher_stop'?'أوقف الأستاذ المحاولة':row.finishReason==='page_left'?'أُغلقت المحاولة عند مغادرة الواجهة':'سلّم الاختبار وطلب الخروج',
   expired:'انتهى الوقت',approved:row.attempt===2?'سُمح بفرصة ثانية':'تأكّد الحضور',
   pending:'بانتظار تأكيد الحضور',unconfirmed:'لا يوجد تسجيل حضور'
  }[row.state]||'';
@@ -67,6 +67,7 @@ async function refreshRoster(request){
   reportEvent=slot;reportNow=Date.parse(r.serverNow);
   $('exportCsv').disabled=!lastRows.length;$('printAttendance').disabled=!lastRows.length;
   if(slot&&r.bookings){Object.assign(slot,r.bookings);showBookingActions(slot);}
+  $('reschedule').hidden=!r.canGrade||api.now()>=Date.parse(slot?.startsAt);$('extendTime').hidden=!r.canGrade||api.now()>=Date.parse(slot?.endsAt);
   const snapshot=JSON.stringify([id,r.canRetry,r.canGrade,Date.parse(r.serverNow)>=Date.parse(slot?.endsAt),r.students]);
   notice('آخر تحقق / Last sync: '+time(r.serverNow));
   if(snapshot===renderedRoster)return;
@@ -76,6 +77,11 @@ async function refreshRoster(request){
   for(const s of r.students){const row=document.createElement('tr');cell(row,s.name);cell(row,s.registration);cell(row,s.specialty||'—');cell(row,attendance(s));cell(row,attempts(s)+' / 2');cell(row,states[s.state]||s.state);cell(row,s.score==null?'—':Number(s.score).toFixed(2)+' / 15');cell(row,s.score==null?'—':s.reviewed?'مراجع / Reviewed':'آلي أولي / Provisional');cell(row,time(s.releaseAt));const exitRequested=s.state==='completed'&&s.finishReason==='student_submit';
    cell(row,exitRequested?'سلّم الاختبار وطلب الخروج / Exit requested':
     s.mayLeave?'المحاولة مغلقة / Attempt closed':'ينتظر / Wait',s.mayLeave?'good':'hold');const action=cell(row,'');
+   if(r.canGrade&&s.state==='active')actionButton(action,'إيقاف الطالب',async()=>{
+    if(confirm('إغلاق محاولة '+s.name+' وحفظ الإجابات المزامنة؟')){
+     await api.request('manage_event',id,{operation:'stop',admissionId:s.id},jwt);await refresh(true);
+    }
+   });
    if(s.state==='pending')actionButton(action,'تأكيد الحضور / Approve',async()=>{if(confirm('هل تحققت من هوية '+s.name+' ووجوده أمامك؟')){await api.approve(id,s.id,jwt);await refresh(true);}});
    if(r.canRetry&&s.attempt===1&&s.retryAvailable!==false&&['left','completed','expired'].includes(s.state))actionButton(action,'المحاولة الأخيرة / Final retry',async()=>{if(confirm('السماح بمحاولة ثانية للطالب '+s.name+' ضمن نهاية محاولته الأصلية؟')){await api.retry(id,s.id,jwt);await refresh(true);}});
    if(r.canGrade&&['left','completed','expired'].includes(s.state))actionButton(action,(s.reviewRequested?'● ':'')+'الإجابات والتنقيط / Details',()=>openDetail(s.id));
@@ -197,6 +203,17 @@ function manage(button,run){
   finally{button.disabled=false;}
  };
 }
+manage($('extendTime'),async event=>{
+ const minutes=prompt('عدد الدقائق الإضافية لهذه الدفعة');
+ if(minutes!==null)await api.request('manage_event',event.id,{operation:'extend',minutes,expectedEnd:event.endsAt},jwt);
+});
+manage($('reschedule'),async event=>{
+ const local=new Date(Date.parse(event.startsAt)+3600000).toISOString().slice(0,16);
+ const value=prompt('موعد الانطلاق بتوقيت الجزائر YYYY-MM-DDTHH:MM',local);
+ if(value===null)return;
+ if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))throw Error('صيغة الوقت غير صالحة');
+ await api.request('manage_event',event.id,{operation:'reschedule',startsAt:value+':00+01:00'},jwt);
+});
 manage($('changeRoom'),async event=>{
  const room=prompt('القاعة الجديدة',event.room)?.trim();
  if(room&&room!==event.room)await api.setRoom(event.id,room,jwt);

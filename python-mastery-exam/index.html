@@ -59,7 +59,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background-ima
 </style>
 <link rel="stylesheet" href="future.css?v=20261202-results">
 <link rel="stylesheet" href="daylight.css?v=20261206">
-<link rel="stylesheet" href="student-studio.css?v=kinetic-24">
+<link rel="stylesheet" href="student-studio.css?v=room-25">
 </head>
 <body>
 <div class="studio-backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -75,7 +75,7 @@ const demoId=new URLSearchParams(location.search).get('demo')||undefined;
 const demoRegistration=value=>value.normalize('NFKC').trim().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)%16));
 const localIdentity=mat=>demoId?'demo:'+demoId+':'+h32(mat):mat;
 var admission=new AdmissionClient(window.PME_ADMISSION_ENDPOINT,demoId);var session={now:function(){return admission.now()}};var currentEvent=null,admissionRecord=null,lobbyTimer=null,saveTimer=null;var waitingGuard={armed:false,arm:function(){this.armed=true;},disarm:function(){this.armed=false;}};
-function sessionError(e){var messages={booking_required:['يلزم حجز مؤكد قبل تسجيل الحضور.','You need a confirmed booking before check-in.'],not_approved:['لم يؤكد الحارس حضورك بعد.','Awaiting invigilator approval.'],not_started:['لم يحن موعد الانطلاق.','The exam has not started yet.'],attempt_closed:['أُغلقت المحاولة نهائيًا.','This attempt is closed.'],checkin_not_open:['يفتح طلب الدخول قبل الموعد بـ15 دقيقة.','Check-in opens 15 minutes before the start.'],exam_ended:['انتهت فترة استقبال الطلبة.','Check-in has ended.'],account_in_use:['هذا الحساب قيد الاستخدام على جهاز آخر.','This account is already in use on another device.'],attempts_exhausted:['استنفدت المحاولتين.','Both attempts have been used.'],already_completed:['تم تسليم اختبار هذا الحساب نهائيًا.','This account has already submitted its exam.'],variant_unavailable:['تعذّر تجهيز نسخة مختلفة من الأسئلة. أبلغ الأستاذ.','Could not assign a distinct set of questions. Contact your instructor.'],backend_not_configured:['خدمة تأمين الاختبار غير مفعلة بعد.','Exam session service is not configured.']};var m=messages[e.message];return m?m[lang==='ar'?0:1]:(lang==='ar'?'تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مجددًا.':'Cannot reach the server. Check your connection and try again.');}
+function sessionError(e){var messages={seat_unavailable:['لم يُعثر على دفعة مخصصة لهذا الرقم. راجع الأستاذ.','No assigned batch was found. Contact your instructor.'],wrong_batch:['اختر الدفعة المخصصة لك.','Choose your assigned batch.'],booking_required:['يلزم حجز مؤكد قبل تسجيل الحضور.','You need a confirmed booking before check-in.'],not_approved:['لم يؤكد الحارس حضورك بعد.','Awaiting invigilator approval.'],not_started:['لم يحن موعد الانطلاق.','The exam has not started yet.'],attempt_closed:['أُغلقت المحاولة نهائيًا.','This attempt is closed.'],checkin_not_open:['يفتح طلب الدخول قبل الموعد بـ15 دقيقة.','Check-in opens 15 minutes before the start.'],exam_ended:['انتهت فترة استقبال الطلبة.','Check-in has ended.'],account_in_use:['هذا الحساب قيد الاستخدام على جهاز آخر.','This account is already in use on another device.'],attempts_exhausted:['استنفدت المحاولتين.','Both attempts have been used.'],already_completed:['تم تسليم اختبار هذا الحساب نهائيًا.','This account has already submitted its exam.'],variant_unavailable:['تعذّر تجهيز نسخة مختلفة من الأسئلة. أبلغ الأستاذ.','Could not assign a distinct set of questions. Contact your instructor.'],backend_not_configured:['خدمة تأمين الاختبار غير مفعلة بعد.','Exam session service is not configured.']};var m=messages[e.message];return m?m[lang==='ar'?0:1]:(lang==='ar'?'تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مجددًا.':'Cannot reach the server. Check your connection and try again.');}
 
 var W=[1,1.5,1.5,2,2,2,2,3];
 var T={
@@ -263,8 +263,9 @@ function studentLogin(msg,draft) {
    return [firstName.value,lastName.value].map(function(part){return part.trim()}).filter(Boolean).join(' ');
  }
  function registrationValue() {
-   return demoId?demoRegistration(registration.value):registration.value.trim();
+   return demoRegistration(registration.value.trim());
  }
+ function placementLabel(slot){return [slot.title,(ar?'القاعة ':'Room ')+slot.room,(ar?'الحضور ':'Check-in ')+dateLabel(slot.checkinAt),(ar?'البداية ':'Start ')+dateLabel(slot.startsAt),(ar?'الإغلاق ':'End ')+dateLabel(slot.endsAt)].join(' · ');}
  function selectEvent() {
    return eventList.find(function(event){return event.id===document.getElementById('eventSelect').value});
  }
@@ -326,7 +327,7 @@ function studentLogin(msg,draft) {
    if(activeAction)return;
    const slot=selectEvent();
    if(!validEntry(slot))return;
-   const name=identity(),mat=registration.value.trim();
+   const name=identity(),mat=registrationValue();
    busy(reservation,ar?'جارٍ تأكيد الحجز…':'Reserving…');
    bookingStatus.hidden=true;
    document.getElementById('entranceError').hidden=true;
@@ -334,7 +335,8 @@ function studentLogin(msg,draft) {
      const result=await admission.book(slot.id,name,mat,{firstName:firstName.value.trim(),lastName:lastName.value.trim()});
      if(!reservation.isConnected)return;
      const agenda=`${dateLabel(result.checkinAt)} · ${ar?'القاعة':'Room'} ${result.room}`;
-     bookingStatus.textContent=result.state==='waitlist'
+     if(result.state==='assigned'){selector.value=result.id;selector.onchange();}
+     bookingStatus.textContent=result.state==='assigned' ? placementLabel(result) : result.state==='waitlist'
        ? (ar?'سُجّل طلبك في قائمة الانتظار. أعد التحقق بعد موافقة الأستاذ. ':'You are on the waitlist. Recheck after the instructor approves it. ')+agenda
        : (ar?'تأكد الحجز. ارجع عند فتح تسجيل الحضور. ':'Reservation confirmed. Return when check-in opens. ')+agenda;
      bookingStatus.hidden=false;
@@ -378,6 +380,14 @@ function studentLogin(msg,draft) {
        profile=verifyRoster(name,mat);
      }
      if(!profile){showError(tr('invalid'));return;}
+     if(currentEvent.assignedSeats){
+       const placement=await admission.book(currentEvent.id,name,mat,{firstName:firstName.value.trim(),lastName:lastName.value.trim()});
+       currentEvent=eventList.find(slot=>slot.id===placement.id);
+       if(!currentEvent)throw Error('seat_unavailable');
+       selector.value=placement.id;selector.onchange();details.event=placement.id;
+       bookingStatus.textContent=placementLabel(placement);bookingStatus.hidden=false;
+       if(admission.now()<Date.parse(placement.checkinAt))return;
+     }
      await enterStudent(name,profile,details);
    }catch(error){showError(sessionError(error));}
    finally{if(submit.isConnected)busy(null);}
@@ -403,6 +413,8 @@ async function loadEvents(preferred) {
    function updateInfo(){
      const event=eventList.find(item=>item.id===select.value);
      document.getElementById('bookSlot').hidden=!event?.managed||!!demoId;
+     const bookLabel=document.getElementById('bookingLabel');
+     bookLabel.textContent=bookLabel.dataset.label=event?.assignedSeats?(ar?'معرفة قاعتي ودفعتي':'Find my room and batch'):(ar?'حجز الموعد':'Reserve slot');
      if(!event){
        info.textContent=demoId
          ?(ar?'رابط التجربة منتهي أو غير متاح.':'The demo link is unavailable or expired.')
@@ -475,9 +487,9 @@ async function enterStudent(name,profile,draft){
 }
 function showLobby(mat){
  const ar=lang==='ar',student=db().students[mat];
- layout('<div class="card form"><h2>قاعة الانتظار / Waiting room</h2>'+identityMarkup(student,ar)+'<div class="notice">'+esc(currentEvent.title)+' — '+esc(currentEvent.room)+'</div><p>الانطلاق الرسمي: '+esc(dateLabel(currentEvent.startsAt))+'</p><h3 id="approvalStatus"></h3><div id="waitClock" class="timer"></div><p>ابقَ في هذه الصفحة. سيبدأ الاختبار تلقائيًا بعد موافقة الأستاذ وحلول الموعد.</p><button class="btn primary" id="beginActual" hidden>ابدأ الاختبار — 30 دقيقة</button><div id="lobbyError"></div></div>');
+ layout('<div class="card form"><h2>قاعة الانتظار / Waiting room</h2>'+identityMarkup(student,ar)+'<div class="notice">'+esc(currentEvent.title)+' — '+esc(currentEvent.room)+'</div><p>الانطلاق الرسمي: '+esc(dateLabel(currentEvent.startsAt))+'</p><h3 id="approvalStatus"></h3><div id="waitClock" class="timer"></div><p>ابقَ في هذه الصفحة. سيبدأ الاختبار تلقائيًا بعد موافقة الأستاذ وحلول الموعد.</p><button class="btn primary" id="beginActual" hidden>ابدأ الاختبار</button><div id="lobbyError"></div></div>');
  var busy=false,starting=false;
- async function poll(){if(busy||!waitingGuard.armed||document.hidden)return;busy=true;try{admissionRecord=await admission.status(currentEvent.id);if(['left','completed','expired'].includes(admissionRecord.state)){waitingGuard.disarm();clearInterval(lobbyTimer);studentLogin('أُغلقت المحاولة.');return;}var left=Math.max(0,Date.parse(currentEvent.startsAt)-admission.now());document.getElementById('approvalStatus').textContent=admissionRecord.state==='pending'?(ar?'بانتظار تأكيد الحارس لحضورك':'Waiting for the invigilator to confirm your attendance.'):(ar?'تمت الموافقة على حضورك':'Attendance confirmed.');document.getElementById('waitClock').textContent=Math.ceil(left/1000)+(ar?' ثانية حتى الموعد':' seconds until start');document.getElementById('beginActual').hidden=admissionRecord.state!=='approved'||left>0;document.getElementById('lobbyError').textContent='';if((admissionRecord.state==='approved'&&left===0)||admissionRecord.state==='active'){await document.getElementById('beginActual').onclick();}}catch(e){var el=document.getElementById('lobbyError');if(el)el.textContent=sessionError(e)+' ['+e.message+']';}finally{busy=false;}}
+ async function poll(){if(busy||!waitingGuard.armed||document.hidden)return;busy=true;try{admissionRecord=await admission.status(currentEvent.id);if(['left','completed','expired'].includes(admissionRecord.state)){waitingGuard.disarm();clearInterval(lobbyTimer);studentLogin('أُغلقت المحاولة.');return;}currentEvent.startsAt=admissionRecord.startsAt||currentEvent.startsAt;var left=Math.max(0,Date.parse(currentEvent.startsAt)-admission.now());document.getElementById('approvalStatus').textContent=admissionRecord.state==='pending'?(ar?'بانتظار تأكيد الحارس لحضورك':'Waiting for the invigilator to confirm your attendance.'):(ar?'تمت الموافقة على حضورك':'Attendance confirmed.');document.getElementById('waitClock').textContent=Math.ceil(left/1000)+(ar?' ثانية حتى الموعد':' seconds until start');document.getElementById('beginActual').hidden=admissionRecord.state!=='approved'||left>0;document.getElementById('lobbyError').textContent='';if((admissionRecord.state==='approved'&&left===0)||admissionRecord.state==='active'){await document.getElementById('beginActual').onclick();}}catch(e){var el=document.getElementById('lobbyError');if(el)el.textContent=sessionError(e)+' ['+e.message+']';}finally{busy=false;}}
  document.getElementById('beginActual').onclick=async function(){
   if(starting||document.hidden)return;
   starting=true;this.disabled=true;
@@ -725,7 +737,25 @@ document.getElementById('next').onclick=function(){
  if(qi===a.questions.length-1)confirmFinish();
  else{storeAnswer();exam(mat,id,qi+1);}
 };
-function updateTimer(){var left=Math.max(0,a.deadline-session.now()),sec=Math.ceil(left/1000),mm=Math.floor(sec/60),ss=sec%60,t=document.getElementById('timer');if(!t)return;t.textContent=String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');t.className='timer '+(sec<=300?'red':sec<=600?'amber':'');if(left<=0){clearInterval(tick);submitExam(mat,id,true)}}updateTimer();tick=setInterval(updateTimer,1000)}
+let checking=false,lastCheck=0;
+ async function syncControl(){
+  if(checking||!guard.armed||!admission.credentials||Date.now()-lastCheck<4000)return;
+  checking=true;lastCheck=Date.now();
+  const timerNode=document.getElementById('timer');
+  try{
+   const result=await admission.status(currentEvent.id);
+   if(!guard.armed||!timerNode?.isConnected)return;
+   if(result.state==='active'&&result.endsAt){
+    const deadline=Date.parse(result.endsAt);
+    if(Number.isFinite(deadline)&&deadline!==a.deadline){a.deadline=deadline;const record=getAttempt(mat,id);record.a.deadline=deadline;save(record.d);}
+   }else if(['completed','left','expired'].includes(result.state)){
+    guard.disarm();clearInterval(tick);clearTimeout(saveTimer);releaseFullscreen();
+    const record=getAttempt(mat,id);record.a.status=result.state;save(record.d);
+    studentLogin(ar?'أُغلقت المحاولة من الخادم.':'The server closed this attempt.');
+   }
+  }catch{/* Keep the last confirmed deadline while offline. */}finally{checking=false;}
+ }
+ function updateTimer(){syncControl();var left=Math.max(0,a.deadline-session.now()),sec=Math.ceil(left/1000),mm=Math.floor(sec/60),ss=sec%60,t=document.getElementById('timer');if(!t)return;t.textContent=String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');t.className='timer '+(sec<=300?'red':sec<=600?'amber':'');if(left<=0){clearInterval(tick);submitExam(mat,id,true)}}updateTimer();tick=setInterval(updateTimer,1000)}
 async function submitExam(mat,id,auto){
  var z=getAttempt(mat,id),a=z.a;if(!a||a.status!=='active')return;guard.disarm();releaseFullscreen();clearInterval(tick);clearTimeout(saveTimer);a.status='submitting';save(z.d);
  var ar=lang==='ar';

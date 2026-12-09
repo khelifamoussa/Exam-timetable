@@ -842,3 +842,9 @@ body:has(.studio-entrance) .studio-backdrop { display: none; }
   .studio-entrance .portal-console input,
   .studio-entrance .portal-console select { font-size: max(16px,1rem); min-height: 44px; }
 }
+/* A single scene behind both layers keeps the glass aligned while scrolling. */
+.cylinder-housing {background:linear-gradient(90deg,#aac7ead9,#f1f8ffd4 17%,#fffafbd6 55%,#ddd2f7c9 88%,#aba9dec9)}
+.studio-entrance .portal-console {background:linear-gradient(105deg,#eff9ffbd,#fffdf6bd 48%,#f5edffbd)}
+.studio-entrance .portal-session-strip,.studio-entrance .portal-fields {background-color:transparent}
+.studio-entrance .portal-console :is(input,select) {background-color:#fffffff0;color:#182c43}
+html:has(.examHead) {overscroll-behavior:none}
