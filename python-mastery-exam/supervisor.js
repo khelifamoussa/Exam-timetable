@@ -23,7 +23,7 @@ function remark(row){
 function clearReport(){
  lastRows=[];reportEvent=null;reportNow=null;renderedRoster=null;
  $('exportCsv').disabled=true;$('printAttendance').disabled=true;
- $('reportRows').replaceChildren();
+ $('attendanceReport').replaceChildren();
 }
 function notice(s){$('notice').textContent=s;}
 function time(t){return t?new Date(t).toLocaleString('ar-DZ',{timeZone:'Africa/Algiers'}):'—';}
@@ -263,20 +263,69 @@ function reportFields(row){
 function sortedReport(){
  return [...lastRows].sort((a,b)=>reportNames(a).join(' ').localeCompare(reportNames(b).join(' '),'ar'));
 }
-$('printAttendance').onclick=()=>{
- if(!reportEvent||!lastRows.length)return;
- const rows=sortedReport();
- $('reportExam').textContent=reportEvent.title+' · القاعة '+reportEvent.room+' · '+time(reportEvent.startsAt);
- const present=rows.filter(row=>attendance(row)==='حاضر').length;
- const absent=rows.filter(row=>attendance(row)==='غائب').length;
- $('reportCounts').textContent='حاضر '+present+' · غائب '+absent+' · غير مؤكّد '+(rows.length-present-absent)+' · آخر تحديث '+time(reportNow);
- $('reportMissing').hidden=!rows.some(row=>!row.firstName||!row.lastName||!row.registration||!row.specialty);
- $('reportRows').replaceChildren(...rows.map(row=>{
-  const tr=document.createElement('tr');reportFields(row).forEach(value=>cell(tr,value));return tr;
- }));
- document.body.classList.add('print-attendance');
- window.print();
+let reportRequest=false,reportGroups=new Map(),reportBatches=[];
+const reportDialog=$('reportDialog');
+$('printAttendance').onclick=async()=>{
+ if(reportRequest||!reportEvent||!lastRows.length)return;
+ reportRequest=true;
+ const selected=reportEvent,session=jwt;
+ try{
+  const day=value=>new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Algiers'}).format(new Date(value));
+  const slots=selected.assignedSeats?events.filter(e=>e.assignedSeats&&!e.demo&&day(e.startsAt)===day(selected.startsAt)):[selected];
+  const batches=await Promise.all(slots.map(async slot=>({slot,data:await api.roster(slot.id,session)})));
+  if(session!==jwt||reportEvent?.id!==selected.id)return;
+  reportBatches=batches;
+  const fieldset=$('reportSessions');fieldset.replaceChildren();
+  const legend=document.createElement('legend');legend.textContent='جلسات يوم الاختبار المشمولة بالمحضر';fieldset.append(legend);
+  for(const {slot} of batches){
+   const label=document.createElement('label'),check=document.createElement('input');
+   check.type='checkbox';check.checked=true;check.value=slot.id;
+   check.onchange=collectSpecialties;
+   label.append(check,document.createTextNode(' '+slot.title+' · '+time(slot.startsAt)+' · القاعة '+slot.room));fieldset.append(label);
+  }
+  collectSpecialties();
+  reportDialog.returnValue='';reportDialog.showModal();
+ }catch{notice('تعذّر تحميل محاضر جميع الدفعات. أعد المحاولة قبل الطباعة.');}
+ finally{reportRequest=false;}
 };
+function collectSpecialties(){
+ const chosen=new Set([...$('reportSessions').querySelectorAll('input:checked')].map(box=>box.value));
+  reportGroups=new Map();
+  for(const {slot,data} of reportBatches){
+   if(!chosen.has(slot.id))continue;
+   for(const row of data.attendance??data.students){
+    const specialty=row.specialty?.trim()||'تخصص غير مسجل';
+    if(!reportGroups.has(specialty))reportGroups.set(specialty,[]);
+    reportGroups.get(specialty).push({row,slot,now:Date.parse(data.serverNow)});
+   }
+  }
+  $('reportSpecialty').replaceChildren(new Option('كل التخصصات — محضر مستقل لكل تخصص',''),
+    ...[...reportGroups.keys()].sort().map(name=>new Option(name,name)));
+ reportDialog.querySelector('button[value="print"]').disabled=!reportGroups.size;
+}
+reportDialog.addEventListener('close',()=>{
+ if(reportDialog.returnValue!=='print'||!jwt)return;
+ const sheets=[];
+ for(const [specialty,entries] of reportGroups){
+  if($('reportSpecialty').value&&$('reportSpecialty').value!==specialty)continue;
+  const section=document.createElement('section');section.className='attendance-sheet';
+  const rows=entries.slice().sort((a,b)=>reportNames(a.row).join(' ').localeCompare(reportNames(b.row).join(' '),'ar'));
+  const presence=({row,slot,now})=>(row.present??Boolean(row.approvedAt))?'حاضر':now<Date.parse(slot.endsAt)?'غير مؤكّد':'غائب';
+  const present=rows.filter(entry=>presence(entry)==='حاضر').length,absent=rows.filter(entry=>presence(entry)==='غائب').length;
+  section.innerHTML='<header><p>جامعة قاصدي مرباح ورقلة · كلية العلوم التطبيقية · قسم الهندسة الكهربائية</p><h1>محضر الحضور والنتائج</h1><h2>'+esc(specialty)+'</h2><p>Advanced Python Programming · السنة الأولى ماستر · السنة الجامعية 2026–2027</p></header>'+
+   '<p>عدد المسجلين '+rows.length+' · حاضر '+present+' · غائب '+absent+' · غير مؤكّد '+(rows.length-absent-present)+'</p>'+
+   '<table><thead><tr><th>الرقم</th><th>اللقب</th><th>الاسم</th><th>رقم التسجيل</th><th>الجلسة والقاعة</th><th>الحضور</th><th>النقطة / 15</th><th>الملاحظة</th></tr></thead><tbody></tbody></table>'+
+   '<footer><span>الأستاذ المسؤول وتوقيعه</span><span>توقيع الحارس</span></footer>';
+  const tbody=section.querySelector('tbody');
+  rows.forEach((entry,index)=>{
+   const {row,slot}=entry,tr=tbody.insertRow();
+   for(const value of [index+1,...reportNames(row),row.registration||'—',slot.title+' · '+time(slot.startsAt)+' · القاعة '+slot.room,presence(entry),row.score==null?'—':Number(row.score).toFixed(2),remark(row)])cell(tr,value);
+  });
+  sheets.push(section);
+ }
+ $('attendanceReport').replaceChildren(...sheets);
+ if(sheets.length){document.body.classList.add('print-attendance');window.print();}
+});
 window.addEventListener('afterprint',()=>document.body.classList.remove('print-attendance'));
 $('exportCsv').onclick=()=>{
  if(!lastRows.length)return;

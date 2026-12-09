@@ -850,3 +850,11 @@ body:has(.studio-entrance) .studio-backdrop { display: none; }
 html:has(.examHead) {overscroll-behavior:none}
 
 .studio-entrance [hidden] {display:none!important}
+
+.studio-entrance .find-assignment {width:100%;min-height:46px;margin-block:.8rem .25rem;background:linear-gradient(110deg,#c8efff,#ece4ff);color:#26224d;border:1px solid #8799bf;font-weight:800}
+.studio-entrance .assignment-identity {grid-template-columns:1fr 1fr 1.2fr;margin-block:.5rem}
+.assignment-identity dd {overflow-wrap:anywhere}
+.examHead {position:sticky;inset-block-start:0;z-index:30}
+#examIdentity .exam-identity-name {color:#251d47;font-size:clamp(1.65rem,4vw,3rem);font-weight:900}
+#examIdentity bdi {font-size:clamp(1.2rem,3vw,1.65rem);font-weight:800;font-variant-numeric:tabular-nums}
+.examLayout .qdot.done:not(.current){background:#e5e8fa;border-color:#9ba3cf;color:#30345b}
