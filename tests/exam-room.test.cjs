@@ -22,6 +22,8 @@ test('assigned room lookup, attendance gates, instructor stop, extension and res
   assert.equal((await call('manage_event',ids[1],{operation:'stop'})).error,'forbidden');
   const start=new Date(Date.now()+300000).toISOString();
   await call('manage_event',ids[1],{operation:'reschedule',startsAt:start},true);
+  assert.equal((await call('checkin',ids[1])).error,'arrival_required');
+  assert.ok((await call('arrive',ids[1])).arrivedAt);
   const checked=await call('checkin',ids[1],{name:'Fixture',registration:'1000'});
   assert.equal(checked.state,'pending');
   assert.equal((await call('approve',ids[1],{admissionId:checked.id,presentConfirmed:true},true)).state,'approved');
@@ -38,6 +40,21 @@ test('assigned room lookup, attendance gates, instructor stop, extension and res
   assert.equal(Date.parse((await call('status',ids[1])).endsAt)-Date.parse(active.endsAt),300000);
   assert.equal((await call('manage_event',ids[1],{operation:'stop',admissionId:checked.id},true)).ok,true);
   assert.equal((await call('status',ids[1])).state,'completed');
+  const request={admissionId:checked.id};
+  assert.equal((await call('publish_score',ids[1],request,true)).error,'release_not_due');
+  await db.query("update pme_admissions set release_at=now()-interval '1 minute' where id=$1",[checked.id]);
+  assert.equal((await call('result',ids[1])).released,false);
+  assert.equal((await call('request_review',ids[1])).score,undefined);
+  assert.equal((await call('publish_score',ids[1],request)).error,'forbidden');
+  assert.equal((await call('publish_score',ids[1],request,true)).ok,true);
+  assert.equal((await call('result',ids[1])).released,true);
+  assert.equal((await call('result',ids[1])).answers,undefined);
+  const extra={studentKey:'b'.repeat(64),normalizedName:'new student',identity:{registration:'222',name:'New Student',specialty:'Networks'}};
+  assert.equal((await call('add_student',ids[0],extra)).error,'forbidden');
+  assert.equal((await call('add_student',ids[0],extra,true)).ok,true);
+  assert.equal((await call('add_student',ids[1],extra,true)).error,'already_booked');
+  assert.deepEqual((await call('my_events',null)).events.map(ev=>ev.id),[ids[1]]);
+  assert.deepEqual((await call('events',null)).events,[]);
   assert.equal((await call('save',ids[1],{answers:{},version:1})).error,'attempt_closed');
  }finally{await db.close();}
 });

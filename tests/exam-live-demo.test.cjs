@@ -27,9 +27,11 @@ test('live demo is launched by the owner, isolated from official lists and start
   assert.equal(demo.title,'PYTHON 1 — تجريبي');
   assert.equal(demo.startsAt,demo.checkinAt);
   assert.ok((await rpc('staff_events',null,{},true)).events.find(x=>x.id===demo.id).liveDemo);
-  assert.deepEqual((await rpc('events',null,{demoId:before[0].id})).events,[]);
+  assert.deepEqual(before,[]);
+  const official=(await rpc('staff_events',null,{},true)).events.find(entry=>!entry.demo);
+  assert.deepEqual((await rpc('events',null,{demoId:official.id})).events,[]);
   assert.equal((await rpc('checkin',demo.id,{})).error,'invalid_demo');
-  assert.equal((await rpc('checkin',before[0].id,{demoSession:before[0].id})).error,'invalid_demo');
+  assert.equal((await rpc('checkin',official.id,{demoSession:official.id})).error,'invalid_demo');
   assert.equal((await rpc('set_visibility',demo.id,{visible:true},true)).error,'demo_private');
   const demoOnly={demoSession:demo.id};
   const attendance=await rpc('checkin',demo.id,{...demoOnly,name:'طالب تجريبي',registration:'••••1234'});
@@ -45,7 +47,7 @@ test('live demo is launched by the owner, isolated from official lists and start
   assert.equal(attempt.questions.reduce((sum,q)=>sum+q.p,0),15);
   assert.equal((await rpc('finish',demo.id,{...demoOnly,answers:{0:'42'},version:1})).state,'completed');
   assert.equal((await rpc('result',demo.id,demoOnly)).released,true);
-  assert.equal((await rpc('result',before[0].id)).state,'not_started');
+  assert.equal((await rpc('result',official.id)).state,'not_started');
   const another=await rpc('launch_demo',null,{},true);
   assert.notEqual(another.id,demo.id);
   assert.equal((await rpc('roster',another.id,{},true)).students.length,0);

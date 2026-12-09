@@ -95,7 +95,7 @@ async function refreshRoster(request){
  }
 }
 async function openDetail(id){
- const r=await api.details($('event').value,id,jwt);currentDetail=r;const box=$('detail');box.hidden=false;
+ const eventId=$('event').value;const r=await api.details(eventId,id,jwt);currentDetail=r;const box=$('detail');box.hidden=false;
  let html='<div class="detail-head"><div><div class="eyebrow">ASSESSMENT REVIEW</div><h2>'+esc(r.name)+'</h2><p>'+esc(r.registration)+' · المحاولة / Attempt '+r.attempt+'</p></div><button id="closeDetail">إغلاق / Close</button></div>';
  html+='<div class="notice">'+(r.grade?.reviewed?'تنقيط مراجع من الأستاذ / Teacher reviewed':'تصحيح آلي أولي قائم على معايير؛ لا ينفذ كود Python ويحتاج مراجعة الإجابات المكافئة. / Provisional rubric assessment; code is not executed.')+'</div>';
  html+='<p>موعد إظهار النقطة / Release: <b>'+esc(time(r.releaseAt))+'</b></p>';
@@ -103,6 +103,12 @@ async function openDetail(id){
  html+='<label>سبب المراجعة / Revision reason <textarea id="gradeReason" maxlength="1000"></textarea></label><div class="actions"><button id="saveGrade">حفظ التنقيط / Save marks</button><button id="grantReview">'+(r.reviewAllowed?'إيقاف المعاينة / Revoke review':'السماح بالمعاينة / Allow review')+'</button><button id="printDetail">طباعة / PDF</button></div><p id="detailNotice"></p>';
  html+='<details><summary>سجل المحاولات والتعديلات / Audit history</summary>'+r.history.map(h=>'<article><b>'+esc(h.action)+'</b> — '+esc(time(h.at))+(h.snapshot?.reason?'<p>'+esc(h.snapshot.reason)+'</p>':'')+(h.action==='final_retry_authorized'?'<details><summary>المحاولة السابقة / Previous attempt</summary><pre>'+esc(JSON.stringify({answers:h.snapshot.answers,grade:h.snapshot.grade,finished_at:h.snapshot.finished_at},null,2))+'</pre></details>':'')+'</article>').join('')+'</details>';
  box.innerHTML=html;$('closeDetail').onclick=()=>{box.hidden=true;};$('printDetail').onclick=()=>window.print();
+ if(r.canPublish){
+  actionButton(box,r.published?'نُشرت النقطة':'الموافقة على نشر نقطة هذا الطالب',async()=>{
+   await api.request('publish_score',eventId,{admissionId:id},jwt);await openDetail(id);
+  });
+  box.lastChild.disabled=r.published||Date.parse(r.serverNow)<Date.parse(r.releaseAt);
+ }
  $('grantReview').disabled=!r.reviewAllowed&&Date.parse(r.serverNow)<Date.parse(r.releaseAt);
  if($('grantReview').disabled)$('detailNotice').textContent='لا يمكن فتح المعاينة قبل موعد الساعتين. / Review is locked until release.';
  $('saveGrade').onclick=async()=>{try{const scores=[...box.querySelectorAll('.gradeInput')].map(x=>Number(x.value));await api.setGrade($('event').value,id,scores,$('gradeReason').value,jwt);await openDetail(id);await refresh();}catch(e){$('detailNotice').textContent='تحقق من النقاط وحدودها وسبب التعديل. / Check marks and reason. '+e.message;}};
@@ -163,6 +169,18 @@ $('launchDemo').onclick=async()=>{
 };
 
 $('signUp').onclick=async()=>{try{const r=await fetch(window.PME_SUPABASE_URL+'/auth/v1/signup',{method:'POST',headers:{'Content-Type':'application/json',apikey:window.PME_PUBLIC_KEY},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});if(!r.ok)throw Error();notice('أكّد بريدك ثم سجّل الدخول / Confirm your email, then sign in.');}catch{notice('تعذر إنشاء الحساب / Could not create account.');}};
+$('extraStudent').onsubmit=async e=>{
+ e.preventDefault();
+ const form=e.currentTarget,button=form.querySelector('button'),slot=selectedExam();
+ if(button.disabled)return;
+ if(!slot?.assignedSeats){$('extraStatus').textContent='اختر دفعة رسمية مخصصة للطلبة.';return;}
+ const fields=Object.fromEntries(new FormData(form));fields.registration=fields.registration.trim().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)%16));
+ if(!confirm('إضافة '+fields.firstName+' '+fields.lastName+' إلى '+slot.title+'، القاعة '+slot.room+'؟'))return;
+ button.disabled=true;
+ try{await api.request('add_student',slot.id,fields,jwt);form.reset();$('extraStatus').textContent='تم تخصيص المقعد. يمكن للطالب الآن معرفة موعده.';await refresh(true);}
+ catch(err){$('extraStatus').textContent=({already_registered:'الرقم موجود في القائمة الرسمية.',already_booked:'للطالب مقعد مخصص بالفعل.',event_unavailable:'هذه الدفعة مغلقة.',invalid_identity:'تحقق من رقم التسجيل والاسم والتخصص.'})[err.message]||'تعذرت الإضافة. '+err.message;}
+ finally{button.disabled=false;}
+};
 function parseAlgiers(value){
  if(!value)throw Error('missing_time');
  return new Date(value+':00+01:00').toISOString();
