@@ -848,3 +848,5 @@ body:has(.studio-entrance) .studio-backdrop { display: none; }
 .studio-entrance .portal-session-strip,.studio-entrance .portal-fields {background-color:transparent}
 .studio-entrance .portal-console :is(input,select) {background-color:#fffffff0;color:#182c43}
 html:has(.examHead) {overscroll-behavior:none}
+
+.studio-entrance [hidden] {display:none!important}
