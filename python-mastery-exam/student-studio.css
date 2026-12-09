@@ -858,3 +858,7 @@ html:has(.examHead) {overscroll-behavior:none}
 #examIdentity .exam-identity-name {color:#251d47;font-size:clamp(1.65rem,4vw,3rem);font-weight:900}
 #examIdentity bdi {font-size:clamp(1.2rem,3vw,1.65rem);font-weight:800;font-variant-numeric:tabular-nums}
 .examLayout .qdot.done:not(.current){background:#e5e8fa;border-color:#9ba3cf;color:#30345b}
+
+html.exam-focus-shield::after {
+  content: "";position:fixed;inset:0;z-index:2147483647;background:#eff6fa;
+}

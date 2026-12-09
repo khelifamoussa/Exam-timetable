@@ -59,14 +59,14 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background-ima
 </style>
 <link rel="stylesheet" href="future.css?v=20261202-results">
 <link rel="stylesheet" href="daylight.css?v=20261206">
-<link rel="stylesheet" href="student-studio.css?v=assignment-29">
+<link rel="stylesheet" href="student-studio.css?v=focus-31">
 </head>
 <body>
 <div class="studio-backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
 <script src="session-config.js?v=20261202"></script>
 <script src="admission-client.js?v=daylight-22"></script>
-<script src="exam-guard.js?v=daylight-22"></script>
+<script src="exam-guard.js?v=focus-31"></script>
 <script>
 (function(){
 'use strict';
@@ -571,7 +571,7 @@ async function enterStudent(name,profile,draft){
 }
 function showLobby(mat){
  const ar=lang==='ar',student=db().students[mat];
- layout('<div class="card form"><h2>قاعة الانتظار / Waiting room</h2>'+identityMarkup(student,ar)+'<div class="notice">'+esc(currentEvent.title||'Advanced Python Programming')+' — '+esc(currentEvent.room)+'</div><p>الانطلاق الرسمي: '+esc(dateLabel(currentEvent.startsAt))+'</p><h3 id="approvalStatus"></h3><div id="waitClock" class="timer"></div><p>ابقَ في هذه الصفحة. سيبدأ الاختبار تلقائيًا بعد موافقة الأستاذ وحلول الموعد.</p><button class="btn primary" id="beginActual" hidden>ابدأ الاختبار</button><div id="lobbyError"></div></div>');
+ layout('<div class="card form"><h2>قاعة الانتظار / Waiting room</h2>'+identityMarkup(student,ar)+'<div class="notice">'+esc(currentEvent.title||'Advanced Python Programming')+' — '+esc(currentEvent.room)+'</div><p>الانطلاق الرسمي: '+esc(dateLabel(currentEvent.startsAt))+'</p><h3 id="approvalStatus"></h3><div id="waitClock" class="timer"></div><p>أثناء الإجابة، قد يؤدي نقل التركيز إلى نافذة أخرى أو تصغير نافذة الهاتف إلى إغلاق المحاولة. سيبدأ الاختبار تلقائيًا بعد موافقة الأستاذ وحلول الموعد.</p><button class="btn primary" id="beginActual" hidden>ابدأ الاختبار</button><div id="lobbyError"></div></div>');
  var busy=false,starting=false;
  async function poll(){if(busy||!waitingGuard.armed||document.hidden)return;busy=true;try{admissionRecord=await admission.status(currentEvent.id);if(['left','completed','expired'].includes(admissionRecord.state)){waitingGuard.disarm();clearInterval(lobbyTimer);studentLogin('أُغلقت المحاولة.');return;}currentEvent.startsAt=admissionRecord.startsAt||currentEvent.startsAt;var left=Math.max(0,Date.parse(currentEvent.startsAt)-admission.now());document.getElementById('approvalStatus').textContent=admissionRecord.state==='pending'?(ar?'بانتظار تأكيد الحارس لحضورك':'Waiting for the invigilator to confirm your attendance.'):(ar?'تمت الموافقة على حضورك':'Attendance confirmed.');document.getElementById('waitClock').textContent=Math.ceil(left/1000)+(ar?' ثانية حتى الموعد':' seconds until start');document.getElementById('beginActual').hidden=admissionRecord.state!=='approved'||left>0;document.getElementById('lobbyError').textContent='';if((admissionRecord.state==='approved'&&left===0)||admissionRecord.state==='active'){await document.getElementById('beginActual').onclick();}}catch(e){var el=document.getElementById('lobbyError');if(el)el.textContent=sessionError(e)+' ['+e.message+']';}finally{busy=false;}}
  document.getElementById('beginActual').onclick=async function(){
@@ -735,9 +735,6 @@ function exam(mat,id,qi=0){
 const fullscreenButton=document.getElementById('examFullscreen');
 if(fullscreenButton)fullscreenButton.onclick=async()=>{
  if(fullscreenButton.disabled||!guard.armed)return;
- const prompt=ar?'عند تفعيل ملء الشاشة، يؤدي الخروج منه إلى إغلاق المحاولة. هل تريد المتابعة؟':
-  'Leaving full screen after enabling it closes the exam. Continue?';
- if(!window.confirm(prompt))return;
  fullscreenButton.disabled=true;
  try{
   await document.documentElement.requestFullscreen();

@@ -32,3 +32,22 @@ test('a browser freeze closes the exam; fullscreen departure after submission do
  doc.emit('fullscreenchange');
  assert.deepEqual(reasons,['page_frozen']);
 });
+test('a floating window that takes focus closes the visible exam once; transient focus returns safely',()=>{
+ const win=surface(),doc=surface(),reasons=[];
+ let callback,focused=false;
+ win.setTimeout=fn=>(callback=fn,1);win.clearTimeout=()=>{callback=null;};
+ doc.hasFocus=()=>focused;
+ const guard=new Guard({document:doc,window:win,onCancel:r=>reasons.push(r)});
+ guard.arm({id:1});win.emit('blur');focused=true;win.emit('focus');assert.equal(callback,null);
+ focused=false;win.emit('blur');callback();win.emit('pagehide');
+ assert.deepEqual(reasons,['window_focus_lost']);
+});
+test('touch resize guard preserves keyboard changes and rotation, and catches substantial split screen resizing',()=>{
+ const win=surface(),doc=surface(),reasons=[];
+ Object.assign(win,{innerWidth:400,outerHeight:800,screen:{orientation:{type:'portrait-primary'}},matchMedia:()=>({matches:true})});
+ const guard=new Guard({document:doc,window:win,onCancel:r=>reasons.push(r)});
+ guard.arm({id:1});doc.activeElement={matches:()=>true};win.outerHeight=480;win.emit('resize');
+ win.screen.orientation.type='landscape-primary';win.innerWidth=800;win.outerHeight=400;win.emit('resize');
+ assert.deepEqual(reasons,[]);guard.arm({id:1});win.innerWidth=500;win.emit('resize');
+ assert.deepEqual(reasons,['window_reduced']);
+});
