@@ -24,7 +24,7 @@ body { color: var(--studio-ink); background: #e6eddf; }
   left: 50%;
   width: min(100%, 2200px);
   aspect-ratio: 3 / 2;
-  background: url("assets/python-radial-lab.webp") center / cover no-repeat;
+  background: url("assets/python-daylight-lab.webp") center / cover no-repeat;
   opacity: .55;
   transform-origin: center;
   animation: panorama-depth 18s ease-in-out infinite alternate;
@@ -349,8 +349,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   border-radius: 14px 14px 10px 10px;
   overflow: hidden;
   box-shadow: 0 4px #cadaab, 0 12px 22px -15px #172a24;
-  background: #242932;
-  color: #f0f5ee;
+  background: #f7fcff;
+  color: #163947;
   font: .93rem/1.65 Consolas, "Liberation Mono", monospace;
 }
 .editor-toolbar {
@@ -359,16 +359,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   align-items: center;
   min-height: 44px;
   padding: 4px 9px 4px 12px;
-  border-bottom: 1px solid #525a58;
-  background: linear-gradient(120deg,#393e42,#2d3e39);
-  color: #eddb8e;
+  border-bottom: 1px solid #aacdd5;
+  background: linear-gradient(120deg,#e9faff,#ecfaef);
+  color: #674713;
 }
 .editor-toolbar button {
   padding: .25rem .6rem;
   min-height: 36px;
-  color: #f5fff3;
-  background: #41534e;
-  border: 1px solid #899b8b;
+  color: #194859;
+  background: #e4f7f3;
+  border: 1px solid #76aab4;
   border-radius: 6px;
   cursor: pointer;
   font: inherit;
@@ -392,8 +392,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .editor-lines {
   min-width: 3ch;
-  border-inline-end: 1px solid #485555 !important;
-  color: #b4c0c0;
+  border-inline-end: 1px solid #b7ced2 !important;
+  color: #4d6770;
   text-align: end;
 }
 .editor-highlight { position: absolute; inset: 0; pointer-events: none; }
@@ -403,17 +403,17 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   width: 100%;
   resize: none;
   color: transparent;
-  caret-color: #fff8cc;
+  caret-color: #155261;
   -webkit-text-fill-color: transparent;
   box-shadow: none;
 }
 .examLayout .python-editor textarea:focus-visible { outline-offset: -3px; outline-color: #a4e8c2; }
-.examLayout .python-editor textarea::selection { background: #78b19666; }
-.syntax-keyword { color: #ff8eb0; }
-.syntax-string { color: #b8e77a; }
-.syntax-comment { color: #a9b8b2; }
-.syntax-number { color: #d1afff; }
-.syntax-builtin { color: #86e2ff; }
+.examLayout .python-editor textarea::selection { background: #64c4dd42; }
+.syntax-keyword { color: #982257; }
+.syntax-string { color: #195d36; }
+.syntax-comment { color: #516971; }
+.syntax-number { color: #6743a2; }
+.syntax-builtin { color: #075877; }
 @media (forced-colors: active) {
   .editor-highlight { visibility: hidden; }
   .examLayout .python-editor textarea { color: CanvasText; caret-color: CanvasText; -webkit-text-fill-color: currentColor; }
@@ -821,84 +821,82 @@ body:has(.studio-entrance) {
 }
 
 /* Glass instrument panel aligned with the projection frame in the reference scene. */
-body:has(.studio-entrance) { background: #10222a; }
+body:has(.studio-entrance) {
+  background: radial-gradient(ellipse at 34% 20%,#fff9e5,#edfdfc 64%,#d8f7f7);
+}
 .studio-entrance .studio-header {
-  color: #eafbff;
-  background: linear-gradient(120deg,#132b33,#20414a);
-  border-color: #4c8792;
-  box-shadow: 0 3px #a68a4f;
+  color: #173c47;
+  background: linear-gradient(120deg,#fffffa,#e5faf9);
+  border-color: #86c5ce;
+  box-shadow: 0 3px #cfa76a;
   padding-block: .42rem;
 }
-.studio-entrance .studio-header .landing-brand :is(b,small) { color: #e8f7fa; }
+.studio-entrance .studio-header .landing-brand :is(b,small) { color: #204955; }
 .studio-entrance .studio-home {
   padding: .85rem;
   margin-block: 16px 24px;
-  background: #132a33;
-  border-color: #6c9c9e;
-  box-shadow: 0 3px #a78a50,0 18px 43px -22px #000a;
-  color: #f0fcff;
+  background: #e5fcfa;
+  border-color: #86c6cc;
+  box-shadow: 0 3px #cfa85c,0 18px 43px -22px #3576819c;
+  color: #183e49;
 }
 .studio-entrance .studio-course,
 .studio-entrance .portal-console {
-  color: #f0fcff;
-  border: 1px solid #6edfedaf;
+  color: #183e49;
+  border: 1px solid #6cbfcbbb;
   border-radius: 20px 8px;
-  background: linear-gradient(140deg,#173845f4,#12313aeb);
-  box-shadow: inset 0 0 0 2px #ffd98428,0 0 19px #37c6d447;
+  background: linear-gradient(140deg,#fffffaf8,#e7faf9f2);
+  box-shadow: inset 0 0 0 2px #ffeec35c,0 0 19px #37c6d447;
 }
-.studio-entrance .studio-course h1 {
-  color: #ffe5a1;
-  line-height: 1.32;
-  text-shadow: 0 2px 8px #000c;
-}
-.studio-entrance .studio-course h1 bdi { color: inherit; }
-.studio-entrance .studio-course :is(.studio-context,.studio-cohort,.studio-credit,.studio-credit span:last-child) { color: #e3f8f9; }
-.studio-entrance .portal-console h2 { color: #eafeff; }
+.studio-entrance .studio-course h1 { color: #204957; line-height: 1.32; text-shadow: 0 1px #fff; }
+.studio-entrance .studio-course h1 bdi { color: #805313; }
+.studio-entrance .studio-course :is(.studio-context,.studio-cohort,.studio-credit,.studio-credit span:last-child) { color: #315763; }
+.studio-entrance .portal-console h2 { color: #1a4a58; }
 .studio-entrance .portal-console :is(input,select) {
-  color: #f4feff;
-  background: #173541f5;
-  border-color: #77d9e6;
-  box-shadow: inset 0 0 9px #26dff011,0 0 8px #26dff031;
+  color: #173a45;
+  background: #fffef9f7;
+  border-color: #62aab7;
+  box-shadow: inset 0 0 9px #26dff011,0 0 8px #0ab9c831;
 }
-.studio-entrance .portal-console select option { background: #173541; color: white; }
+.studio-entrance .portal-console select option { background: #f2fcfc; color: #173a45; }
 .studio-entrance .studio-info {
-  color: #dbf6f7;
-  background: #102b37e8;
-  border-color: #5db6c6;
+  color: #284f59;
+  background: #edfcfbee;
+  border-color: #78b9c2;
 }
-.studio-entrance .portal-session-date, .studio-entrance .portal-schedule dd { color: #f7e5b3; }
-.studio-entrance .portal-schedule > div { background: #214753d9; }
+.studio-entrance .portal-session-date, .studio-entrance .portal-schedule dd { color: #62430c; }
+.studio-entrance .portal-schedule > div { background: #fffff9eb; }
 .portal-session-strip, .portal-fields { display: grid; gap: .5rem; min-width: 0; }
 .portal-feedback:has([hidden]:first-child + [hidden]) { display: none; }
 .portal-feedback p { margin: 0; }
 .studio-entrance .portal-command-bar {
-  border-color: #7cbdc457;
-  background: linear-gradient(115deg,#233e48d6,#102933f0);
+  border-color: #70b5bc7c;
+  background: linear-gradient(115deg,#f1fffcda,#dff7f6f2);
 }
 .studio-entrance .portal-command-bar #go {
-  color: #effff4;
-  background: linear-gradient(150deg,#145735,#296a46);
-  border-color: #91ffb9;
-  box-shadow: inset 0 0 10px #76ffc68f,0 0 13px #63ff9c8c;
+  color: #134631;
+  background: linear-gradient(150deg,#e0ffeb,#91e5b4);
+  border-color: #5ca07c;
+  box-shadow: inset 0 0 10px #d5ffe38f,0 0 13px #80d6a18c;
 }
 .studio-entrance .portal-command-bar #bookSlot {
-  color: #fff3d3;
-  background: linear-gradient(150deg,#664613,#94671f);
-  border-color: #ffde8c;
-  box-shadow: inset 0 0 10px #ffd17889,0 0 13px #ffcc617a;
+  color: #614109;
+  background: linear-gradient(150deg,#fffae7,#ffdc7a);
+  border-color: #bd8e3d;
+  box-shadow: inset 0 0 10px #fff3b989,0 0 13px #ffc85b7a;
 }
 .studio-entrance .portal-command-bar #myResults {
-  color: #eaffff;
-  background: linear-gradient(150deg,#144d61,#215c71);
-  border-color: #8eefff;
-  box-shadow: inset 0 0 10px #6ff0ff77,0 0 13px #56e0ff7a;
+  color: #144657;
+  background: linear-gradient(150deg,#eaffff,#9fe6f7);
+  border-color: #63a9bb;
+  box-shadow: inset 0 0 10px #d0fbff,0 0 13px #61cee77a;
 }
 .studio-entrance .portal-command-bar .btn { border-radius: 3px 12px; }
 .studio-entrance .portal-command-bar .btn:focus-visible {
-  outline-color: #fff2b4;
-  box-shadow: 0 0 0 3px #0a202b,0 0 0 5px #fbe5a3;
+  outline-color: #155f72;
+  box-shadow: 0 0 0 3px #fcfffa,0 0 0 5px #61d7e0;
 }
-.studio-entrance .studio-home .portal-console :is(input,select):focus-visible { outline-color: #ffe7a4; }
+.studio-entrance .studio-home .portal-console :is(input,select):focus-visible { outline-color: #176379; }
 .portal-scene { height: 100%; mask-image: none; }
 .portal-scene img { height: 100%; object-fit: cover; object-position: center; mask-image: none; }
 .portal-scene::after { background: linear-gradient(0deg,#0001,transparent 24%); }
@@ -919,7 +917,7 @@ body:has(.studio-entrance) { background: #10222a; }
     padding: .2rem .45rem;
     text-align: center;
     border: 0;
-    background: linear-gradient(90deg,transparent,#102831a6,transparent);
+    background: linear-gradient(90deg,transparent,#fffef5c7 21%,#edfdfbc9 79%,transparent);
     box-shadow: none;
   }
   .studio-entrance .studio-course h1 { font-size: clamp(1rem,1.8vw,1.92rem); }
@@ -949,7 +947,12 @@ body:has(.studio-entrance) { background: #10222a; }
   .portal-fields .studio-identity { gap: .3rem; }
   .portal-fields .studio-identity:not([hidden]) { grid-template-columns: 1fr; }
   .studio-entrance .portal-fields :is(input,select) { min-height: 35px; padding-block: 4px; }
-  .studio-entrance .portal-fields label { font-size: .78rem; }
+  .studio-entrance .portal-fields label {
+    font-size: .78rem;
+    background: linear-gradient(90deg,#fbfffd92,#fffff9ef);
+    padding-inline: .25rem;
+    border-radius: 7px;
+  }
   .studio-entrance .portal-session-strip label { font-size: .8rem; }
   .studio-entrance .portal-session-strip select { min-height: 36px; padding-block: 5px; }
   .studio-entrance .portal-session-strip .studio-info { padding: .22rem .48rem; }
@@ -988,4 +991,16 @@ body:has(.studio-entrance) { background: #10222a; }
   .lab-orbit:nth-child(2) { top: 8%; left: 16%; width: 68%; height: 12%; }
   .studio-entrance .studio-course h1 { font-size: clamp(1.33rem,5.55vw,2.55rem); }
   .portal-fields { display: grid; gap: .55rem; }
+}
+
+.exam-fullscreen {
+  min-height: 44px;
+  border: 1px solid #80bac5;
+  background: linear-gradient(130deg,#f4fdff,#d8f2f6);
+  color: #164656;
+  font-size: .84rem;
+}
+@media (max-width: 570px) {
+  .exam-controls { flex-wrap: wrap; }
+  .exam-fullscreen { font-size: .75rem; padding-inline: .48rem; }
 }

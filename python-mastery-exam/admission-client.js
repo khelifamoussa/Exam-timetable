@@ -26,9 +26,10 @@ class AdmissionClient{
  events(){return this.request('events',null,this.demoId?{demoId:this.demoId}:{},null,null);}
  async checkin(event,name,mat,identity){await this.flush();this.credentials={name,mat,token:crypto.randomUUID(),demoId:this.demoId||undefined};this.version=0;return this.request('checkin',event,identity);}
  pending(){try{return JSON.parse(localStorage.getItem('pme_admission_outbox')||'[]');}catch{return [];}}
- queue(op){localStorage.setItem('pme_admission_outbox',JSON.stringify(this.pending().filter(x=>x.credentials.token!==op.credentials.token).concat(op)));}
- async flush(){for(const op of this.pending()){try{await this.sendTerminal(op);}catch(e){if(!['account_in_use','attempt_closed','admission_not_found'].includes(e.message))throw e;localStorage.setItem('pme_admission_outbox',JSON.stringify(this.pending().filter(x=>x.credentials.token!==op.credentials.token)));}}}
- async sendTerminal(op){const r=await this.request(op.action,op.event,op.payload,null,op.credentials);localStorage.setItem('pme_admission_outbox',JSON.stringify(this.pending().filter(x=>JSON.stringify(x)!==JSON.stringify(op))));return r;}
+ persistPending(ops){try{localStorage.setItem('pme_admission_outbox',JSON.stringify(ops));}catch{/* A storage failure must not prevent network delivery. */}}
+ queue(op){this.persistPending(this.pending().filter(x=>x.credentials.token!==op.credentials.token).concat(op));}
+ async flush(){for(const op of this.pending()){try{await this.sendTerminal(op);}catch(e){if(!['account_in_use','attempt_closed','admission_not_found'].includes(e.message))throw e;this.persistPending(this.pending().filter(x=>x.credentials.token!==op.credentials.token));}}}
+ async sendTerminal(op){const r=await this.request(op.action,op.event,op.payload,null,op.credentials);this.persistPending(this.pending().filter(x=>x.credentials.token!==op.credentials.token||x.payload.version!==op.payload.version));return r;}
  terminal(action,event,answers){const op={action,event,payload:{answers,version:++this.version},credentials:{...this.credentials}};this.queue(op);return this.sendTerminal(op);}
  leave(event,answers){return this.terminal('leave',event,answers);}
  status(event){return this.request('status',event);}
