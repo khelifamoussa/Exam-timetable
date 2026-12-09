@@ -1,10 +1,26 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f9f6">
-<title>Advanced Python Programming · Digital Examination Platform</title>
+<title>اختبار البرمجة المتقدمة بلغة Python · جامعة ورقلة</title>
+<meta name="description" content="منصة الاختبارات الرقمية لطلبة السنة الأولى ماستر في الهندسة الكهربائية، جامعة قاصدي مرباح ورقلة.">
+<link rel="canonical" href="https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_DZ">
+<meta property="og:title" content="اختبار البرمجة المتقدمة بلغة Python">
+<meta property="og:description" content="منصة الاختبارات الرقمية لطلبة السنة الأولى ماستر في الهندسة الكهربائية، جامعة قاصدي مرباح ورقلة.">
+<meta property="og:url" content="https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/">
+<meta property="og:image" content="https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/assets/python-department-card-v1.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="شعار Python المجسّم داخل مختبر الهندسة الكهربائية">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="اختبار البرمجة المتقدمة بلغة Python">
+<meta name="twitter:description" content="منصة الاختبارات الرقمية لطلبة السنة الأولى ماستر في الهندسة الكهربائية، جامعة قاصدي مرباح ورقلة.">
+<meta name="twitter:image" content="https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/assets/python-department-card-v1.jpg">
 <style>
 :root{--bg:#06111f;--bg2:#0a1d31;--card:rgba(13,38,60,.86);--card2:#102b44;--ink:#f4fbff;--muted:#95b6c9;--cyan:#38e6ff;--emer:#29dda1;--gold:#e3be63;--red:#ff6f78;--amber:#ffbd59;--line:rgba(149,205,230,.18);--ivory:#f8f5e9}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,"Segoe UI",sans-serif;color:var(--ink);background:radial-gradient(circle at 15% 0%,#123e61 0,transparent 32%),radial-gradient(circle at 100% 20%,#0b5048 0,transparent 24%),linear-gradient(150deg,var(--bg),#071827 54%,#07131f);min-height:100vh}
@@ -43,7 +59,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background-ima
 </style>
 <link rel="stylesheet" href="future.css?v=20261202-results">
 <link rel="stylesheet" href="daylight.css?v=20261206">
-<link rel="stylesheet" href="student-studio.css?v=cinematic-16">
+<link rel="stylesheet" href="student-studio.css?v=portal-17">
 </head>
 <body>
 <div class="studio-backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -67,7 +83,7 @@ var T={
 en:{student:'Student Portal',admin:'Administrator',open:'SUPERVISED ASSESSMENT · STAY ON THIS PAGE',title:'PYTHON MASTERY EXAM',sub:'AI Assessment Lab · Kasdi Merbah University of Ouargla',desc:'A supervised Python assessment. Check in, obtain invigilator approval and wait for the official start. Leaving the page saves and permanently closes your attempt.',login:'Student Login',name:'Full name',mat:'Registration number',start:'START EXAM',resume:'RESUME ACTIVE ATTEMPT',newAttempt:'USE FINAL ATTEMPT',rules:'Check in 15 minutes early. Wait for in-person invigilator approval and the official start. You have 30 minutes from your actual start. Leaving, hiding or refreshing the page saves and closes the attempt. Only the assigned staff may authorize one final retry.',invalid:'Name and registration number do not match the official M1 roster. Check spelling exactly as listed, in Latin or Arabic.',question:'Question',prev:'Previous',next:'Next',submit:'SUBMIT FINAL ANSWERS',flag:'Flag for review',saved:'Saved locally',attempt:'Attempt',minutes:'minutes',final:'FINAL SCORE',completed:'Submission completed and locked.',request:'REQUEST ANSWER REVIEW',pending:'Pending Administrator Approval',back:'Back to home',adminLogin:'Administrator Access',pin:'Administrator PIN',createPin:'Create administrator PIN',enterPin:'Enter PIN',dashboard:'Dashboard',reviews:'Review requests',policy:'Review policy',diagnostics:'Diagnostics',logout:'Logout',allow:'ALLOW REVIEW',deny:'DENY REQUEST',showAnswers:'Student answers',showScores:'Score per question',showMistakes:'Detected mistakes',showOutput:'Expected output',showCorrected:'Corrected code',showModel:'Reference answer',showAI:'AI feedback',duration:'Review availability',ten:'10 minutes',thirty:'30 minutes',hour:'1 hour',permanent:'Permanent',approved:'Review approved',denied:'Request denied',demoWarn:'Session ownership and attempt limits are enforced on the server. This administrator panel still shows this browser’s local results and review actions only.',noResults:'No local submissions yet.',status:'Status',score:'Score',identity:'Identity',specialty:'Specialty',group:'Group',reviewPage:'EXAM REVIEW',close:'Close',setup:'First-time admin setup',setPin:'SET PIN',wrongPin:'Incorrect PIN',run:'Run/Check locally',ai:'AI provider: not configured (deterministic grading active)',language:'العربية'},
 ar:{student:'بوابة الطالب',admin:'المسؤول',open:'اختبار مراقب · ابق داخل صفحة الاختبار',title:'اختبار الإتقان في برمجة بايثون',sub:'مختبر التقييم الذكي · جامعة قاصدي مرباح ورقلة',desc:'تقييم تطبيقي للفهم وتصحيح الأخطاء وتعديل الكود والتحكم فيه. يجب البقاء داخل صفحة الاختبار. الانتقال إلى تطبيق أو تبويب آخر أو قفل الشاشة أو مغادرة الصفحة يحفظ الإجابات ويغلق المحاولة نهائيًا.',login:'دخول الطالب',name:'الاسم واللقب',mat:'رقم التسجيل',start:'ابدأ الاختبار',resume:'استئناف المحاولة الحالية',newAttempt:'استخدام المحاولة الأخيرة',rules:'الحضور قبل الموعد بـ15 دقيقة. انتظر موافقة الحارس وموعد الانطلاق. مدتك 30 دقيقة من بدايتك الفعلية. مغادرة الصفحة أو إخفاؤها أو تحديثها يحفظ الإجابات ويغلق المحاولة نهائيًا. لا تتاح محاولة أخيرة إلا بإذن المسؤول أو الحارس.',invalid:'الاسم ورقم التسجيل غير متطابقين مع القائمة الرسمية لطلبة السنة الأولى ماستر. تحقق من كتابة الاسم كما هو في القائمة بالعربية أو اللاتينية.',question:'السؤال',prev:'السابق',next:'التالي',submit:'إرسال الإجابات النهائية',flag:'مراجعة لاحقًا',saved:'محفوظ محليًا',attempt:'المحاولة',minutes:'دقيقة',final:'العلامة النهائية',completed:'تم إرسال الاختبار وقفل الإجابات.',request:'طلب معاينة الإجابة',pending:'في انتظار موافقة المسؤول',back:'العودة للرئيسية',adminLogin:'دخول المسؤول',pin:'الرمز الإداري',createPin:'إنشاء رمز المسؤول',enterPin:'أدخل الرمز',dashboard:'لوحة المتابعة',reviews:'طلبات المعاينة',policy:'سياسة المعاينة',diagnostics:'التشخيص',logout:'خروج',allow:'السماح بالمعاينة',deny:'رفض الطلب',showAnswers:'إجابات الطالب',showScores:'علامة كل سؤال',showMistakes:'الأخطاء المكتشفة',showOutput:'الناتج الصحيح',showCorrected:'الكود المصحح',showModel:'الحل النموذجي',showAI:'ملاحظات وكيل الذكاء الاصطناعي',duration:'مدة المعاينة',ten:'10 دقائق',thirty:'30 دقيقة',hour:'ساعة واحدة',permanent:'دائم',approved:'تم السماح بالمعاينة',denied:'تم رفض الطلب',demoWarn:'ملكية الجلسة وعدد المحاولات مضبوطان على الخادم. لوحة المسؤول الحالية تعرض النتائج وقرارات المعاينة المحفوظة في هذا المتصفح فقط.',noResults:'لا توجد نتائج محلية بعد.',status:'الحالة',score:'العلامة',identity:'الهوية',specialty:'التخصص',group:'الفوج',reviewPage:'مراجعة الاختبار',close:'إغلاق',setup:'إعداد المسؤول لأول مرة',setPin:'حفظ الرمز',wrongPin:'الرمز غير صحيح',run:'فحص محلي',ai:'وكيل AI غير مربوط بعد؛ المصحح الحتمي يعمل',language:'English'}
 };
-var lang=localStorage.getItem('pme_lang')||'en';
+var lang=localStorage.getItem('pme_lang')||'ar';
 var app=document.getElementById('app');
 function tr(k){return (T[lang]&&T[lang][k])||T.en[k]||k}
 function db(){try{return JSON.parse(localStorage.getItem(STORE)||'{}')}catch(e){return {}}}
@@ -95,7 +111,7 @@ function layout(body, isEntrance, onLanguageChange) {
     <button type="button" class="btn ${isEntrance?'landing-secondary':'ghost'}" id="langBtn" lang="${ar?'en':'ar'}">${esc(tr('language'))}</button>
    </nav></header>`;
  app.innerHTML=isEntrance
-   ? `<div class="shell studio-shell">${header}${body}</div>`
+   ? `<div class="shell studio-shell studio-entrance">${header}${body}</div>`
    : `<div class="shell studio-shell student-flow">${header}${body}<div class="footer">Academic Year 2026–2027 · Electrical Engineering · Python Mastery Exam</div></div>`;
  document.getElementById('langBtn').onclick=function(){
    if(isEntrance&&document.getElementById('go').disabled)return;
@@ -131,23 +147,25 @@ function studentLogin(msg,draft) {
      <p class="studio-credit"><span>${ar?'السنة الجامعية':'Academic year'} <bdi>2026–2027</bdi></span><span>${ar?'د. موسى خليفة':'Dr. Moussa Khelifa'}</span></p>
    </section>
    <section class="studio-panel studio-login" aria-labelledby="student-window-title">
-     <span class="studio-window-icon" aria-hidden="true"></span>
-     <h2 id="student-window-title">${demoId?'PYTHON 1 — '+(ar?'تجريبي':'Demo'):ar?'دخول الطالب':'Student access'}</h2>
+     <header class="portal-window-header">
+       <span class="studio-window-icon" aria-hidden="true"></span>
+       <h2 id="student-window-title">${demoId?'PYTHON 1 — '+(ar?'تجريبي':'Demo'):ar?'بوابة الطالب':'Student access'}</h2>
+     </header>
      ${demoId?`<p class="notice">${ar?'أدخل رقم التسجيل بالأرقام فقط، أو استخدم 900000001. ثم وافق من لوحة الأستاذ على الهاتف الآخر أو الحاسوب. هذه محاولة تجريبية معزولة.':'Enter digits only, or use 900000001. Confirm the test check-in from the faculty dashboard.'}</p>`:''}
      <form id="entranceForm">
        <label class="studio-session" for="eventSelect">${ar?'جلسة الاختبار':'Exam session'}
          <select id="eventSelect"><option value="">${ar?'جارٍ تحميل المواعيد…':'Loading schedule…'}</option></select>
        </label>
-       <p id="eventInfo" class="studio-info" role="status"></p>
+       <div id="eventInfo" class="studio-info" role="status"></div>
        <label for="mt">${labels[0]}<input id="mt" dir="ltr" inputmode="numeric" spellcheck="false" maxlength="64" ${demoId?'pattern="[0-9٠-٩۰-۹]+" placeholder="900000001" required':''}></label>
        <div class="studio-identity" ${demoId?'hidden':''}>
          <label for="nm">${labels[1]}<input id="nm" dir="auto" autocomplete="given-name" maxlength="95"></label>
          <label for="surname">${labels[2]}<input id="surname" dir="auto" autocomplete="family-name" maxlength="95"></label>
        </div>
-       <div class="studio-actions">
-         <button type="button" class="btn primary" id="bookSlot" hidden>${ar?'حجز الموعد':'Reserve slot'}</button>
-         <button type="submit" class="btn primary" id="go">${labels[3]}</button>
-         <button type="button" class="btn" id="myResults">${ar?'النتيجة والمعاينة':'Results and review'}</button>
+       <div class="studio-actions portal-command-bar" role="group" aria-label="${ar?'إجراءات الاختبار':'Exam actions'}">
+         <button type="submit" class="btn primary" id="go"><span class="portal-control-icon portal-enter" aria-hidden="true"></span><span id="goLabel">${labels[3]}</span></button>
+         <button type="button" class="btn" id="bookSlot" hidden><span class="portal-control-icon portal-book" aria-hidden="true"></span>${ar?'حجز الموعد':'Reserve slot'}</button>
+         <button type="button" class="btn" id="myResults"><span class="portal-control-icon portal-results" aria-hidden="true"></span>${ar?'النتيجة والمعاينة':'Results and review'}</button>
        </div>
        <p class="notice" id="bookingStatus" role="status" hidden></p>
        <p class="notice bad studio-error" id="entranceError" role="alert" ${msg?'':'hidden'}>${esc(msg||'')}</p>
@@ -234,7 +252,7 @@ function studentLogin(msg,draft) {
    if(!profile){showError(tr('invalid'));return;}
    submit.disabled=true;
    submit.setAttribute('aria-busy','true');
-   submit.textContent=ar?'جارٍ التحقق…':'Checking access…';
+   document.getElementById('goLabel').textContent=ar?'جارٍ التحقق…':'Checking access…';
    enterStudent(name,profile,entranceDraft());
  };
 }
@@ -263,13 +281,34 @@ async function loadEvents(preferred) {
          :(ar?'لا يوجد اختبار منشور حاليًا.':'No exam session is currently available.');
        return;
      }
-     const schedule=document.createElement('span');
-     schedule.textContent=ar
-       ?`القاعة ${event.room} · تسجيل الحضور ${dateLabel(event.checkinAt)} · الانطلاق ${dateLabel(event.startsAt)} · ${ar?'الإغلاق':'Closes'} ${dateLabel(event.endsAt)}`
-       :`Room ${event.room} · Check-in ${dateLabel(event.checkinAt)} · Starts ${dateLabel(event.startsAt)} · ${ar?'الإغلاق':'Closes'} ${dateLabel(event.endsAt)}`;
-     info.replaceChildren(schedule);
+     const date=new Intl.DateTimeFormat(ar?'ar-DZ':'en-GB',{
+       timeZone:'Africa/Algiers',weekday:'long',day:'numeric',month:'long',year:'numeric'
+     });
+     const clock=new Intl.DateTimeFormat(ar?'ar-DZ':'en-GB',{
+       timeZone:'Africa/Algiers',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+     });
+     const schedule=document.createElement('dl');
+     schedule.className='portal-schedule';
+     const fields=[
+       [ar?'القاعة':'Room',event.room],
+       [ar?'تسجيل الحضور':'Check-in',clock.format(new Date(event.checkinAt))],
+       [ar?'بداية الاختبار':'Starts',clock.format(new Date(event.startsAt))],
+       [ar?'الإغلاق':'Closes',clock.format(new Date(event.endsAt))],
+     ];
+     for(const [label,value] of fields){
+       const cell=document.createElement('div'),term=document.createElement('dt'),detail=document.createElement('dd');
+       term.textContent=label;
+       detail.textContent=value;
+       cell.append(term,detail);
+       schedule.append(cell);
+     }
+     const examDate=document.createElement('p');
+     examDate.className='portal-session-date';
+     examDate.textContent=date.format(new Date(event.startsAt));
+     info.replaceChildren(examDate,schedule);
      if(event.managed&&!event.liveDemo){
        const capacity=document.createElement('span');
+       capacity.className='portal-capacity';
        capacity.textContent=ar?`الحجوزات المؤكدة ${event.confirmed} · السعة الأساسية ${event.capacity}`
          :`Confirmed ${event.confirmed} · standard capacity ${event.capacity}`;
        info.append(capacity);
