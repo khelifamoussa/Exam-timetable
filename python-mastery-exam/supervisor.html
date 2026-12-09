@@ -18,8 +18,9 @@
 <section id="dashboard" hidden><div class="metrics"><article><span>الطلبة / Students</span><strong id="countAll">0</strong></article><article><span>يجتازون / Active</span><strong id="countActive">0</strong></article><article><span>أكملوا / Closed</span><strong id="countDone">0</strong></article></div>
 <section id="ownerTools" class="card" hidden>
 <h2>إدارة مواعيد الاختبار</h2>
-<details><summary>إضافة طالب إلى الدفعة المحددة</summary>
+<details><summary>إضافة طالب وتحديد دفعته</summary>
 <form id="extraStudent">
+<label for="extraBatch">الدفعة المعنية <select id="extraBatch" required></select></label>
 <label>رقم التسجيل<input name="registration" required inputmode="numeric" maxlength="32"></label>
 <label>الاسم<input name="firstName" required maxlength="95"></label>
 <label>اللقب<input name="lastName" required maxlength="95"></label>
@@ -76,4 +77,4 @@
   <p id="reportMissing" hidden>الشرطة تشير إلى بيانات لم تُسجّل في حجوزات قديمة.</p>
   <p>اسم الأستاذ وتوقيعه _____________________________________</p>
 </section>
-<script src="session-config.js?v=20261202-results"></script><script src="admission-client.js?v=interactive-15"></script><script src="supervisor.js?v=private-26"></script></body></html>
+<script src="session-config.js?v=20261202-results"></script><script src="admission-client.js?v=interactive-15"></script><script src="supervisor.js?v=enrollment-28"></script></body></html>
