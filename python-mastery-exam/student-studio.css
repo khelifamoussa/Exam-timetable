@@ -507,13 +507,16 @@ body:has(.studio-entrance) {
   pointer-events: none;
   mask-image: linear-gradient(#000 62%,transparent);
 }
-.portal-scene::before {
-  content: "";
+.portal-scene img {
   position: absolute;
   inset: 0 0 auto;
+  width: 100%;
+  height: auto;
   aspect-ratio: 814 / 274;
-  background: url("assets/exam-lab-cockpit.webp") center top / 100% auto no-repeat;
+  object-fit: cover;
   mask-image: linear-gradient(#000 60%,transparent 90%);
+}
+.portal-scene img.scene-ready {
   animation: cockpit-perspective 20s ease-in-out infinite alternate;
 }
 .portal-scene::after {
@@ -660,10 +663,9 @@ body:has(.studio-entrance) {
     height: 470px;
     mask-image: linear-gradient(#000 48%,transparent);
   }
-  .portal-scene::before {
+  .portal-scene img {
     height: 267px;
-    background-size: auto 267px;
-    background-position: 55% top;
+    object-position: 55% top;
   }
   .studio-entrance .studio-course { margin: 0; }
   .studio-entrance .portal-console { border-radius: 15px 6px; }
@@ -674,7 +676,22 @@ body:has(.studio-entrance) {
   .portal-command-bar .btn { font-size: .83rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .portal-scene::before { animation: none; }
+  .portal-scene img.scene-ready { animation: none; }
   .portal-command-bar .btn { transition: none; }
   .portal-command-bar .btn:active:not(:disabled) { transform: none; }
+}
+
+.portal-command-bar .btn[aria-busy="true"] .portal-control-icon {
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  clip-path: none;
+  background: none;
+  animation: portal-spin .8s linear infinite;
+}
+@keyframes portal-spin { to { transform: rotate(360deg); } }
+.studio-login [aria-invalid="true"] { border-color: #a84450; box-shadow: 0 0 0 2px #a844502e; }
+.studio-login .notice.good { background: #e4f7ed; color: #215943; border-color: #92c5a9; }
+@media (prefers-reduced-motion: reduce) {
+  .portal-command-bar .btn[aria-busy="true"] .portal-control-icon { animation: none; }
 }

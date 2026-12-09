@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const $=id=>document.getElementById(id),api=new AdmissionClient(window.PME_ADMISSION_ENDPOINT);let jwt=null,timer=null,events=[],lastRows=[],reportEvent=null,reportNow=null,currentDetail=null;
+const $=id=>document.getElementById(id),api=new AdmissionClient(window.PME_ADMISSION_ENDPOINT);let jwt=null,timer=null,events=[],lastRows=[],reportEvent=null,reportNow=null,currentDetail=null,rosterRequest=null,renderedRoster=null;
 const states={pending:'ينتظر الموافقة / Pending',approved:'مقبول — ينتظر الانطلاق / Approved',active:'يجتاز الاختبار / Active',left:'مكتمل — غادر الواجهة / Closed',completed:'مكتمل / Completed',expired:'انتهى الوقت / Time ended'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function attendance(row){
@@ -21,31 +21,72 @@ function remark(row){
  return used+' / 2'+(state?' · '+state:'');
 }
 function clearReport(){
- lastRows=[];reportEvent=null;reportNow=null;
+ lastRows=[];reportEvent=null;reportNow=null;renderedRoster=null;
  $('exportCsv').disabled=true;$('printAttendance').disabled=true;
  $('reportRows').replaceChildren();
 }
 function notice(s){$('notice').textContent=s;}
 function time(t){return t?new Date(t).toLocaleString('ar-DZ',{timeZone:'Africa/Algiers'}):'—';}
 function cell(row,text,cls){const c=row.insertCell();c.textContent=text;if(cls)c.className=cls;return c;}
-function actionButton(parent,text,run){const b=document.createElement('button');b.textContent=text;b.onclick=async()=>{b.disabled=true;try{await run();}catch(e){notice('تعذر التنفيذ / Request failed: '+e.message);}finally{b.disabled=false;}};parent.append(b);}
-async function refresh(){
- if(!jwt)return;const id=$('event').value;if(!id){notice('لا توجد اختبارات منشورة. أنشئ تجربة أو موعدًا رسميًا.');return;}
- try{const r=await api.roster(id,jwt);if($('event').value!==id)return;lastRows=r.attendance??r.students;
+function actionButton(parent,text,run){
+ const b=document.createElement('button');b.textContent=text;
+ b.onclick=async()=>{
+  if(b.disabled)return;
+  b.disabled=true;b.setAttribute('aria-busy','true');
+  try{await run();}catch(e){notice('تعذر التنفيذ / Request failed: '+e.message);}
+  finally{b.disabled=false;b.removeAttribute('aria-busy');}
+ };
+ parent.append(b);
+}
+function refresh(force=false){
+ const id=$('event').value,session=jwt;
+ if(!session)return;
+ if(!id){notice('لا توجد اختبارات منشورة. أنشئ تجربة أو موعدًا رسميًا.');return;}
+ if(rosterRequest?.id===id&&rosterRequest.session===session){
+  if(force===true)rosterRequest.pending=true;
+  return rosterRequest.promise;
+ }
+ const request={id,session,pending:false};
+ rosterRequest=request;
+ request.promise=(async()=>{
+  do{
+   request.pending=false;
+   await refreshRoster(request);
+  }while(rosterRequest===request&&request.pending);
+ })().finally(()=>{if(rosterRequest===request)rosterRequest=null;});
+ return request.promise;
+}
+async function refreshRoster(request){
+ const {id,session}=request;
+ const isCurrent=()=>rosterRequest===request&&$('event').value===id&&jwt===session;
+ try{
+  const r=await api.roster(id,session);
+  if(!isCurrent()||request.pending)return;
+  lastRows=r.attendance??r.students;
   const slot=events.find(item=>item.id===id);
   reportEvent=slot;reportNow=Date.parse(r.serverNow);
   $('exportCsv').disabled=!lastRows.length;$('printAttendance').disabled=!lastRows.length;
-  if(slot&&r.bookings){Object.assign(slot,r.bookings);showBookingActions(slot);}$('students').replaceChildren();
+  if(slot&&r.bookings){Object.assign(slot,r.bookings);showBookingActions(slot);}
+  const snapshot=JSON.stringify([id,r.canRetry,r.canGrade,Date.parse(r.serverNow)>=Date.parse(slot?.endsAt),r.students]);
+  notice('آخر تحقق / Last sync: '+time(r.serverNow));
+  if(snapshot===renderedRoster)return;
+  renderedRoster=snapshot;
+  const rows=document.createDocumentFragment();
   $('countAll').textContent=r.students.length;$('countActive').textContent=r.students.filter(x=>x.state==='active').length;$('countDone').textContent=r.students.filter(x=>['completed','expired','left'].includes(x.state)).length;
   for(const s of r.students){const row=document.createElement('tr');cell(row,s.name);cell(row,s.registration);cell(row,s.specialty||'—');cell(row,attendance(s));cell(row,attempts(s)+' / 2');cell(row,states[s.state]||s.state);cell(row,s.score==null?'—':Number(s.score).toFixed(2)+' / 15');cell(row,s.score==null?'—':s.reviewed?'مراجع / Reviewed':'آلي أولي / Provisional');cell(row,time(s.releaseAt));const exitRequested=s.state==='completed'&&s.finishReason==='student_submit';
    cell(row,exitRequested?'سلّم الاختبار وطلب الخروج / Exit requested':
     s.mayLeave?'المحاولة مغلقة / Attempt closed':'ينتظر / Wait',s.mayLeave?'good':'hold');const action=cell(row,'');
-   if(s.state==='pending')actionButton(action,'تأكيد الحضور / Approve',async()=>{if(confirm('هل تحققت من هوية '+s.name+' ووجوده أمامك؟')){await api.approve(id,s.id,jwt);await refresh();}});
-   if(r.canRetry&&s.attempt===1&&s.retryAvailable!==false&&['left','completed','expired'].includes(s.state))actionButton(action,'المحاولة الأخيرة / Final retry',async()=>{if(confirm('السماح بمحاولة ثانية للطالب '+s.name+' ضمن نهاية محاولته الأصلية؟')){await api.retry(id,s.id,jwt);await refresh();}});
+   if(s.state==='pending')actionButton(action,'تأكيد الحضور / Approve',async()=>{if(confirm('هل تحققت من هوية '+s.name+' ووجوده أمامك؟')){await api.approve(id,s.id,jwt);await refresh(true);}});
+   if(r.canRetry&&s.attempt===1&&s.retryAvailable!==false&&['left','completed','expired'].includes(s.state))actionButton(action,'المحاولة الأخيرة / Final retry',async()=>{if(confirm('السماح بمحاولة ثانية للطالب '+s.name+' ضمن نهاية محاولته الأصلية؟')){await api.retry(id,s.id,jwt);await refresh(true);}});
    if(r.canGrade&&['left','completed','expired'].includes(s.state))actionButton(action,(s.reviewRequested?'● ':'')+'الإجابات والتنقيط / Details',()=>openDetail(s.id));
-   $('students').append(row);
-  }notice('آخر تحقق / Last sync: '+time(r.serverNow));
- }catch{if($('event').value!==id)return;clearReport();$('students').replaceChildren();notice('تعذر تحديث المتابعة. تحقق من الاتصال أو أعد تسجيل الدخول. / Cannot refresh.');}
+   rows.append(row);
+  }
+  $('students').replaceChildren(rows);
+ }catch{
+  if(!isCurrent())return;
+  if(reportEvent?.id!==id){clearReport();$('students').replaceChildren();}
+  notice('تعذر تحديث المتابعة. / Cannot refresh attendance.');
+ }
 }
 async function openDetail(id){
  const r=await api.details($('event').value,id,jwt);currentDetail=r;const box=$('detail');box.hidden=false;
@@ -63,9 +104,12 @@ async function openDetail(id){
  box.scrollIntoView({behavior:'smooth'});
 }
 $('signIn').onclick=async()=>{
+ if($('signIn').disabled)return;
  $('signIn').disabled=true;
- try{const r=await fetch(window.PME_SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json',apikey:window.PME_PUBLIC_KEY},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});const body=await r.json();if(!r.ok)throw Error(body.msg||body.error_description||'Sign-in failed');jwt=body.access_token;$('password').value='';await loadStaffEvents();$('login').hidden=true;$('dashboard').hidden=false;updateSchedule();await refresh();clearInterval(timer);timer=setInterval(refresh,5000);
- }catch(e){notice('تعذر الدخول / Sign-in failed: '+e.message);}finally{$('signIn').disabled=false;}
+ $('signIn').setAttribute('aria-busy','true');
+ notice('جارٍ تسجيل الدخول… / Signing in…');
+ try{const r=await fetch(window.PME_SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json',apikey:window.PME_PUBLIC_KEY},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});const body=await r.json();if(!r.ok)throw Error(body.msg||body.error_description||'Sign-in failed');jwt=body.access_token;$('password').value='';await loadStaffEvents();$('login').hidden=true;$('dashboard').hidden=false;updateSchedule();await refresh();clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)refresh();},5000);
+ }catch(e){notice('تعذر الدخول / Sign-in failed: '+e.message);}finally{$('signIn').disabled=false;$('signIn').removeAttribute('aria-busy');}
 };
 async function loadStaffEvents(){
  const data=await api.staffEvents(jwt);
@@ -164,8 +208,10 @@ manage($('allowOverflow'),async event=>{
  }
 });
 $('assignTeacher').onclick=async()=>{try{await api.assignTeacher($('event').value,$('teacherEmail').value,jwt);notice('تم تعيين مسؤول المقياس / Teacher assigned.');}catch(e){notice(e.message);}};
-function updateSchedule(){clearReport();const e=events.find(x=>x.id===$('event').value);$('schedule').textContent=e?'القاعة / Room: '+e.room+' | الحضور / Check-in: '+time(e.checkinAt)+' | البداية / Start: '+time(e.startsAt)+' | الإغلاق: '+time(e.endsAt):'';$('detail').hidden=true;showBookingActions(e);showDemoLink(e);}
-$('event').onchange=()=>{updateSchedule();refresh();};$('refresh').onclick=refresh;
+function updateSchedule(){clearReport();$('students').replaceChildren();const e=events.find(x=>x.id===$('event').value);$('schedule').textContent=e?'القاعة / Room: '+e.room+' | الحضور / Check-in: '+time(e.checkinAt)+' | البداية / Start: '+time(e.startsAt)+' | الإغلاق: '+time(e.endsAt):'';$('detail').hidden=true;showBookingActions(e);showDemoLink(e);}
+$('event').onchange=()=>{updateSchedule();refresh(true);};
+$('refresh').onclick=()=>refresh(true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 function reportNames(row){return [row.lastName||'—',row.firstName||row.name||'—'];}
 function reportFields(row){
  return [...reportNames(row),row.registration||'—',row.specialty||'—',attendance(row),
@@ -200,7 +246,7 @@ $('exportCsv').onclick=()=>{
  const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(safe).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
  const link=document.createElement('a');link.href=url;link.download='Python_Exam_Attendance.csv';link.click();URL.revokeObjectURL(url);
 };
-$('logout').onclick=()=>{jwt=null;clearInterval(timer);clearReport();$('students').replaceChildren();$('detail').hidden=true;$('dashboard').hidden=true;$('login').hidden=false;notice('تم تسجيل الخروج / Signed out.');};
+$('logout').onclick=()=>{jwt=null;rosterRequest=null;clearInterval(timer);clearReport();$('students').replaceChildren();$('detail').hidden=true;$('dashboard').hidden=true;$('login').hidden=false;notice('تم تسجيل الخروج / Signed out.');};
 if(location.hash.includes('access_token'))history.replaceState(null,'',location.pathname+location.search);
 notice('حضور موثّق • تصحيح مركزي • نشر مؤجل • معاينة فردية / Verified attendance • Central grading • Timed release');
 })();
