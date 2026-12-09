@@ -15,7 +15,7 @@ Deno.serve(async(req:Request)=>{
  try{
   const raw=await req.text();if(raw.length>50000)return reply({error:'too_large'},413);
   const b=JSON.parse(raw),base=Deno.env.get('SUPABASE_URL')!,key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-  if(!['my_events','add_student','publish_score','events','book','checkin','status','result','request_review','begin','save','finish','leave','roster','approve','retry','staff_events','launch_demo','manage_event','set_room','set_visibility','allow_overflow','details','set_grade','set_review','assign_teacher'].includes(b.action))return reply({error:'invalid_action'},400);
+  if(!['arrive','my_events','add_student','publish_score','events','book','checkin','status','result','request_review','begin','save','finish','leave','roster','approve','retry','staff_events','launch_demo','manage_event','set_room','set_visibility','allow_overflow','details','set_grade','set_review','assign_teacher'].includes(b.action))return reply({error:'invalid_action'},400);
   let actor=null,email=null,studentKey=null,token=null,specialty='';let payload=b.payload||{};
   if(['add_student','publish_score','roster','approve','retry','staff_events','launch_demo','manage_event','set_room','set_visibility','allow_overflow','details','set_grade','set_review','assign_teacher'].includes(b.action)){
    // Never accept a caller-provided supervisor ID: validate the session with Auth.

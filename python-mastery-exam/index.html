@@ -59,7 +59,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background-ima
 </style>
 <link rel="stylesheet" href="future.css?v=20261202-results">
 <link rel="stylesheet" href="daylight.css?v=20261206">
-<link rel="stylesheet" href="student-studio.css?v=private-26">
+<link rel="stylesheet" href="student-studio.css?v=private-27">
 </head>
 <body>
 <div class="studio-backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -318,18 +318,55 @@ function studentLogin(msg,draft) {
  for(const field of [selector,registration,firstName,lastName]){
    field.addEventListener('input',()=>{field.removeAttribute('aria-invalid');});
  }
- let verified=false,identityVersion=0;
- const findLabel=ar?'معرفة موعدي وقاعتي':'Find my time and room';
- function resetLookup(){
-  identityVersion++;verified=false;eventList=[];currentEvent=null;
-  selector.closest('.portal-session-strip').hidden=true;
-  results.hidden=reservation.hidden=bookingStatus.hidden=true;
-  selector.replaceChildren();
-  const label=actionLabels.get(submit);label.textContent=label.dataset.label=findLabel;
+ let identityVersion=0,lookupTimer=null,looking=false,specialty='';
+ const personalLabel=ar?'تسجيل الحضور':'Record attendance';
+ const approvalLabel=ar?'طلب موافقة اجتياز الاختبار':'Request exam approval';
+ function updateActions(){
+  if(demoId||!submit.isConnected)return;
+  const slot=selectEvent(),now=admission.now();
+  const open=slot&&now>=Date.parse(slot.checkinAt)&&now<Date.parse(slot.endsAt)&&!['completed','expired','left'].includes(slot.state);
+  submit.disabled=!!activeAction||!open||!!slot?.arrivedAt;
+  reservation.hidden=false;reservation.disabled=!!activeAction||!open||!slot?.arrivedAt;
+  results.hidden=!slot?.releaseAt||now<Date.parse(slot.releaseAt);
+  if(!activeAction){
+   actionLabels.get(submit).textContent=slot?.arrivedAt?(ar?'تم تسجيل الحضور':'Attendance recorded'):personalLabel;
+   actionLabels.get(reservation).textContent=approvalLabel;
+  }
  }
+ function resetLookup(){
+  identityVersion++;eventList=[];currentEvent=null;
+  selector.closest('.portal-session-strip').hidden=true;
+  bookingStatus.hidden=true;selector.replaceChildren();
+  document.getElementById('entranceError').hidden=true;
+  updateActions();
+ }
+ async function lookup(){
+  if(!submit.isConnected||activeAction||looking||document.hidden)return;
+  const name=identity(),mat=registrationValue(),version=identityVersion;
+  if(!firstName.value.trim()||!lastName.value.trim()||!mat)return;
+  if(!/^\d{1,32}$/.test(mat)){showError(ar?'رقم التسجيل بالأرقام فقط.':'Enter digits only.');return;}
+  looking=true;
+  try{
+   const data=await admission.request('my_events',null,{},null,{name,mat,token:crypto.randomUUID()});
+   if(version!==identityVersion||!submit.isConnected||activeAction)return;
+   if(!data.events?.length){resetLookup();showError(ar?'لا يوجد موعد مخصص لك. تواصل مع الأستاذ.':'No assignment found. Contact your instructor.');return;}
+   specialty=data.specialty||'';
+   await loadEvents(selector.value,data);
+   if(version!==identityVersion||!submit.isConnected)return;
+   selector.closest('.portal-session-strip').hidden=false;
+   selector.parentElement.hidden=true;
+   document.getElementById('entranceError').hidden=true;
+   updateActions();
+  }catch(err){if(version===identityVersion&&submit.isConnected){resetLookup();showError(sessionError(err));}}
+  finally{looking=false;if(version!==identityVersion&&submit.isConnected&&document.getElementById('entranceError').hidden)queueLookup();}
+ }
+ function queueLookup(){clearTimeout(lookupTimer);lookupTimer=setTimeout(lookup,550);}
  if(!demoId){
   resetLookup();
-  for(const field of [registration,firstName,lastName])field.addEventListener('input',resetLookup);
+  for(const field of [registration,firstName,lastName])field.addEventListener('input',()=>{resetLookup();queueLookup();});
+  document.getElementById('entranceForm').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();lookup();}});
+  queueLookup();
+  let elapsed=0;scheduleTimer=setInterval(()=>{updateActions();if(++elapsed%15===0)lookup();},1000);
  }
  const errorText={
    event_full:ar?'اكتملت الدفعة. اختر موعدًا آخر.':'This batch is full. Choose another time.',
@@ -341,6 +378,13 @@ function studentLogin(msg,draft) {
    if(activeAction)return;
    const slot=selectEvent();
    if(!validEntry(slot))return;
+   if(!demoId){
+    if(reservation.disabled||!slot.arrivedAt)return;
+    currentEvent=slot;busy(reservation,ar?'جارٍ إرسال الطلب…':'Requesting…');
+    try{await enterStudent(identity(),{mat:registrationValue(),specialty},entranceDraft());}
+    finally{if(submit.isConnected){busy(null);updateActions();}}
+    return;
+   }
    const name=identity(),mat=registrationValue();
    busy(reservation,ar?'جارٍ تأكيد الحجز…':'Reserving…');
    bookingStatus.hidden=true;
@@ -379,25 +423,15 @@ function studentLogin(msg,draft) {
    e.preventDefault();
    if(activeAction)return;
    if(!demoId){
-    const mat=registrationValue(),name=identity(),revision=identityVersion;
-    if(!validEntry(true)||!/^\d{1,32}$/.test(mat)){if(mat&&!/^\d{1,32}$/.test(mat))showError(ar?'رقم التسجيل بالأرقام فقط.':'Enter digits only.');return;}
-    busy(submit,ar?'جارٍ التحقق…':'Checking…');
-    document.getElementById('entranceError').hidden=true;
+    const slot=selectEvent();if(!slot){await lookup();return;}
+    if(submit.disabled)return;
+    const version=identityVersion;
+    busy(submit,ar?'جارٍ تسجيل الحضور…':'Recording attendance…');
     try{
-     const data=await admission.request('my_events',null,{},null,{name,mat,token:crypto.randomUUID()});
-     if(!submit.isConnected||revision!==identityVersion)return;
-     if(!data.events?.length){resetLookup();showError(ar?'لا يوجد موعد مخصص لك. تواصل مع الأستاذ.':'No assignment found. Contact your instructor.');return;}
-     const previous=selector.value;
-     await loadEvents(previous,data);
-     if(!submit.isConnected||revision!==identityVersion)return;
-     currentEvent=selectEvent();selector.closest('.portal-session-strip').hidden=false;
-     const now=admission.now(),open=now>=Date.parse(currentEvent.checkinAt)&&now<Date.parse(currentEvent.endsAt);
-     const start=verified&&previous===currentEvent.id&&open;
-     verified=true;results.hidden=false;
-     actionLabels.get(submit).dataset.label=open?(ar?'تسجيل حضوري في القاعة':'Check in at the room'):findLabel;
-     if(start)await enterStudent(name,{mat,specialty:data.specialty||''},entranceDraft());
-    }catch(error){if(revision===identityVersion){resetLookup();showError(sessionError(error));}}
-    finally{if(submit.isConnected)busy(null);}
+     const r=await admission.request('arrive',slot.id,{},null,{name:identity(),mat:registrationValue(),token:crypto.randomUUID()});
+     if(version===identityVersion)slot.arrivedAt=r.arrivedAt;
+    }catch(err){showError(sessionError(err));}
+    finally{if(submit.isConnected){busy(null);updateActions();}}
     return;
    }
    currentEvent=selectEvent();
@@ -441,7 +475,7 @@ async function loadEvents(preferred,personal) {
    eventList=data.events;
    const oldSelection=select.value;
    select.replaceChildren(...eventList.map(event=>new Option(
-     event.title+(event.demo?(ar?' — تجريبي':' — Demo'):''),event.id)));
+     (event.title||'Python')+(event.demo?(ar?' — تجريبي':' — Demo'):''),event.id)));
    const retained=original&&oldSelection!==original?oldSelection:preferred;
    if(eventList.some(event=>event.id===retained))select.value=retained;
    const info=document.getElementById('eventInfo');
@@ -527,7 +561,7 @@ async function enterStudent(name,profile,draft){
 }
 function showLobby(mat){
  const ar=lang==='ar',student=db().students[mat];
- layout('<div class="card form"><h2>قاعة الانتظار / Waiting room</h2>'+identityMarkup(student,ar)+'<div class="notice">'+esc(currentEvent.title)+' — '+esc(currentEvent.room)+'</div><p>الانطلاق الرسمي: '+esc(dateLabel(currentEvent.startsAt))+'</p><h3 id="approvalStatus"></h3><div id="waitClock" class="timer"></div><p>ابقَ في هذه الصفحة. سيبدأ الاختبار تلقائيًا بعد موافقة الأستاذ وحلول الموعد.</p><button class="btn primary" id="beginActual" hidden>ابدأ الاختبار</button><div id="lobbyError"></div></div>');
+ layout('<div class="card form"><h2>قاعة الانتظار / Waiting room</h2>'+identityMarkup(student,ar)+'<div class="notice">'+esc(currentEvent.title||'Advanced Python Programming')+' — '+esc(currentEvent.room)+'</div><p>الانطلاق الرسمي: '+esc(dateLabel(currentEvent.startsAt))+'</p><h3 id="approvalStatus"></h3><div id="waitClock" class="timer"></div><p>ابقَ في هذه الصفحة. سيبدأ الاختبار تلقائيًا بعد موافقة الأستاذ وحلول الموعد.</p><button class="btn primary" id="beginActual" hidden>ابدأ الاختبار</button><div id="lobbyError"></div></div>');
  var busy=false,starting=false;
  async function poll(){if(busy||!waitingGuard.armed||document.hidden)return;busy=true;try{admissionRecord=await admission.status(currentEvent.id);if(['left','completed','expired'].includes(admissionRecord.state)){waitingGuard.disarm();clearInterval(lobbyTimer);studentLogin('أُغلقت المحاولة.');return;}currentEvent.startsAt=admissionRecord.startsAt||currentEvent.startsAt;var left=Math.max(0,Date.parse(currentEvent.startsAt)-admission.now());document.getElementById('approvalStatus').textContent=admissionRecord.state==='pending'?(ar?'بانتظار تأكيد الحارس لحضورك':'Waiting for the invigilator to confirm your attendance.'):(ar?'تمت الموافقة على حضورك':'Attendance confirmed.');document.getElementById('waitClock').textContent=Math.ceil(left/1000)+(ar?' ثانية حتى الموعد':' seconds until start');document.getElementById('beginActual').hidden=admissionRecord.state!=='approved'||left>0;document.getElementById('lobbyError').textContent='';if((admissionRecord.state==='approved'&&left===0)||admissionRecord.state==='active'){await document.getElementById('beginActual').onclick();}}catch(e){var el=document.getElementById('lobbyError');if(el)el.textContent=sessionError(e)+' ['+e.message+']';}finally{busy=false;}}
  document.getElementById('beginActual').onclick=async function(){
@@ -813,7 +847,7 @@ async function submitExam(mat,id,auto){
      const answers=Object.fromEntries(Object.entries(a.answers).filter(([,value])=>typeof value==='string'&&value.trim()));
      var result=await admission.finish(currentEvent.id,answers);
      if(result.state!=='completed'&&result.state!=='expired')throw Error('attempt_closed');
-     a.status='completed';a.submitted=Date.now();save(z.d);showStudentResult(!auto&&result.state==='completed');
+     a.status='completed';a.submitted=Date.now();save(z.d);if(!demoId){layout('<div class="card form"><p id="exitReceipt" class="notice good">'+(lang==='ar'?'تم إغلاق المحاولة. إذا سلّمت إجاباتك فانتظر إذن الأستاذ قبل مغادرة القاعة. تُتاح صفحة النتائج بعد ساعتين.':'Attempt closed. Wait for permission to leave. Results access opens after two hours.')+'</p><button class="btn" id="receiptHome">'+(lang==='ar'?'الرئيسية':'Home')+'</button></div>');document.getElementById('receiptHome').onclick=home;}else showStudentResult(!auto&&result.state==='completed');
    } catch(error) {
      document.getElementById('submitStatus').textContent=sessionError(error);
      retry.hidden=false;

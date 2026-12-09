@@ -22,6 +22,8 @@ test('assigned room lookup, attendance gates, instructor stop, extension and res
   assert.equal((await call('manage_event',ids[1],{operation:'stop'})).error,'forbidden');
   const start=new Date(Date.now()+300000).toISOString();
   await call('manage_event',ids[1],{operation:'reschedule',startsAt:start},true);
+  assert.equal((await call('checkin',ids[1])).error,'arrival_required');
+  assert.ok((await call('arrive',ids[1])).arrivedAt);
   const checked=await call('checkin',ids[1],{name:'Fixture',registration:'1000'});
   assert.equal(checked.state,'pending');
   assert.equal((await call('approve',ids[1],{admissionId:checked.id,presentConfirmed:true},true)).state,'approved');
