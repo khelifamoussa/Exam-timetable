@@ -73,14 +73,42 @@ body { color: var(--studio-ink); background: #e6eddf; }
 }
 .studio-header { background: #fffff5df; border-radius: 20px; padding-inline: 14px; }
 .exam-identity {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: .25rem .65rem;
-  font-size: clamp(1.08rem, 3vw, 1.6rem);
+  display: grid;
+  gap: .26rem;
+  min-width: 0;
+  color: #092d37;
+}
+.exam-identity-name {
+  font-size: clamp(1.6rem,4vw,3.15rem);
+  font-weight: 900;
+  line-height: 1.16;
+  unicode-bidi: plaintext;
   overflow-wrap: anywhere;
 }
-.exam-identity bdi { font-size: .85em; font-variant-numeric: tabular-nums; }
+.exam-registration {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: .55rem;
+  color: #214953;
+  font-size: .88rem;
+}
+.exam-identity bdi {
+  color: #133946;
+  font-size: clamp(1.12rem,2.4vw,1.48rem);
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.student-flow .exam-identity {
+  margin-block: .7rem 1rem;
+  padding: .8rem;
+  border: 1px solid #8ebec3;
+  border-inline-start: 4px solid #b99344;
+  border-radius: 12px;
+  background: #f1fffd;
+}
+.examHead .exam-session .studio-save-status { margin-top: .24rem; }
 .studio-backdrop + #app:has(.examLayout) { background: #f0ffff36; min-height: 100dvh; padding-bottom: 1.5rem; }
 
 .studio-shell { max-width: 1380px; padding-inline: clamp(16px, 4vw, 54px); }
@@ -442,10 +470,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 
 /* A single laboratory scene supports the entrance windows and their controls. */
-body:has(.studio-entrance) .studio-backdrop::before {
-  top: 42%;
-  width: min(100%, 2048px);
-  box-shadow: 0 0 48px #28c9de8c, 0 26px 72px #21546b66;
+body:has(.studio-entrance) .studio-backdrop { display: none; }
+body:has(.studio-entrance) {
+  background: radial-gradient(ellipse at 48% 25%,#d5f3f5,#f2f9f2 64%,#fff2d8);
 }
 .studio-entrance .studio-header {
   padding: .58rem 1rem;
@@ -455,41 +482,73 @@ body:has(.studio-entrance) .studio-backdrop::before {
   box-shadow: 0 3px #a7d2d1, 0 13px 31px -20px #153f54b0;
 }
 .studio-entrance .studio-home {
-  grid-template-columns: minmax(0, 1fr) minmax(350px, 450px);
-  column-gap: clamp(35px, 8vw, 132px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   align-items: end;
-  min-height: min(735px, calc(100dvh - 75px));
-  padding-top: clamp(44px, 8vh, 92px);
+  grid-template-columns: minmax(0,1fr) minmax(325px,415px);
+  column-gap: clamp(25px,4.8vw,70px);
+  min-height: 670px;
+  margin-block: 26px 32px;
+  padding: clamp(15px,3vw,36px);
+  border: 1px solid #93d6de;
+  border-radius: 25px;
+  background: linear-gradient(158deg,#d9f4f6 30%,#eaf9f5 64%,#fff5df);
+  box-shadow: inset 0 0 0 2px #f1ffff,0 4px #82c6cd,0 7px #d9b66d,0 22px 38px -18px #2057637c;
 }
-[dir=rtl] .studio-entrance .studio-home {
-  grid-template-columns: minmax(350px, 450px) minmax(0, 1fr);
+[dir=rtl] .studio-entrance .studio-home { grid-template-columns: minmax(325px,415px) minmax(0,1fr); }
+.portal-scene {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: min(90%,580px);
+  overflow: hidden;
+  perspective: 900px;
+  pointer-events: none;
+  mask-image: linear-gradient(#000 62%,transparent);
+}
+.portal-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 814 / 274;
+  background: url("assets/exam-lab-cockpit.webp") center top / 100% auto no-repeat;
+  mask-image: linear-gradient(#000 60%,transparent 90%);
+  animation: cockpit-perspective 20s ease-in-out infinite alternate;
+}
+.portal-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 47% 47%,transparent 32%,#c8f6ff38 76%),
+    linear-gradient(90deg,transparent 63%,#d1f9fd7a);
+}
+@keyframes cockpit-perspective {
+  from { transform: scale(1.025) rotateY(-1deg); }
+  to { transform: scale(1.075) rotateY(1deg); }
 }
 .studio-entrance .studio-course {
-  position: relative;
-  margin-bottom: .55rem;
-  padding: clamp(14px,2.65vw,36px);
-  border: 1px solid #a2d7d9;
-  border-inline-start: 4px solid #d8ad51;
-  border-radius: 24px;
-  background: linear-gradient(135deg,#fffffaf5 18%,#f1fdffee 72%,#fff5ddec);
-  box-shadow: inset 0 1px white, 0 4px #80c7cb, 0 7px #d6b76d,
-    0 24px 40px -23px #153c54a0;
+  padding: clamp(11px,2vw,26px);
+  color: #143e49;
+  background: linear-gradient(100deg,#fafff0ed,#effffbd9 73%,#f4fff987);
+  box-shadow: none;
+  border-radius: 18px 4px 18px 4px;
+  border-inline-start: 3px solid #c7973d;
 }
-.studio-entrance .studio-context { margin-bottom: .7rem; }
-.studio-entrance .studio-course h1 { font-size: clamp(2.55rem, 5.65vw, 5rem); }
-.studio-entrance .studio-credit {
-  margin-top: .75rem;
-  border-top: 1px solid #a6c2c6;
-}
-.studio-entrance .studio-login {
+.studio-entrance .studio-context { margin-bottom: .55rem; }
+.studio-entrance .studio-course h1 { font-size: clamp(2.45rem,5.2vw,4.65rem); }
+.studio-entrance .studio-credit { margin-top: .55rem; border-top: 1px solid #a6c2c6; }
+.studio-entrance .portal-console {
   align-self: center;
-  padding: clamp(18px, 2.2vw, 29px);
-  border: 1px solid #7dabb8;
-  border-top: 3px solid #d4a958;
-  border-radius: 28px;
-  background: linear-gradient(146deg,#fffffbfc 15%,#f1fcfff8 67%,#fff6e3fb);
-  box-shadow: inset 0 0 0 3px #ffffffc4, 0 4px #7bc3c8, 0 8px #d5b370,
-    0 25px 52px -20px #204e60b0;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(16px,2.15vw,25px);
+  border: 1px solid #96e8ee;
+  border-radius: 21px 7px;
+  color: #153d48;
+  background: linear-gradient(145deg,#faffffeb,#e8fbfff0 59%,#fff9e9f3);
+  box-shadow: inset 0 0 18px #98eaff3b,0 0 0 1px #efffff,0 0 0 4px #80d9e548,
+    0 3px 7px #08717d46,0 0 22px #72edff86;
 }
 .portal-window-header {
   display: flex;
@@ -534,10 +593,15 @@ body:has(.studio-entrance) .studio-backdrop::before {
 .studio-entrance .portal-command-bar {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
   gap: .6rem;
-  border-top: 1px solid #b4cfd2;
+  border: 1px solid #9ed3da;
+  border-radius: 13px 6px;
   margin: .15rem 0 0;
-  padding-top: .72rem;
+  padding: .62rem .58rem .65rem;
+  background: linear-gradient(145deg,#efffffce,#d4f0f3ce);
+  box-shadow: inset 0 2px 4px #3a84942c;
+
 }
 .portal-command-bar .btn {
   display: flex;
@@ -585,20 +649,24 @@ body:has(.studio-entrance) .studio-backdrop::before {
   .studio-entrance .studio-home { column-gap: clamp(16px,4vw,45px); }
 }
 @media (max-width: 760px) {
-  body:has(.studio-entrance) .studio-backdrop::before {
-    top: clamp(205px, 34dvh, 300px);
-    width: max(100vw, 670px);
-  }
   .studio-entrance .studio-home, [dir=rtl] .studio-entrance .studio-home {
     grid-template-columns: minmax(0,1fr);
-    padding-top: clamp(34px, 7vh, 70px);
+    padding: clamp(124px,30vw,205px) 10px 14px;
     min-height: 0;
-    row-gap: 18px;
+    row-gap: 11px;
+    margin-block-start: 16px;
   }
-  .studio-entrance .studio-course {
-    margin: 0;
-    background: linear-gradient(135deg,#fffffaf5 13%,#effdffe8 74%,#fff6dce6);
+  .portal-scene {
+    height: 470px;
+    mask-image: linear-gradient(#000 48%,transparent);
   }
+  .portal-scene::before {
+    height: 267px;
+    background-size: auto 267px;
+    background-position: 55% top;
+  }
+  .studio-entrance .studio-course { margin: 0; }
+  .studio-entrance .portal-console { border-radius: 15px 6px; }
   .studio-entrance .studio-course h1 { font-size: clamp(2.05rem,8.7vw,3.7rem); }
 }
 @media (max-width: 360px) {
@@ -606,6 +674,7 @@ body:has(.studio-entrance) .studio-backdrop::before {
   .portal-command-bar .btn { font-size: .83rem; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .portal-scene::before { animation: none; }
   .portal-command-bar .btn { transition: none; }
   .portal-command-bar .btn:active:not(:disabled) { transform: none; }
 }
