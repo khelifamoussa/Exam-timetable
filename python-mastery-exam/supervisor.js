@@ -126,6 +126,14 @@ $('signIn').onclick=async()=>{
 async function loadStaffEvents(){
  const data=await api.staffEvents(jwt);
  events=data.events;
+ const batch=$('extraBatch'),previous=batch.value;
+ const available=events.filter(e=>e.assignedSeats&&e.visible&&!e.demo&&Date.parse(e.endsAt)>api.now())
+   .sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt));
+ batch.replaceChildren(new Option(available.length?'اختر الدفعة':'لا توجد دفعة متاحة',''),
+   ...available.map(e=>new Option(e.title+' — القاعة '+e.room+' — الحضور '+time(e.checkinAt),e.id)));
+ batch.value=available.some(e=>e.id===previous)?previous:'';
+ batch.disabled=!available.length;
+ $('extraStudent').querySelector('button').disabled=!available.length;
  $('ownerTools').hidden=!data.isOwner;
  renderStaffEvents();
 }
@@ -171,13 +179,13 @@ $('launchDemo').onclick=async()=>{
 $('signUp').onclick=async()=>{try{const r=await fetch(window.PME_SUPABASE_URL+'/auth/v1/signup',{method:'POST',headers:{'Content-Type':'application/json',apikey:window.PME_PUBLIC_KEY},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});if(!r.ok)throw Error();notice('أكّد بريدك ثم سجّل الدخول / Confirm your email, then sign in.');}catch{notice('تعذر إنشاء الحساب / Could not create account.');}};
 $('extraStudent').onsubmit=async e=>{
  e.preventDefault();
- const form=e.currentTarget,button=form.querySelector('button'),slot=selectedExam();
+ const form=e.currentTarget,button=form.querySelector('button'),slot=events.find(e=>e.id===$('extraBatch').value);
  if(button.disabled)return;
- if(!slot?.assignedSeats){$('extraStatus').textContent='اختر دفعة رسمية مخصصة للطلبة.';return;}
+ if(!slot?.assignedSeats||Date.parse(slot.endsAt)<=api.now()){$('extraStatus').textContent='اختر دفعة رسمية مخصصة للطلبة.';return;}
  const fields=Object.fromEntries(new FormData(form));fields.registration=fields.registration.trim().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)%16));
  if(!confirm('إضافة '+fields.firstName+' '+fields.lastName+' إلى '+slot.title+'، القاعة '+slot.room+'؟'))return;
  button.disabled=true;
- try{await api.request('add_student',slot.id,fields,jwt);form.reset();$('extraStatus').textContent='تم تخصيص المقعد. يمكن للطالب الآن معرفة موعده.';await refresh(true);}
+ try{await api.request('add_student',slot.id,fields,jwt);form.reset();$('extraStatus').textContent='تمت إضافة '+fields.firstName+' '+fields.lastName+' إلى '+slot.title+'، القاعة '+slot.room+'.';await refresh(true);}
  catch(err){$('extraStatus').textContent=({already_registered:'الرقم موجود في القائمة الرسمية.',already_booked:'للطالب مقعد مخصص بالفعل.',event_unavailable:'هذه الدفعة مغلقة.',invalid_identity:'تحقق من رقم التسجيل والاسم والتخصص.'})[err.message]||'تعذرت الإضافة. '+err.message;}
  finally{button.disabled=false;}
 };
