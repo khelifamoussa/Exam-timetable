@@ -40,8 +40,9 @@ export function generateScheduledQuestions(studentKey, eventId, attempt, minutes
    ['تمرين على القوائم','أنشئ القائمتين xs وys للدالة y = '+expression+'، حيث يأخذ x القيم من −3 إلى 3 شاملة، ثم اطبع أكبر قيمة في ys.'],
  ];
  questions.forEach((question,index)=>{[question.titleAr,question.promptAr]=arabic[index];});
- const second=minutes<=15?[1,2,3,4]:[0,1,2,3,4,5,6,7];
- const marks=minutes<=15?[3,3,4,5]:null;
+ const shortExam=minutes<=20;
+ const second=shortExam?(minutes<=15?[1,2,3,4]:[0,2,4,7]):[0,1,2,3,4,5,6,7];
+ const marks=shortExam?[3,3,4,5]:null;
  const selected=second.map((index,pos)=>{
    const question=questions[index];
    if(marks){
