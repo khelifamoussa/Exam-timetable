@@ -12,7 +12,7 @@
 <meta property="og:title" content="اختبار البرمجة المتقدمة بلغة Python">
 <meta property="og:description" content="منصة الاختبارات الرقمية لطلبة السنة الأولى ماستر في الهندسة الكهربائية، جامعة قاصدي مرباح ورقلة.">
 <meta property="og:url" content="https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/">
-<meta property="og:image" content="https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/assets/python-department-card-v2.jpg">
+<meta property="og:image" content="https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/assets/python-radial-share.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="اختبار البرمجة المتقدمة بلغة Python">
 <meta name="twitter:description" content="منصة الاختبارات الرقمية لطلبة السنة الأولى ماستر في الهندسة الكهربائية، جامعة قاصدي مرباح ورقلة.">
-<meta name="twitter:image" content="https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/assets/python-department-card-v2.jpg">
+<meta name="twitter:image" content="https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/assets/python-radial-share.jpg">
 <style>
 :root{--bg:#06111f;--bg2:#0a1d31;--card:rgba(13,38,60,.86);--card2:#102b44;--ink:#f4fbff;--muted:#95b6c9;--cyan:#38e6ff;--emer:#29dda1;--gold:#e3be63;--red:#ff6f78;--amber:#ffbd59;--line:rgba(149,205,230,.18);--ivory:#f8f5e9}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,"Segoe UI",sans-serif;color:var(--ink);background:radial-gradient(circle at 15% 0%,#123e61 0,transparent 32%),radial-gradient(circle at 100% 20%,#0b5048 0,transparent 24%),linear-gradient(150deg,var(--bg),#071827 54%,#07131f);min-height:100vh}
@@ -59,7 +59,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background-ima
 </style>
 <link rel="stylesheet" href="future.css?v=20261202-results">
 <link rel="stylesheet" href="daylight.css?v=20261206">
-<link rel="stylesheet" href="student-studio.css?v=fast-19">
+<link rel="stylesheet" href="student-studio.css?v=radial-21">
 </head>
 <body>
 <div class="studio-backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -154,12 +154,17 @@ function studentLogin(msg,draft) {
    :['Registration Number','First Name','Last Name','Access to Exam'];
  layout(`<main class="studio-home">
    <picture class="portal-scene" aria-hidden="true">
-     <source media="(max-width: 760px)" srcset="assets/exam-lab-cockpit-mobile.webp">
-     <img id="portalArt" src="assets/exam-lab-cockpit.webp" width="814" height="274" alt="" fetchpriority="low" decoding="async">
+     <source media="(max-width: 760px)" srcset="assets/python-radial-mobile.webp">
+     <img id="portalArt" src="assets/python-radial-lab.webp" width="1440" height="810" alt="" fetchpriority="low" decoding="async">
    </picture>
+   <div class="lab-projection" aria-hidden="true">
+     <span class="lab-orbit"></span>
+     <span class="lab-orbit"></span>
+     <span class="lab-conduit"></span>
+   </div>
    <section class="studio-course" aria-labelledby="studio-title">
-     <p class="studio-context">${ar?'منصة الاختبارات الرقمية':'Digital Examination Platform'}</p>
-     <h1 id="studio-title">${ar?'البرمجة المتقدمة<br>بلغة <bdi>Python</bdi>':'Advanced Python<br>Programming'}</h1>
+     <p class="studio-context">${ar?'جامعة قاصدي مرباح ورقلة · قسم الهندسة الكهربائية':'Kasdi Merbah University of Ouargla · Electrical Engineering'}</p>
+     <h1 id="studio-title">${ar?'بوابة الطالب · <bdi>Advanced Python Programming</bdi>':'Student portal · Advanced Python Programming'}</h1>
      <p class="studio-cohort">${ar?'السنة الأولى ماستر · جميع التخصصات':'Master 1 · All specializations'}</p>
      <p class="studio-credit"><span>${ar?'السنة الجامعية':'Academic year'} <bdi>2026–2027</bdi></span><span>${ar?'د. موسى خليفة':'Dr. Moussa Khelifa'}</span></p>
    </section>
@@ -170,22 +175,28 @@ function studentLogin(msg,draft) {
      </header>
      ${demoId?`<p class="notice">${ar?'أدخل رقم التسجيل بالأرقام فقط، أو استخدم 900000001. ثم وافق من لوحة الأستاذ على الهاتف الآخر أو الحاسوب. هذه محاولة تجريبية معزولة.':'Enter digits only, or use 900000001. Confirm the test check-in from the faculty dashboard.'}</p>`:''}
      <form id="entranceForm">
+       <div class="portal-session-strip">
        <label class="studio-session" for="eventSelect">${ar?'جلسة الاختبار':'Exam session'}
          <select id="eventSelect"><option value="">${ar?'جارٍ تحميل المواعيد…':'Loading schedule…'}</option></select>
        </label>
        <div id="eventInfo" class="studio-info" role="status"></div>
+       </div>
+       <div class="portal-fields">
        <label for="mt">${labels[0]}<input id="mt" dir="ltr" inputmode="numeric" spellcheck="false" maxlength="64" ${demoId?'pattern="[0-9٠-٩۰-۹]+" placeholder="900000001" required':''}></label>
        <div class="studio-identity" ${demoId?'hidden':''}>
          <label for="nm">${labels[1]}<input id="nm" dir="auto" autocomplete="given-name" maxlength="95"></label>
          <label for="surname">${labels[2]}<input id="surname" dir="auto" autocomplete="family-name" maxlength="95"></label>
+       </div>
        </div>
        <div class="studio-actions portal-command-bar" role="group" aria-label="${ar?'إجراءات الاختبار':'Exam actions'}">
          <button type="submit" class="btn primary" id="go"><span class="portal-control-icon portal-enter" aria-hidden="true"></span><span id="goLabel">${labels[3]}</span></button>
          <button type="button" class="btn" id="bookSlot" hidden><span class="portal-control-icon portal-book" aria-hidden="true"></span><span id="bookingLabel">${ar?'حجز الموعد':'Reserve slot'}</span></button>
          <button type="button" class="btn" id="myResults"><span class="portal-control-icon portal-results" aria-hidden="true"></span><span id="resultsLabel">${ar?'النتيجة والمعاينة':'Results and review'}</span></button>
        </div>
+       <div class="portal-feedback">
        <p class="notice" id="bookingStatus" role="status" hidden></p>
        <p class="notice bad studio-error" id="entranceError" role="alert" ${msg?'':'hidden'}>${esc(msg||'')}</p>
+       </div>
      </form>
    </section>
  </main>`,true);
@@ -218,9 +229,19 @@ function studentLogin(msg,draft) {
  const bookingStatus=document.getElementById('bookingStatus');
  const selector=document.getElementById('eventSelect');
  const art=document.getElementById('portalArt');
- const activateArtwork=()=>requestAnimationFrame(()=>{if(art.isConnected)art.classList.add('scene-ready');});
+ const activateArtwork=()=>requestAnimationFrame(()=>{
+   if(art.isConnected){art.classList.add('scene-ready');art.closest('.studio-home').classList.add('scene-ready');}
+ });
  if(art.complete&&art.naturalWidth)activateArtwork();
  else art.addEventListener('load',activateArtwork,{once:true});
+ const commandDock=document.querySelector('.portal-command-bar');
+ commandDock.addEventListener('pointerdown',event=>{
+   const button=event.target.closest('button');
+   if(!button||button.disabled)return;
+   const box=button.getBoundingClientRect();
+   button.style.setProperty('--touch-x',`${event.clientX-box.left}px`);
+   button.style.setProperty('--touch-y',`${event.clientY-box.top}px`);
+ });
  const actionLabels=new Map([[submit,document.getElementById('goLabel')],
    [reservation,document.getElementById('bookingLabel')],[results,document.getElementById('resultsLabel')]]);
  const controls=[selector,...actionLabels.keys()];
