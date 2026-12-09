@@ -12,7 +12,7 @@
 <meta property="og:title" content="اختبار البرمجة المتقدمة بلغة Python">
 <meta property="og:description" content="منصة الاختبارات الرقمية لطلبة السنة الأولى ماستر في الهندسة الكهربائية، جامعة قاصدي مرباح ورقلة.">
 <meta property="og:url" content="https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/">
-<meta property="og:image" content="https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/assets/python-cylinder-share.jpg">
+<meta property="og:image" content="https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/assets/python-kinetic-share.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="اختبار البرمجة المتقدمة بلغة Python">
 <meta name="twitter:description" content="منصة الاختبارات الرقمية لطلبة السنة الأولى ماستر في الهندسة الكهربائية، جامعة قاصدي مرباح ورقلة.">
-<meta name="twitter:image" content="https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/assets/python-cylinder-share.jpg">
+<meta name="twitter:image" content="https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/assets/python-kinetic-share.jpg">
 <style>
 :root{--bg:#06111f;--bg2:#0a1d31;--card:rgba(13,38,60,.86);--card2:#102b44;--ink:#f4fbff;--muted:#95b6c9;--cyan:#38e6ff;--emer:#29dda1;--gold:#e3be63;--red:#ff6f78;--amber:#ffbd59;--line:rgba(149,205,230,.18);--ivory:#f8f5e9}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,"Segoe UI",sans-serif;color:var(--ink);background:radial-gradient(circle at 15% 0%,#123e61 0,transparent 32%),radial-gradient(circle at 100% 20%,#0b5048 0,transparent 24%),linear-gradient(150deg,var(--bg),#071827 54%,#07131f);min-height:100vh}
@@ -59,7 +59,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background-ima
 </style>
 <link rel="stylesheet" href="future.css?v=20261202-results">
 <link rel="stylesheet" href="daylight.css?v=20261206">
-<link rel="stylesheet" href="student-studio.css?v=cylinder-23">
+<link rel="stylesheet" href="student-studio.css?v=kinetic-24">
 </head>
 <body>
 <div class="studio-backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -124,8 +124,16 @@ function layout(body, isEntrance, onLanguageChange) {
    </div></header>`;
  app.innerHTML=isEntrance
    ? `<div class="shell studio-shell studio-entrance">
+     <picture class="kinetic-background" aria-hidden="true">
+       <source media="(max-width: 680px)" srcset="assets/python-circuit-mobile.webp">
+       <img src="assets/python-circuit-lab.webp" width="1440" height="810" alt="" fetchpriority="low" decoding="async">
+     </picture>
      <div class="cylinder-housing">
-       <div class="cylinder-cap" aria-hidden="true"><span>Py</span></div>
+       <button type="button" class="cylinder-cap" aria-label="${ar?'تدوير حلقة الأسطوانة':'Rotate the cylinder ring'}"
+         title="${ar?'انقر أو اسحب لتدوير الحلقة':'Click or drag to rotate the ring'}">
+         <span class="cylinder-rotor" aria-hidden="true"><i></i></span>
+         <span class="cylinder-mark" aria-hidden="true">Py <span>↻</span></span>
+       </button>
        ${header}${body}
        <div class="cylinder-base" aria-hidden="true"></div>
      </div>
@@ -150,6 +158,52 @@ function entranceDraft() {
    registration:document.getElementById('mt').value,
    event:document.getElementById('eventSelect').value
  };
+}
+function wireCylinder(cap){
+ const shell=cap.closest('.cylinder-housing');
+ let angle=0,pointer=null,startX=0,startAngle=0,dragged=false,frame=0;
+ function turn(next){
+   angle=next;
+   if(frame)return;
+   frame=requestAnimationFrame(()=>{
+     shell.style.setProperty('--cylinder-turn',angle+'deg');
+     frame=0;
+   });
+ }
+ cap.addEventListener('pointerdown',event=>{
+   if(!event.isPrimary||event.button!==0||pointer!==null)return;
+   pointer=event.pointerId;
+   startX=event.clientX;
+   startAngle=angle;
+   dragged=false;
+   cap.setPointerCapture?.(event.pointerId);
+ });
+ cap.addEventListener('pointermove',event=>{
+   if(event.pointerId!==pointer)return;
+   const distance=event.clientX-startX;
+   if(!dragged&&Math.abs(distance)<7)return;
+   if(!dragged){
+     dragged=true;
+     shell.classList.add('cylinder-dragging');
+   }
+   turn(startAngle+distance*.65);
+ });
+ function end(event){
+   if(event.pointerId!==pointer)return;
+   pointer=null;
+   shell.classList.remove('cylinder-dragging');
+ }
+ cap.addEventListener('pointerup',end);
+ cap.addEventListener('pointercancel',end);
+ cap.addEventListener('lostpointercapture',end);
+ cap.addEventListener('click',event=>{
+   if(event.detail===0||!dragged)turn(angle+45);
+ });
+ cap.addEventListener('keydown',event=>{
+   if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+   event.preventDefault();
+   turn(angle+(event.key==='ArrowRight'?18:-18));
+ });
 }
 function studentLogin(msg,draft) {
  clearInterval(lobbyTimer);
@@ -219,6 +273,7 @@ function studentLogin(msg,draft) {
    alert.textContent=message;
    alert.hidden=false;
  }
+ wireCylinder(document.querySelector('.cylinder-cap'));
  const reservation=document.getElementById('bookSlot');
  const results=document.getElementById('myResults');
  const bookingStatus=document.getElementById('bookingStatus');
@@ -350,7 +405,7 @@ async function loadEvents(preferred) {
      document.getElementById('bookSlot').hidden=!event?.managed||!!demoId;
      if(!event){
        info.textContent=demoId
-         ?(ar?'رابط التجربة منتهي أو غير متاح. أطلق تجربة جديدة من لوحة الأستاذ.':'The demo link is unavailable or expired. Launch a new one from the faculty dashboard.')
+         ?(ar?'رابط التجربة منتهي أو غير متاح.':'The demo link is unavailable or expired.')
          :(ar?'لا يوجد اختبار منشور حاليًا.':'No exam session is currently available.');
        return;
      }
