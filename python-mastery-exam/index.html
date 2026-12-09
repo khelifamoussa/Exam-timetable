@@ -12,7 +12,7 @@
 <meta property="og:title" content="اختبار البرمجة المتقدمة بلغة Python">
 <meta property="og:description" content="منصة الاختبارات الرقمية لطلبة السنة الأولى ماستر في الهندسة الكهربائية، جامعة قاصدي مرباح ورقلة.">
 <meta property="og:url" content="https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/">
-<meta property="og:image" content="https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/assets/python-radial-share.jpg">
+<meta property="og:image" content="https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/assets/python-daylight-share.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="اختبار البرمجة المتقدمة بلغة Python">
 <meta name="twitter:description" content="منصة الاختبارات الرقمية لطلبة السنة الأولى ماستر في الهندسة الكهربائية، جامعة قاصدي مرباح ورقلة.">
-<meta name="twitter:image" content="https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/assets/python-radial-share.jpg">
+<meta name="twitter:image" content="https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/assets/python-daylight-share.jpg">
 <style>
 :root{--bg:#06111f;--bg2:#0a1d31;--card:rgba(13,38,60,.86);--card2:#102b44;--ink:#f4fbff;--muted:#95b6c9;--cyan:#38e6ff;--emer:#29dda1;--gold:#e3be63;--red:#ff6f78;--amber:#ffbd59;--line:rgba(149,205,230,.18);--ivory:#f8f5e9}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,"Segoe UI",sans-serif;color:var(--ink);background:radial-gradient(circle at 15% 0%,#123e61 0,transparent 32%),radial-gradient(circle at 100% 20%,#0b5048 0,transparent 24%),linear-gradient(150deg,var(--bg),#071827 54%,#07131f);min-height:100vh}
@@ -59,14 +59,14 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background-ima
 </style>
 <link rel="stylesheet" href="future.css?v=20261202-results">
 <link rel="stylesheet" href="daylight.css?v=20261206">
-<link rel="stylesheet" href="student-studio.css?v=radial-21">
+<link rel="stylesheet" href="student-studio.css?v=daylight-22">
 </head>
 <body>
 <div class="studio-backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
 <script src="session-config.js?v=20261202"></script>
-<script src="admission-client.js?v=interactive-15"></script>
-<script src="exam-guard.js?v=20261202"></script>
+<script src="admission-client.js?v=daylight-22"></script>
+<script src="exam-guard.js?v=daylight-22"></script>
 <script>
 (function(){
 'use strict';
@@ -154,8 +154,8 @@ function studentLogin(msg,draft) {
    :['Registration Number','First Name','Last Name','Access to Exam'];
  layout(`<main class="studio-home">
    <picture class="portal-scene" aria-hidden="true">
-     <source media="(max-width: 760px)" srcset="assets/python-radial-mobile.webp">
-     <img id="portalArt" src="assets/python-radial-lab.webp" width="1440" height="810" alt="" fetchpriority="low" decoding="async">
+     <source media="(max-width: 760px)" srcset="assets/python-daylight-mobile.webp">
+     <img id="portalArt" src="assets/python-daylight-lab.webp" width="1440" height="810" alt="" fetchpriority="low" decoding="async">
    </picture>
    <div class="lab-projection" aria-hidden="true">
      <span class="lab-orbit"></span>
@@ -442,6 +442,7 @@ function showLobby(mat){
   const recordHidden=()=>{if(document.hidden)recordExit();};
   document.addEventListener('visibilitychange',recordHidden);
   window.addEventListener('pagehide',recordExit);
+  document.addEventListener('freeze',recordExit);
   try{
    const r=await admission.begin(currentEvent.id);
    if(leftDuringStart||!waitingGuard.armed){closeOnLeave({});return;}
@@ -452,18 +453,53 @@ function showLobby(mat){
   }finally{
    document.removeEventListener('visibilitychange',recordHidden);
    window.removeEventListener('pagehide',recordExit);
+   document.removeEventListener('freeze',recordExit);
    starting=false;
   }
  };
  clearInterval(lobbyTimer);lobbyTimer=setInterval(poll,1000);poll();
 }
-function closeOnLeave(answers){waitingGuard.disarm();clearInterval(lobbyTimer);clearInterval(tick);clearTimeout(saveTimer);var sent=admission.leave(currentEvent.id,answers);layout('<div class="card form"><div class="eyebrow">ASSESSMENT SEALED</div><h2>تم تسليم المحاولة بسبب مغادرة الواجهة</h2><p>تُحسب محاولة مكتملة. إذا وافق الأستاذ على فرصة ثانية، تُستكمل بالوقت المتبقي من الموعد الأصلي.</p><div id="closeStatus" class="notice">جارٍ حفظ الإجابات على الخادم…</div><button class="btn" id="closeRetry">إعادة مزامنة الحفظ</button></div>');function result(){showStudentResult();}function fail(){document.getElementById('closeStatus').textContent='الحفظ المحلي موجود. أعد المزامنة عند عودة الاتصال.';}sent.then(result).catch(fail);document.getElementById('closeRetry').onclick=function(){admission.flush().then(result).catch(fail);};}
+function releaseFullscreen(){
+ if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+}
+function closeOnLeave(answers){
+ waitingGuard.disarm();
+ clearInterval(lobbyTimer);clearInterval(tick);clearTimeout(saveTimer);
+ const sent=admission.leave(currentEvent.id,answers);
+ releaseFullscreen();
+ const ar=lang==='ar';
+ layout(`<div class="card form"><h2>${ar?'أُغلقت المحاولة بسبب مغادرة الواجهة':'Attempt closed after leaving the exam'}</h2>
+ <p>${ar?'إذا وافق الأستاذ على فرصة ثانية، تُستكمل بالوقت المتبقي من الموعد الأصلي.':'If the instructor authorizes a retry, the original deadline still applies.'}</p>
+ <div id="closeStatus" class="notice" role="status">${ar?'جارٍ حفظ الإجابات على الخادم…':'Saving answers to the server…'}</div>
+ <button type="button" class="btn" id="closeRetry" hidden>${ar?'إعادة مزامنة الحفظ':'Retry synchronization'}</button></div>`);
+ const status=document.getElementById('closeStatus'),retry=document.getElementById('closeRetry');
+ function result(){if(status.isConnected)showStudentResult();}
+ function fail(){
+  if(!status.isConnected)return;
+  status.textContent=ar?'أُغلقت الواجهة، وتعذّر تأكيد الحفظ على الخادم. أعد المزامنة عند عودة الاتصال.':
+   'The exam is closed. Server confirmation is pending. Retry when your connection returns.';
+  retry.hidden=false;retry.disabled=false;
+ }
+ sent.then(result).catch(fail);
+ retry.onclick=()=>{
+  retry.disabled=true;
+  admission.leave(currentEvent.id,answers).then(result).catch(fail);
+ };
+}
 function startAttempt(mat,remote){var d=db(),s=d.students[mat];var n=remote.n,id=remote.id;if(!Array.isArray(remote.questions)||remote.questions.length===0)throw Error('questions_unavailable');
  s.attempts.push({id:id,n:n,status:'active',started:remote.started,deadline:remote.deadline,answers:{},flags:{},questions:remote.questions,score:null});save(d);exam(mat,id);}
 function getAttempt(mat,id){var d=db(),s=d.students[mat];return {d:d,s:s,a:s.attempts.find(function(x){return x.id===id})}}
 var tick=null;
 var guard = new ExamGuard({onCancel: cancelAttempt});
-function cancelAttempt(reason){var c=guard.current;if(!c)return;var z=getAttempt(c.mat,c.id);if(z.a&&z.a.status==='active'){z.a.status='closed';z.a.reason=reason;save(z.d);closeOnLeave(z.a.answers);}}
+function cancelAttempt(reason){
+ const c=guard.current;
+ if(!c)return;
+ const z=getAttempt(c.mat,c.id);
+ if(!z.a||z.a.status!=='active')return;
+ z.a.status='closed';z.a.reason=reason;
+ try{save(z.d);}catch{/* Closing and contacting the server take precedence. */}
+ closeOnLeave(z.a.answers);
+}
 function answerMarkup(question,value,ar){
  const label=question.kind==='code'?'Python Code / كود بايثون':ar?'إجابتك':'Your answer';
  if(question.kind!=='code')return '<div class="field"><label for="ans">'+label+'</label><textarea id="ans">'+esc(value)+'</textarea></div>';
@@ -526,6 +562,7 @@ function exam(mat,id,qi=0){
    <div class="exam-session">${identityMarkup(z.s,ar,'examIdentity')}
      <div class="studio-save-status">${esc(tr('attempt'))} ${a.n} · <span id="saveStatus" aria-live="polite">${ar?'المسودة المحلية':'Local draft'}</span></div></div>
    <div class="exam-controls"><div class="timer" id="timer" aria-label="${ar?'الوقت المتبقي':'Time remaining'}"></div>
+     ${document.fullscreenEnabled&&!document.fullscreenElement?`<button type="button" class="btn exam-fullscreen" id="examFullscreen">${ar?'ملء الشاشة':'Full screen'}</button>`:''}
      <button type="button" class="btn exam-exit" id="endExam">${ar?'إنهاء وطلب الخروج':'Finish and request exit'}</button></div>
  </div></header>
  <div class="examLayout">
@@ -550,6 +587,22 @@ function exam(mat,id,qi=0){
      <div class="stat"><span>${ar?'المجموع':'Total'}</span><b>15.00</b></div><div class="notice">${esc(tr('open'))}</div></div></aside>
  </div>`;
  document.documentElement.scrollTop=0;
+const fullscreenButton=document.getElementById('examFullscreen');
+if(fullscreenButton)fullscreenButton.onclick=async()=>{
+ if(fullscreenButton.disabled||!guard.armed)return;
+ const prompt=ar?'عند تفعيل ملء الشاشة، يؤدي الخروج منه إلى إغلاق المحاولة. هل تريد المتابعة؟':
+  'Leaving full screen after enabling it closes the exam. Continue?';
+ if(!window.confirm(prompt))return;
+ fullscreenButton.disabled=true;
+ try{
+  await document.documentElement.requestFullscreen();
+  fullscreenButton.hidden=true;
+ }catch{
+  fullscreenButton.disabled=false;
+  fullscreenButton.textContent=ar?'تعذّر ملء الشاشة':'Full screen unavailable';
+ }
+};
+
 if(q.kind==='code')attachCodeEditor(document.getElementById('ans'));
 const confirmation=document.createElement('dialog');
 confirmation.className='studio-confirm studio-panel';
@@ -630,7 +683,7 @@ document.getElementById('next').onclick=function(){
 };
 function updateTimer(){var left=Math.max(0,a.deadline-session.now()),sec=Math.ceil(left/1000),mm=Math.floor(sec/60),ss=sec%60,t=document.getElementById('timer');if(!t)return;t.textContent=String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');t.className='timer '+(sec<=300?'red':sec<=600?'amber':'');if(left<=0){clearInterval(tick);submitExam(mat,id,true)}}updateTimer();tick=setInterval(updateTimer,1000)}
 async function submitExam(mat,id,auto){
- var z=getAttempt(mat,id),a=z.a;if(!a||a.status!=='active')return;guard.disarm();clearInterval(tick);clearTimeout(saveTimer);a.status='submitting';save(z.d);
+ var z=getAttempt(mat,id),a=z.a;if(!a||a.status!=='active')return;guard.disarm();releaseFullscreen();clearInterval(tick);clearTimeout(saveTimer);a.status='submitting';save(z.d);
  var ar=lang==='ar';
  layout(`<section class="card form"><h2>${ar?'تسليم الاختبار':'Submitting the exam'}</h2>
    <p id="submitStatus" class="notice" role="status">${ar?'جارٍ انتظار تأكيد الخادم…':'Waiting for server confirmation…'}</p>
