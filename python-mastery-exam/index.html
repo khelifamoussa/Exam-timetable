@@ -59,7 +59,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background-ima
 </style>
 <link rel="stylesheet" href="future.css?v=20261202-results">
 <link rel="stylesheet" href="daylight.css?v=20261206">
-<link rel="stylesheet" href="student-studio.css?v=portal-17">
+<link rel="stylesheet" href="student-studio.css?v=fused-18">
 </head>
 <body>
 <div class="studio-backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -140,13 +140,14 @@ function studentLogin(msg,draft) {
  var labels=ar?['رقم التسجيل','الاسم','اللقب','الدخول إلى الاختبار']
    :['Registration Number','First Name','Last Name','Access to Exam'];
  layout(`<main class="studio-home">
+   <div class="portal-scene" aria-hidden="true"></div>
    <section class="studio-course" aria-labelledby="studio-title">
      <p class="studio-context">${ar?'منصة الاختبارات الرقمية':'Digital Examination Platform'}</p>
      <h1 id="studio-title">${ar?'البرمجة المتقدمة<br>بلغة <bdi>Python</bdi>':'Advanced Python<br>Programming'}</h1>
      <p class="studio-cohort">${ar?'السنة الأولى ماستر · جميع التخصصات':'Master 1 · All specializations'}</p>
      <p class="studio-credit"><span>${ar?'السنة الجامعية':'Academic year'} <bdi>2026–2027</bdi></span><span>${ar?'د. موسى خليفة':'Dr. Moussa Khelifa'}</span></p>
    </section>
-   <section class="studio-panel studio-login" aria-labelledby="student-window-title">
+   <section class="studio-login portal-console" aria-labelledby="student-window-title">
      <header class="portal-window-header">
        <span class="studio-window-icon" aria-hidden="true"></span>
        <h2 id="student-window-title">${demoId?'PYTHON 1 — '+(ar?'تجريبي':'Demo'):ar?'بوابة الطالب':'Student access'}</h2>
@@ -337,7 +338,8 @@ async function enterStudent(name,profile,draft){
   admissionRecord=await admission.checkin(currentEvent.id,name,profile.mat,{firstName:draft?.name?.trim(),lastName:draft?.surname?.trim()});
   const studentId=localIdentity(profile.mat);
   var d=db();d.students=d.students||{};var s=d.students[studentId]||{name:name,attempts:[],review:null};
-  Object.assign(s,profile,{name:name,mat:demoId?'••••'+profile.mat.slice(-4):profile.mat});
+  const registration=demoId&&profile.mat!=='900000001'?'••••'+profile.mat.slice(-4):profile.mat;
+  Object.assign(s,profile,{name,mat:registration});
   d.students[studentId]=s;save(d);
   if(left&&!currentEvent.managed){closeOnLeave({});return;}
   if(['left','completed','expired'].indexOf(admissionRecord.state)>=0){studentLogin('أُغلقت هذه المحاولة. لا يمكن إعادة فتحها دون إذن المسؤول.');return;}
@@ -345,8 +347,8 @@ async function enterStudent(name,profile,draft){
  }catch(e){studentLogin(sessionError(e),draft);}finally{document.removeEventListener('visibilitychange',track);window.removeEventListener('pagehide',leave);}
 }
 function showLobby(mat){
- const ar=lang==='ar';
- layout('<div class="card form"><h2>قاعة الانتظار / Waiting room</h2><div class="notice">'+esc(currentEvent.title)+' — '+esc(currentEvent.room)+'</div><p>الانطلاق الرسمي: '+esc(dateLabel(currentEvent.startsAt))+'</p><h3 id="approvalStatus"></h3><div id="waitClock" class="timer"></div><p>ابقَ في هذه الصفحة. سيبدأ الاختبار تلقائيًا بعد موافقة الأستاذ وحلول الموعد.</p><button class="btn primary" id="beginActual" hidden>ابدأ الاختبار — 30 دقيقة</button><div id="lobbyError"></div></div>');
+ const ar=lang==='ar',student=db().students[mat];
+ layout('<div class="card form"><h2>قاعة الانتظار / Waiting room</h2>'+identityMarkup(student,ar)+'<div class="notice">'+esc(currentEvent.title)+' — '+esc(currentEvent.room)+'</div><p>الانطلاق الرسمي: '+esc(dateLabel(currentEvent.startsAt))+'</p><h3 id="approvalStatus"></h3><div id="waitClock" class="timer"></div><p>ابقَ في هذه الصفحة. سيبدأ الاختبار تلقائيًا بعد موافقة الأستاذ وحلول الموعد.</p><button class="btn primary" id="beginActual" hidden>ابدأ الاختبار — 30 دقيقة</button><div id="lobbyError"></div></div>');
  var busy=false,starting=false;
  async function poll(){if(busy||!waitingGuard.armed||document.hidden)return;busy=true;try{admissionRecord=await admission.status(currentEvent.id);if(['left','completed','expired'].includes(admissionRecord.state)){waitingGuard.disarm();clearInterval(lobbyTimer);studentLogin('أُغلقت المحاولة.');return;}var left=Math.max(0,Date.parse(currentEvent.startsAt)-admission.now());document.getElementById('approvalStatus').textContent=admissionRecord.state==='pending'?(ar?'بانتظار تأكيد الحارس لحضورك':'Waiting for the invigilator to confirm your attendance.'):(ar?'تمت الموافقة على حضورك':'Attendance confirmed.');document.getElementById('waitClock').textContent=Math.ceil(left/1000)+(ar?' ثانية حتى الموعد':' seconds until start');document.getElementById('beginActual').hidden=admissionRecord.state!=='approved'||left>0;document.getElementById('lobbyError').textContent='';if((admissionRecord.state==='approved'&&left===0)||admissionRecord.state==='active'){await document.getElementById('beginActual').onclick();}}catch(e){var el=document.getElementById('lobbyError');if(el)el.textContent=sessionError(e)+' ['+e.message+']';}finally{busy=false;}}
  document.getElementById('beginActual').onclick=async function(){
@@ -377,7 +379,6 @@ function startAttempt(mat,remote){var d=db(),s=d.students[mat];var n=remote.n,id
  s.attempts.push({id:id,n:n,status:'active',started:remote.started,deadline:remote.deadline,answers:{},flags:{},questions:remote.questions,score:null});save(d);exam(mat,id);}
 function getAttempt(mat,id){var d=db(),s=d.students[mat];return {d:d,s:s,a:s.attempts.find(function(x){return x.id===id})}}
 var tick=null;
-const identityDisplayUntil=new Map();
 var guard = new ExamGuard({onCancel: cancelAttempt});
 function cancelAttempt(reason){var c=guard.current;if(!c)return;var z=getAttempt(c.mat,c.id);if(z.a&&z.a.status==='active'){z.a.status='closed';z.a.reason=reason;save(z.d);closeOnLeave(z.a.answers);}}
 function answerMarkup(question,value,ar){
@@ -424,6 +425,13 @@ function attachCodeEditor(input){
  editor.querySelector('#indentCode').onclick=()=>{input.focus();insert('    ');};
  draw();
 }
+function identityMarkup(student,ar,id=''){
+ const idAttribute=id?' id="'+id+'"':'';
+ return `<div class="exam-identity"${idAttribute}>
+   <div class="exam-identity-name" dir="auto">${esc(student.name)}</div>
+   <span class="exam-registration"><span>${ar?'رقم التسجيل':'Registration number'}</span><bdi>${esc(student.mat)}</bdi></span>
+ </div>`;
+}
 function exam(mat,id,qi=0){
  clearInterval(tick);
  const z=getAttempt(mat,id),a=z.a,ar=lang==='ar';
@@ -432,7 +440,7 @@ function exam(mat,id,qi=0){
  guard.arm({mat,id});
  const q=a.questions[qi],val=a.answers[qi]||'';
  app.innerHTML=`<header class="examHead"><div class="examBar">
-   <div class="exam-session"><div class="exam-identity" id="examIdentity"><b>${esc(z.s.name)}</b><bdi>${esc(z.s.mat)}</bdi></div>
+   <div class="exam-session">${identityMarkup(z.s,ar,'examIdentity')}
      <div class="studio-save-status">${esc(tr('attempt'))} ${a.n} · <span id="saveStatus" aria-live="polite">${ar?'المسودة المحلية':'Local draft'}</span></div></div>
    <div class="exam-controls"><div class="timer" id="timer" aria-label="${ar?'الوقت المتبقي':'Time remaining'}"></div>
      <button type="button" class="btn exam-exit" id="endExam">${ar?'إنهاء وطلب الخروج':'Finish and request exit'}</button></div>
@@ -459,11 +467,6 @@ function exam(mat,id,qi=0){
      <div class="stat"><span>${ar?'المجموع':'Total'}</span><b>15.00</b></div><div class="notice">${esc(tr('open'))}</div></div></aside>
  </div>`;
  document.documentElement.scrollTop=0;
-if(!identityDisplayUntil.has(id))identityDisplayUntil.set(id,Date.now()+15000);
-const identityBanner=document.getElementById('examIdentity');
-const identityTime=identityDisplayUntil.get(id)-Date.now();
-if(identityTime<=0)identityBanner.hidden=true;
-else setTimeout(()=>{identityBanner.hidden=true;},identityTime);
 if(q.kind==='code')attachCodeEditor(document.getElementById('ans'));
 const confirmation=document.createElement('dialog');
 confirmation.className='studio-confirm studio-panel';
