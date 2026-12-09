@@ -489,40 +489,69 @@ body:has(.studio-entrance) .studio-backdrop { display: none; }
 }
 .cylinder-cap {
   top: 0;
+  width: calc(100% + 2px);
+  padding: 0;
   transform: translateY(-46%);
   display: grid;
   place-items: center;
   isolation: isolate;
   overflow: hidden;
+  pointer-events: auto;
+  touch-action: pan-y;
+  cursor: grab;
   background:
     radial-gradient(ellipse,#f7fcff 0 44%,transparent 45% 56%,#fef1de 57% 61%,#c28756 62% 64%,transparent 65%),
     linear-gradient(115deg,#95d8ff,#e7dcff 60%,#ffdeb7);
-  border: 1px solid #a0a7d0;
-  box-shadow: inset 0 5px 7px #fff,0 4px #6cb5e0,0 8px #d0b6ef,0 12px 16px #6f82ac5e;
+  border: 1px solid #8c98d2;
+  box-shadow: inset 0 5px 7px #fff,0 4px #6cb5e0,0 8px #d0b6ef,0 12px 19px #6f82ac70;
 }
-.cylinder-cap::before {
-  content:"";
-  position:absolute;
-  inset: 0 19%;
-  z-index: -1;
-  border-radius:50%;
-  background:repeating-conic-gradient(from 8deg,#65b6ef 0deg 4deg,#9473e0 4deg 6deg,transparent 6deg 17deg);
-  mask-image:radial-gradient(ellipse,transparent 57%,#000 61% 75%,transparent 80%);
-  animation: cylinder-dial 22s linear infinite;
+.cylinder-cap:focus-visible { outline-offset: 6px; outline-color: #593ca0; }
+.cylinder-dragging .cylinder-cap { cursor: grabbing; }
+.cylinder-rotor {
+  position: absolute;
+  inset: 0 12%;
+  transform: scaleY(.16);
+  display: grid;
+  place-items: center;
 }
-@keyframes cylinder-dial { to { rotate: 360deg; } }
-.cylinder-cap span {
-  display:grid;
-  place-items:center;
-  width:clamp(33px,5.5vw,57px);
-  aspect-ratio:1;
-  border-radius:50%;
-  color:#33265c;
-  background:linear-gradient(145deg,#edf9ff,#c9b6f4 63%,#ffc788);
-  border:2px solid #fff;
-  box-shadow:0 2px #8871bf,0 4px 12px #8a73b773;
-  font:900 clamp(.9rem,2vw,1.4rem)/1 system-ui,sans-serif;
+.cylinder-rotor i {
+  display: block;
+  position: absolute;
+  width: min(95%,610px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: rotate(var(--cylinder-turn,0deg));
+  transition: transform .45s cubic-bezier(.18,.75,.22,1);
+  mask-image: radial-gradient(circle,transparent 54%,#000 58% 73%,transparent 74%);
 }
+.cylinder-rotor i::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 8deg,#3e9cde 0deg 4deg,#9a65df 4deg 7deg,transparent 7deg 15deg);
+  animation: cylinder-dial 24s linear infinite;
+}
+.cylinder-dragging .cylinder-rotor i { transition: none; }
+.cylinder-cap:is(:hover,:focus-visible) .cylinder-rotor i::before,
+.cylinder-dragging .cylinder-rotor i::before { animation-play-state: paused; }
+@keyframes cylinder-dial { to { transform: rotate(1turn); } }
+.cylinder-mark {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .22em;
+  position: relative;
+  min-width: clamp(50px,7.8vw,87px);
+  padding: .27em .55em;
+  border-radius: 28px;
+  color: #302356;
+  background: linear-gradient(145deg,#fcfeff,#dfccff 59%,#ffcb99);
+  border: 2px solid #fff;
+  box-shadow: 0 2px #8671b9,0 4px 12px #826bb078;
+  font: 900 clamp(.85rem,1.8vw,1.3rem)/1.25 system-ui,sans-serif;
+}
+.cylinder-mark span { color: #503b83; }
 .cylinder-base {
   bottom: 0;
   z-index: -1;
@@ -730,7 +759,86 @@ body:has(.studio-entrance) .studio-backdrop { display: none; }
   .portal-command-bar .btn { font-size:.8rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cylinder-cap::before,.portal-command-bar .btn[aria-busy="true"] .portal-control-icon { animation:none; }
+  .cylinder-rotor i::before,.portal-command-bar .btn[aria-busy="true"] .portal-control-icon { animation:none; }
+  .cylinder-rotor i { transition:none; }
   .portal-command-bar .btn::after { transition:none; }
   .portal-command-bar .btn:active:not(:disabled) { transform:none; }
+}
+
+.kinetic-background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.kinetic-background img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 53%;
+  opacity: .82;
+}
+.kinetic-background::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg,#e7ddff7d,transparent 43%);
+}
+.cylinder-housing {
+  max-width: 980px;
+  box-shadow: inset 7px 4px 17px #fff,inset -8px -15px 19px #6d52a52c,
+    0 18px 28px -18px #443375c9,0 36px 62px -31px #6756a7;
+}
+.studio-entrance .studio-header .landing-brand b { color: #22224d; font-weight: 850; }
+.studio-entrance .studio-course h1 { color: #231f51; font-weight: 900; }
+.studio-entrance .portal-console {
+  box-shadow: inset 0 5px 9px #7f6ea451,inset 0 0 0 3px #f3faffd9,
+    0 3px #9f8ecd,0 6px #dcd4f2;
+}
+.studio-entrance .portal-console :is(input,select):focus-visible {
+  outline: 3px solid #6250a8;
+  outline-offset: 2px;
+}
+.studio-entrance .portal-window-header h2 { color: #33265c; font-weight: 850; }
+.studio-entrance .portal-command-bar .btn {
+  transition: transform .18s ease,filter .18s ease;
+}
+.studio-entrance .portal-command-bar .btn:hover:not(:disabled) {
+  filter: saturate(1.15);
+  transform: translateY(-2px);
+}
+.studio-entrance .portal-command-bar .btn:active:not(:disabled) { transform: translateY(2px); }
+.studio-entrance .portal-command-bar #go { box-shadow: inset 0 2px #f2feff,0 4px #679bc3,0 8px 12px -7px #2761a6; }
+.studio-entrance .portal-command-bar #bookSlot { box-shadow: inset 0 2px #fff4e6,0 4px #b98259,0 8px 12px -7px #915016; }
+.studio-entrance .portal-command-bar #myResults { box-shadow: inset 0 2px #fbf5ff,0 4px #9e79c9,0 8px 12px -7px #513189; }
+@media (max-width: 680px) {
+  .kinetic-background img { object-position: 93% 52%; }
+  .kinetic-background::after { background: #edf2ff45; }
+  .cylinder-rotor { inset-inline: 6%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-entrance .portal-command-bar .btn { transition: none; }
+  .studio-entrance .portal-command-bar .btn:is(:hover,:active):not(:disabled) { transform: none; }
+}
+
+@media (max-width: 680px) {
+  .cylinder-housing {
+    padding-inline: clamp(12px,4.2vw,28px);
+    margin-block-start: clamp(32px,10vw,46px);
+  }
+  .cylinder-housing::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 9px 0 auto;
+    height: 285px;
+    border-radius: 50% / 24px;
+    background:
+      linear-gradient(0deg,#f5f4ff 5%,#f4f9ffb5 100%),
+      url("assets/python-circuit-mobile.webp") 100% 40% / cover no-repeat;
+    mask-image: linear-gradient(black 60%,transparent);
+  }
+  .studio-entrance .studio-course h1 { text-wrap: balance; }
+  .studio-entrance .portal-console input,
+  .studio-entrance .portal-console select { font-size: max(16px,1rem); min-height: 44px; }
 }
