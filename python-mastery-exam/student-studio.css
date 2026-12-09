@@ -695,3 +695,22 @@ body:has(.studio-entrance) {
 @media (prefers-reduced-motion: reduce) {
   .portal-command-bar .btn[aria-busy="true"] .portal-control-icon { animation: none; }
 }
+
+@media (max-width: 760px) {
+  .studio-entrance .studio-header { gap: .35rem; padding: .45rem .55rem; }
+  .studio-entrance .studio-header .landing-brand { gap: .45rem; }
+  .studio-entrance .landing-brand b { font-size: .9rem; }
+  .studio-entrance .landing-brand small { font-size: .72rem; }
+  .studio-entrance .studio-logo { width: 34px; }
+  .studio-entrance .studio-nav { gap: .35rem; }
+  .studio-entrance .studio-nav .btn { padding: .35rem .55rem; font-size: .78rem; }
+  .studio-entrance .studio-home, [dir=rtl] .studio-entrance .studio-home {
+    padding-top: clamp(74px,20vw,128px);
+    margin-block-start: 12px;
+  }
+  .studio-entrance .studio-course { padding: .7rem .72rem; }
+  .studio-entrance .studio-course h1 { font-size: clamp(1.65rem,7vw,2.7rem); }
+  .studio-entrance .studio-context { margin-bottom: .35rem; font-size: .71rem; }
+  .studio-entrance .studio-cohort { font-size: .86rem; margin-top: .45rem; }
+  .studio-entrance .studio-credit { margin-top: .36rem; padding-top: .32rem; font-size: .74rem; }
+}
