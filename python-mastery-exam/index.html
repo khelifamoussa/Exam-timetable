@@ -59,7 +59,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background-ima
 </style>
 <link rel="stylesheet" href="future.css?v=20261202-results">
 <link rel="stylesheet" href="daylight.css?v=20261206">
-<link rel="stylesheet" href="student-studio.css?v=private-27">
+<link rel="stylesheet" href="student-studio.css?v=assignment-29">
 </head>
 <body>
 <div class="studio-backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -140,7 +140,7 @@ function layout(body, isEntrance, onLanguageChange) {
    </div>`
    : `<div class="shell studio-shell student-flow">${header}${body}<div class="footer">Academic Year 2026–2027 · Electrical Engineering · Python Mastery Exam</div></div>`;
  document.getElementById('langBtn').onclick=function(){
-   if(isEntrance&&document.getElementById('go').disabled)return;
+   if(isEntrance&&document.querySelector('#entranceForm [aria-busy=true]'))return;
    lang=ar?'en':'ar';
    localStorage.setItem('pme_lang',lang);
    if(waitingGuard.armed){showLobby(localIdentity(admission.credentials.mat));}
@@ -238,7 +238,8 @@ function studentLogin(msg,draft) {
          <label for="surname">${labels[2]}<input id="surname" dir="auto" autocomplete="family-name" maxlength="95"></label>
        </div>
        </div>
-       <div class="studio-actions portal-command-bar" role="group" aria-label="${ar?'إجراءات الاختبار':'Exam actions'}">
+       ${demoId?'':'<button type="button" class="btn find-assignment" id="findAssignment">'+(ar?'إظهار موعد الاختبار والقاعة':'Show my exam time and room')+'</button>'}
+       <div class="studio-actions portal-command-bar"  role="group" aria-label="${ar?'إجراءات الاختبار':'Exam actions'}">
          <button type="submit" class="btn primary" id="go"><span class="portal-control-icon portal-enter" aria-hidden="true"></span><span id="goLabel">${labels[3]}</span></button>
          <button type="button" class="btn" id="bookSlot" hidden><span class="portal-control-icon portal-book" aria-hidden="true"></span><span id="bookingLabel">${ar?'حجز الموعد':'Reserve slot'}</span></button>
          <button type="button" class="btn" id="myResults" ${demoId?'':'hidden'}><span class="portal-control-icon portal-results" aria-hidden="true"></span><span id="resultsLabel">${ar?'النتيجة والمعاينة':'Results and review'}</span></button>
@@ -318,7 +319,8 @@ function studentLogin(msg,draft) {
  for(const field of [selector,registration,firstName,lastName]){
    field.addEventListener('input',()=>{field.removeAttribute('aria-invalid');});
  }
- let identityVersion=0,lookupTimer=null,looking=false,specialty='';
+ let identityVersion=0,looking=false,specialty='';
+ const findButton=document.getElementById('findAssignment');
  const personalLabel=ar?'تسجيل الحضور':'Record attendance';
  const approvalLabel=ar?'طلب موافقة اجتياز الاختبار':'Request exam approval';
  function updateActions(){
@@ -343,30 +345,31 @@ function studentLogin(msg,draft) {
  async function lookup(){
   if(!submit.isConnected||activeAction||looking||document.hidden)return;
   const name=identity(),mat=registrationValue(),version=identityVersion;
-  if(!firstName.value.trim()||!lastName.value.trim()||!mat)return;
+  if(!validEntry(true))return;
   if(!/^\d{1,32}$/.test(mat)){showError(ar?'رقم التسجيل بالأرقام فقط.':'Enter digits only.');return;}
-  looking=true;
+  looking=true;findButton.disabled=true;findButton.setAttribute('aria-busy','true');
+  findButton.textContent=ar?'جارٍ التحقق…':'Checking…';
   try{
    const data=await admission.request('my_events',null,{},null,{name,mat,token:crypto.randomUUID()});
    if(version!==identityVersion||!submit.isConnected||activeAction)return;
    if(!data.events?.length){resetLookup();showError(ar?'لا يوجد موعد مخصص لك. تواصل مع الأستاذ.':'No assignment found. Contact your instructor.');return;}
    specialty=data.specialty||'';
-   await loadEvents(selector.value,data);
+   await loadEvents(selector.value,{...data,firstName:firstName.value.trim(),lastName:lastName.value.trim()});
    if(version!==identityVersion||!submit.isConnected)return;
    selector.closest('.portal-session-strip').hidden=false;
    selector.parentElement.hidden=true;
    document.getElementById('entranceError').hidden=true;
    updateActions();
   }catch(err){if(version===identityVersion&&submit.isConnected){resetLookup();showError(sessionError(err));}}
-  finally{looking=false;if(version!==identityVersion&&submit.isConnected&&document.getElementById('entranceError').hidden)queueLookup();}
+  finally{looking=false;findButton.disabled=false;findButton.removeAttribute('aria-busy');findButton.textContent=ar?'إظهار موعد الاختبار والقاعة':'Show my exam time and room';}
  }
- function queueLookup(){clearTimeout(lookupTimer);lookupTimer=setTimeout(lookup,550);}
  if(!demoId){
   resetLookup();
-  for(const field of [registration,firstName,lastName])field.addEventListener('input',()=>{resetLookup();queueLookup();});
+  for(const field of [registration,firstName,lastName])field.addEventListener('input',resetLookup);
   document.getElementById('entranceForm').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();lookup();}});
-  queueLookup();
-  let elapsed=0;scheduleTimer=setInterval(()=>{updateActions();if(++elapsed%15===0)lookup();},1000);
+  findButton.onclick=lookup;
+  if(draft?.event)lookup();
+  let elapsed=0;scheduleTimer=setInterval(()=>{updateActions();if(++elapsed%15===0&&selector.value)lookup();},1000);
  }
  const errorText={
    event_full:ar?'اكتملت الدفعة. اختر موعدًا آخر.':'This batch is full. Choose another time.',
@@ -516,6 +519,13 @@ async function loadEvents(preferred,personal) {
      examDate.textContent=date.format(new Date(event.startsAt))+(ar?' · توقيت الجزائر':' · Algiers time');
      info.replaceChildren(examDate,schedule);
      if(personal){
+       const titles=ar?{'M1 Électrotechnique':'إلكتروتقني','M1 Machines électriques':'الماكينات الكهربائية','M1 Réseaux électriques':'الشبكات الكهربائية'}:{'M1 Électrotechnique':'Electrical engineering','M1 Machines électriques':'Electrical machines','M1 Réseaux électriques':'Electrical networks'};
+       const identity=document.createElement('dl');identity.className='portal-schedule assignment-identity';
+       for(const [label,value] of [[ar?'الاسم':'First name',personal.firstName],[ar?'اللقب':'Last name',personal.lastName],[ar?'التخصص':'Specialization',titles[personal.specialty]||personal.specialty||'—']]){
+        const field=document.createElement('div'),term=document.createElement('dt'),detail=document.createElement('dd');
+        term.textContent=label;detail.textContent=value;detail.dir='auto';field.append(term,detail);identity.append(field);
+       }
+       info.prepend(identity);
        const instruction=document.createElement('p');
        const at=clock.format(new Date(event.checkinAt));
        instruction.textContent=ar?'عليك التواجد في القاعة '+event.room+' على الساعة '+at+' تمامًا لتسجيل الحضور.':'Be in room '+event.room+' at '+at+' for attendance.';
@@ -702,8 +712,8 @@ function exam(mat,id,qi=0){
    </nav>
    <main class="card question">
      <header class="question-header"><div class="question-meta"><span class="tag">${esc(tr('question'))} ${qi+1} / ${a.questions.length}</span>
-       <span class="tag">${esc(q.p)} ${ar?'نقطة':'pt'}</span></div>
-       <h2>${esc(q.title)}</h2>${q.titleAr?'<h3 lang="ar" dir="rtl">'+esc(q.titleAr)+'</h3>':''}</header>
+       <span class="tag">${esc(q.p)} ${ar?'نقطة':'pt'}</span><button type="button" id="examLanguage" class="btn">${esc(tr('language'))}</button></div>
+       <h2 dir="auto">${esc(ar&&q.titleAr?q.titleAr:q.title)}</h2>${!ar&&q.titleAr?'<h3 lang="ar" dir="rtl">'+esc(q.titleAr)+'</h3>':ar&&q.titleAr?'<h3 dir="ltr" lang="en">'+esc(q.title)+'</h3>':''}</header>
      <div class="question-instructions"><div class="prompt" lang="en" dir="ltr">${esc(q.prompt)}</div>
      ${q.promptAr?'<p class="prompt" lang="ar" dir="rtl">'+esc(q.promptAr)+'</p>':''}
      ${q.code?'<pre class="codebox code" dir="ltr">'+esc(q.code)+'</pre>':''}</div>
@@ -716,6 +726,11 @@ function exam(mat,id,qi=0){
    <aside class="card side"><div class="sideStat"><div class="stat"><span>${esc(tr('attempt'))}</span><b>${a.n} / 2</b></div>
      <div class="stat"><span>${ar?'المجموع':'Total'}</span><b>15.00</b></div><div class="notice">${esc(tr('open'))}</div></div></aside>
  </div>`;
+ document.getElementById('examLanguage').onclick=()=>{
+  storeAnswer();lang=ar?'en':'ar';localStorage.setItem('pme_lang',lang);
+  document.documentElement.lang=lang;document.documentElement.dir=ar?'ltr':'rtl';
+  document.body.classList.toggle('rtl',lang==='ar');exam(mat,id,qi);
+ };
  document.documentElement.scrollTop=0;
 const fullscreenButton=document.getElementById('examFullscreen');
 if(fullscreenButton)fullscreenButton.onclick=async()=>{
