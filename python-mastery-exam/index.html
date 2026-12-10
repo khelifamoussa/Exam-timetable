@@ -602,18 +602,35 @@ function showLobby(mat){
 function releaseFullscreen(){
  if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
 }
+function showEnded(reason){
+ const ar=lang==='ar';
+ const messages={
+  submitted:ar?'تم تسليم إجاباتك وإرسال طلب الخروج. انتظر إذن الأستاذ قبل مغادرة القاعة.':'Your answers and exit request were submitted. Wait for permission to leave the room.',
+  left:ar?'أُغلقت المحاولة بعد مغادرة واجهة الاختبار. راجع الأستاذ إذا احتجت إلى فرصة ثانية.':'The attempt closed after you left the exam. Contact your instructor about a retry.',
+  expired:ar?'انتهى الوقت وأُغلقت المحاولة.':'Time is up and the attempt is closed.',
+  closed:ar?'أكّد الخادم إغلاق المحاولة.':'The server confirmed that this attempt is closed.'
+ };
+ layout(`<section class="card form"><h2>${ar?'انتهى الاختبار':'Exam ended'}</h2>
+  <p id="exitReceipt" class="notice good" role="status">${messages[reason]}</p>
+  ${demoId?'':`<p>${ar?'تُتاح صفحة النتائج بعد ساعتين، وتُنشر النقطة بموافقة الأستاذ.':'Results access opens after two hours. The instructor approves grade publication.'}</p>`}
+  <button id="receiptHome" type="button" class="btn">${ar?'الرئيسية':'Home'}</button>
+  ${demoId?`<button id="demoResult" type="button" class="btn">${ar?'معاينة نتيجة التجربة':'View demo result'}</button>`:''}</section>`,false,()=>showEnded(reason));
+ document.getElementById('receiptHome').onclick=home;
+ if(demoId)document.getElementById('demoResult').onclick=()=>showStudentResult();
+}
 function closeOnLeave(answers){
  waitingGuard.disarm();
  clearInterval(lobbyTimer);clearInterval(tick);clearTimeout(saveTimer);
  const sent=admission.leave(currentEvent.id,answers);
  releaseFullscreen();
  const ar=lang==='ar';
- layout(`<div class="card form"><h2>${ar?'أُغلقت المحاولة بسبب مغادرة الواجهة':'Attempt closed after leaving the exam'}</h2>
+ layout(`<div class="card form"><h2>${ar?'انتهى الاختبار':'Exam ended'}</h2>
  <p>${ar?'إذا وافق الأستاذ على فرصة ثانية، تُستكمل بالوقت المتبقي من الموعد الأصلي.':'If the instructor authorizes a retry, the original deadline still applies.'}</p>
  <div id="closeStatus" class="notice" role="status">${ar?'جارٍ حفظ الإجابات على الخادم…':'Saving answers to the server…'}</div>
  <button type="button" class="btn" id="closeRetry" hidden>${ar?'إعادة مزامنة الحفظ':'Retry synchronization'}</button></div>`);
  const status=document.getElementById('closeStatus'),retry=document.getElementById('closeRetry');
- function result(){if(status.isConnected)showStudentResult();}
+ document.getElementById('langBtn').disabled=true;
+ function result(){if(status.isConnected)showEnded('left');}
  function fail(){
   if(!status.isConnected)return;
   status.textContent=ar?'أُغلقت الواجهة، وتعذّر تأكيد الحفظ على الخادم. أعد المزامنة عند عودة الاتصال.':
@@ -837,7 +854,7 @@ let checking=false,lastCheck=0;
    }else if(['completed','left','expired'].includes(result.state)){
     guard.disarm();clearInterval(tick);clearTimeout(saveTimer);releaseFullscreen();
     const record=getAttempt(mat,id);record.a.status=result.state;save(record.d);
-    studentLogin(ar?'أُغلقت المحاولة من الخادم.':'The server closed this attempt.');
+    showEnded(result.state==='expired'?'expired':'closed');
    }
   }catch{/* Keep the last confirmed deadline while offline. */}finally{checking=false;}
  }
@@ -845,7 +862,7 @@ let checking=false,lastCheck=0;
 async function submitExam(mat,id,auto){
  var z=getAttempt(mat,id),a=z.a;if(!a||a.status!=='active')return;guard.disarm();releaseFullscreen();clearInterval(tick);clearTimeout(saveTimer);a.status='submitting';save(z.d);
  var ar=lang==='ar';
- layout(`<section class="card form"><h2>${ar?'تسليم الاختبار':'Submitting the exam'}</h2>
+ layout(`<section class="card form"><h2>${ar?'انتهى الاختبار':'Exam ended'}</h2>
    <p id="submitStatus" class="notice" role="status">${ar?'جارٍ انتظار تأكيد الخادم…':'Waiting for server confirmation…'}</p>
    <button id="retrySubmit" class="btn" hidden>${ar?'إعادة المزامنة':'Retry synchronization'}</button></section>`);
  const retry=document.getElementById('retrySubmit');
@@ -859,7 +876,8 @@ async function submitExam(mat,id,auto){
      const answers=Object.fromEntries(Object.entries(a.answers).filter(([,value])=>typeof value==='string'&&value.trim()));
      var result=await admission.finish(currentEvent.id,answers);
      if(result.state!=='completed'&&result.state!=='expired')throw Error('attempt_closed');
-     a.status='completed';a.submitted=Date.now();save(z.d);if(!demoId){layout('<div class="card form"><p id="exitReceipt" class="notice good">'+(lang==='ar'?'تم إغلاق المحاولة. إذا سلّمت إجاباتك فانتظر إذن الأستاذ قبل مغادرة القاعة. تُتاح صفحة النتائج بعد ساعتين.':'Attempt closed. Wait for permission to leave. Results access opens after two hours.')+'</p><button class="btn" id="receiptHome">'+(lang==='ar'?'الرئيسية':'Home')+'</button></div>');document.getElementById('receiptHome').onclick=home;}else showStudentResult(!auto&&result.state==='completed');
+     a.status=result.state;a.submitted=Date.now();save(z.d);
+     showEnded(auto||result.state==='expired'?'expired':'submitted');
    } catch(error) {
      document.getElementById('submitStatus').textContent=sessionError(error);
      retry.hidden=false;
