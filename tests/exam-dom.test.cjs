@@ -20,3 +20,22 @@ test('waiting room pagehide keeps the pending attempt reserved',async()=>{
 test('owner dashboard offers individual approval, final retry and a new scheduled exam',async()=>{const dom=new JSDOM(fs.readFileSync('python-mastery-exam/supervisor.html','utf8'),{url:'https://khelifamoussa.github.io/Exam-timetable/python-mastery-exam/supervisor.html',runScripts:'outside-only'});const w=dom.window;const calls=[];let state='pending';w.AbortSignal=AbortSignal;w.confirm=()=>true;w.fetch=async(url,opt)=>{if(url.includes('/auth/'))return {ok:true,json:async()=>({access_token:'test-jwt'})};const b=JSON.parse(opt.body);calls.push(b.action);let data={};if(b.action==='staff_events')data={isOwner:true,events:[{id:'event1',title:'Demo',room:'210',startsAt:new Date().toISOString(),endsAt:new Date(Date.now()+1800000).toISOString(),checkinAt:new Date().toISOString(),demo:true}]};if(b.action==='roster')data={isOwner:true,canRetry:true,canGrade:true,serverNow:new Date().toISOString(),students:[{id:'a1',name:'Test',registration:'DEMO001',attempt:1,state,mayLeave:false}]};if(b.action==='approve')state='approved';return {ok:true,json:async()=>data};};for(const f of ['session-config.js','admission-client.js','supervisor.js'])w.eval(fs.readFileSync('python-mastery-exam/'+f,'utf8'));const $=id=>w.document.getElementById(id);try{$('email').value='owner@example.test';$('password').value='test password';$('signIn').click();await wait(20);assert.equal($('ownerTools').hidden,false);$('students').querySelector('button').click();await wait(20);assert.ok(calls.includes('approve'));state='left';$('refresh').click();await wait(20);assert.match($('students').textContent,/المحاولة الأخيرة/);$('students').querySelector('button').click();await wait(20);assert.ok(calls.includes('retry'));$('newTitle').value='New exam';$('newRoom').value='210';
 $('newCheckin').value='2027-01-01T11:00';$('newStart').value='2027-01-01T11:15';$('newEnd').value='2027-01-01T11:45';
 $('newExamForm').dispatchEvent(new w.Event('submit',{cancelable:true}));await wait(20);assert.ok(calls.includes('manage_event'));}finally{w.close();}});
+
+test('confirming exit with no answers immediately removes the exam and leaves a terminal receipt',async()=>{
+ const f=await fixture();
+ try{
+  f.approve();
+  const deadline=Date.now()+3500;
+  while(!f.$('endExam')&&Date.now()<deadline)await wait(20);
+  f.$('endExam').click();
+  const dialog=f.w.document.querySelector('dialog[open]');
+  dialog.returnValue='submit';dialog.dispatchEvent(new f.w.Event('close'));
+  assert.equal(f.$('ans'),null);assert.equal(f.$('timer'),null);
+  assert.match(f.w.document.body.textContent,/انتهى الاختبار/);
+  await wait(50);
+  assert.deepEqual(f.calls.find(c=>c.action==='finish').payload.answers,{});
+  assert.ok(f.$('exitReceipt'));assert.equal(f.state(),'completed');
+  f.$('langBtn').click();assert.match(f.w.document.body.textContent,/Exam ended/);
+  assert.equal(f.$('ans'),null);assert.equal(f.calls.filter(c=>c.action==='finish').length,1);
+ }finally{f.dom.window.close();}
+});
