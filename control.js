@@ -180,7 +180,7 @@ forms.upload=async f=>{
  let rows=a.map(p=>{
  if(typeof p[id]!=='string'||ids.has(p[id]))throw Error('معرّف غير نصي أو مكرر')
  ids.add(p[id])
- return k==='students'?{reg:p.reg,name:p.name,c:p.c,alias:p.alias||'',only:array(p.only),rooms:typeof p.rooms==='string'?JSON.parse(p.rooms||'{}'):p.rooms||{}}:{id:p.id,d:+p.d,a:p.a,b:p.b,m:p.m,ar:p.ar,c:array(p.c),r:array(p.r)}
+ return k==='students'?{reg:p.reg,name:p.name,c:p.c,track:p.track,group:p.group,rank:p.rank,alias:p.alias||'',only:array(p.only),rooms:typeof p.rooms==='string'?JSON.parse(p.rooms||'{}'):p.rooms||{}}:{id:p.id,d:+p.d,a:p.a,b:p.b,m:p.m,ar:p.ar,c:array(p.c),r:array(p.r)}
  })
  const keep=S[k].filter(x=>!ids.has(x[id])),v={...payload(),[k]:keep.concat(rows)}
  const test=await api('preview',{value:v,rev:A.rev})
