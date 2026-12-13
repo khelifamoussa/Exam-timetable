@@ -1,0 +1,2 @@
+self.onpush=e=>{let a=e.data.json();e.waitUntil(self.registration.showNotification("الهندسة الكهربائية • جانفي 2027",{body:a.text,tag:a.tag,data:a.role}))}
+self.onnotificationclick=e=>{e.notification.close();let r=e.notification.data;e.waitUntil(clients.openWindow(new URL('../'+(['faculty','secretariat'].includes(r)?r+'/':''),self.location.href).href))}

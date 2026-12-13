@@ -1,0 +1,58 @@
+name: January public interface
+on:
+  push:
+    branches: [feature/exams-jan-2027-v2]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Inspect public views only
+        run: |
+          npm install --prefix /tmp/ee-test --ignore-scripts playwright-core@1.56.1
+          python3 -m http.server 8754 --bind 127.0.0.1 &
+          mkdir -p /tmp/shots
+          node <<'JS'
+          const {chromium}=require('/tmp/ee-test/node_modules/playwright-core')
+          const assert=require('node:assert')
+          ;(async()=>{
+           let b=await chromium.launch({channel:'chrome'}),p=await b.newPage()
+           let errors=[]
+           p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+           await p.route('https://**/*',r=>r.abort())
+           for(let width of [360,390,768,1366,1920]){
+            await p.setViewportSize({width,height:width<500?850:980})
+            for(let path of ['','faculty/','secretariat/','admin/']){
+             await p.goto('http://127.0.0.1:8754/'+path)
+             await p.waitForSelector(path?'form':'.exam',{timeout:3000})
+             console.log(width,path,await p.evaluate(()=>[document.documentElement.scrollWidth,performance.now()]))
+             assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+             if(!path){
+              assert.equal(await p.locator('.exam').count(),43)
+              await p.screenshot({path:'/tmp/shots/agenda-'+width+'.png'})
+              await p.selectOption('#level','M1')
+              await p.fill('#search','Python')
+              assert.equal(await p.locator('.exam').count(),1)
+              await p.click('[data-a=detail]')
+              assert(await p.locator('dialog').isVisible())
+              await p.keyboard.press('Escape')
+              if(width===1366)await p.pdf({path:'/tmp/shots/print.pdf',format:'A4'})
+              await p.click('[data-a=login]')
+              await p.waitForSelector('dialog form',{timeout:3000})
+             }
+            }
+           }
+           assert.deepEqual(errors,[])
+           await b.close()
+          })().catch(e=>{console.error(e);process.exit(1)})
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agenda-preview
+          path: /tmp/shots/
