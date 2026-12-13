@@ -1,4 +1,4 @@
-let A,S,tab='summary',authToken='',factor,challenge,dirty=false,proposal=null
+let A,S,tab='summary',authToken='',factor,dirty=false,proposal=null
 const studentLevels={...levels,'ING-2':'مهندس سنة ثانية • خارج الدورة'}
 const tabs={summary:'نظرة عامة',exams:'المقاييس',rooms:'القاعات',students:'الطلبة',duties:'الحراسات',shifts:'الأمانة',live:'المتابعة',docs:'الاستدعاءات',account:'الحسابات والسجل'}
 const table=(head,rows)=>`<div class="scroll"><table><thead><tr>${head.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`
@@ -7,30 +7,70 @@ const examOptions=()=>toObj(S.exams,e=>[e.id,e.d+' • '+e.m])
 const slots=()=>[...new Set(S.exams.map(slot))].sort((a,b)=>parseInt(a)-parseInt(b)||a.localeCompare(b))
 const faculty=()=>S.staff.filter(x=>x.role==='faculty'),team=()=>S.staff.filter(x=>x.role==='secretariat')
 const names=a=>toObj(a,x=>[x.id,x.name]),getArr=(s,k=',')=>s.split(k).map(x=>x.trim()).filter(Boolean)
+function loginMessage(s=''){
+ const target=$('#loginMessage')
+ if(!target)return note(s)
+ target.hidden=!s
+ target.textContent=s
+}
+const errorBox='<div id="loginMessage" role="alert" hidden style="border-radius:12px;padding:10px 14px;background:#fff1d3;color:#81380b"></div>'
+function qrSource(raw){
+ const s=String(raw||'').trim()
+ if(/^data:image\/(svg\+xml|png)[;,]/i.test(s))return s
+ if(/^(?:<\?xml[^>]*>\s*)?<svg[\s>]/i.test(s))return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)
+ return ''
+}
 async function auth(path,p,token=authToken){
  let r=await fetch(service+'/auth/v1/'+path,{method:p?'POST':'GET',headers:{apikey:publishKey,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:p?JSON.stringify(p):undefined})
- if(!r.ok){let v=await r.json();throw Error(v.msg||v.message||'تعذّر تسجيل الدخول. راجع بيانات الحساب والتحقق الثنائي.')}
+ if(!r.ok){
+  const err=await r.json().catch(()=>({}))
+  if(r.status===429)throw Error('تكررت المحاولات. انتظر قليلًا ثم أعد المحاولة.')
+  if(path.startsWith('token?'))throw Error(err.error_code==='email_not_confirmed'?'أكمل توثيق البريد الإلكتروني أولًا.':'تعذّر الدخول. راجع البريد المسجّل في منصة الاختبارات وكلمة مرور المنصة. قد يكون المتصفح قد ملأ بريدًا مختلفًا تلقائيًا.')
+  if(path.endsWith('/verify'))throw Error('لم يُقبل الرمز. استخدم أحدث رمز من تطبيق المصادقة لهذا الحساب وتأكد من ضبط وقت الهاتف تلقائيًا.')
+  if(r.status===401)throw Error('انتهت جلسة الدخول. ارجع إلى صفحة الدخول وحاول مجددًا.')
+  if(path==='factors')throw Error('تعذّرت تهيئة تطبيق المصادقة. أعد الدخول وتحقق من اتصالك.')
+  throw Error('تعذّر إكمال الخطوة. أعد المحاولة.')
+ }
  return r.status===204?{}:r.json()
 }
 function login(){
- main.innerHTML=`<section class="login"><span class="tag">جانفي 2027</span><h1>إدارة الدورة</h1><p>دخول حصري للمالك ورئيس القسم بالحساب الموثّق والتحقق الثنائي.</p>${form('signin','متابعة',input('email','البريد الجامعي','','required type="email" dir="ltr" autocomplete="username"')+input('password','كلمة المرور','','required type="password" dir="ltr" autocomplete="current-password"'))}<details><summary>تهيئة حساب رئيس القسم</summary><p>التسجيل لا يمنح أي صلاحية. يربط المالك البريد بعد توثيقه ومراجعة الهوية.</p>${form('signup','طلب التوثيق',input('email','البريد','','required type="email" dir="ltr"')+input('password','كلمة مرور جديدة','','type="password" required minlength="12" autocomplete="new-password"'))}</details></section>`
+ main.innerHTML=`<section class="login"><span class="tag">جانفي 2027</span><h1>إدارة الدورة</h1><p>للمالك ورئيس القسم. استخدم الحساب المرتبط بإدارة المنصة، وقد يكون بريدًا شخصيًا أو جامعيًا.</p>${form('signin','متابعة',input('email','البريد الإلكتروني المسجّل في المنصة','','required type="email" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false"')+input('password','كلمة مرور المنصة','','required type="password" dir="ltr" autocomplete="current-password"')+errorBox)}<details><summary>تهيئة حساب رئيس القسم</summary><p>التسجيل لا يمنح أي صلاحية. يربط المالك البريد بعد توثيقه ومراجعة الهوية.</p>${form('signup','طلب التوثيق',input('email','البريد','','required type="email" dir="ltr"')+input('password','كلمة مرور جديدة','','type="password" required minlength="12" autocomplete="new-password"'))}</details></section>`
 }
 forms.signup=async f=>{await auth('signup',f,'');login();note('راجع بريدك الجامعي لإتمام التوثيق')}
-forms.signin=async f=>{
- let s=await auth('token?grant_type=password',f,'');authToken=s.access_token
- jwt=authToken
- let allowed
- try{allowed=await api('eligible')}finally{jwt=''}
- if(!allowed.ok){authToken='';throw Error('لم يُربط هذا الحساب بالإدارة')}
- const user=await auth('user'),fac=user.factors?.find(x=>x.status==='verified'&&x.factor_type==='totp')
- factor=fac||await auth('factors',{factor_type:'totp',friendly_name:'EE27-'+Date.now()})
- challenge=await auth('factors/'+factor.id+'/challenge',{})
- main.innerHTML=`<section class="login"><h2>التحقق الثنائي</h2>${fac?'':'<p>أضف الحساب إلى تطبيق المصادقة باستخدام هذا المفتاح السري مرة واحدة. لا تشاركه مع أحد.</p><p dir="ltr" style="overflow-wrap:anywhere">'+esc(factor.totp.secret)+'</p>'}${form('verify','دخول',input('code','رمز تطبيق المصادقة','','required inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"'))}${btn('logout','إلغاء','thin')}</section>`
+forms.signin=async(f,el)=>{
+ loginMessage()
+ try{
+  const s=await auth('token?grant_type=password',{email:f.email.trim(),password:f.password},'')
+  authToken=s.access_token
+  el.elements.password.value=''
+  jwt=authToken
+  let allowed
+  try{allowed=await api('eligible')}finally{jwt=''}
+  if(!allowed.ok)throw Error('هذا الحساب غير مربوط بالإدارة. استعمل حساب إدارة المنصة.')
+  const user=await auth('user'),fac=user.factors?.find(x=>x.status==='verified'&&x.factor_type==='totp')
+  const enrolled=fac||await auth('factors',{factor_type:'totp',friendly_name:'EE27-'+Date.now()})
+  factor={id:enrolled.id}
+  const qr=qrSource(enrolled.totp?.qr_code)
+  const setup=fac?'<p>افتح تطبيق المصادقة وأدخل رمز هذا الحساب قبل أن يتغيّر.</p>':`<p>افتح تطبيق المصادقة على هاتفك، واضغط على + ثم «مسح رمز QR». امسح الرمز الحالي مرة واحدة.</p>
+  ${qr?'<img id="setupQr" alt="رمز إعداد المصادقة الخاص بحسابك" style="display:block;background:white;padding:10px;margin:auto;width:min(250px,100%);height:auto">':''}
+  <details ${qr?'':'open'}><summary>إعداد يدوي على الجهاز نفسه</summary><p>اختر «إدخال مفتاح الإعداد» في تطبيق المصادقة، ثم أدخل المفتاح التالي واختر النوع المستند إلى الوقت.</p><p dir="ltr" style="overflow-wrap:anywhere;user-select:all">${esc(enrolled.totp.secret)}</p></details>
+  <small>لا تشارك الرمز أو المفتاح أو صورة هذه الصفحة. إذا بدأت الإعداد من جديد، استخدم المفتاح المعروض الآن فقط.</small>`
+  main.innerHTML=`<section class="login"><span class="tag">الخطوة 2 من 2</span><h2>${fac?'التحقق الثنائي':'ربط تطبيق المصادقة'}</h2>${setup}${form('verify','دخول إلى الإدارة',input('code','الرمز المكوّن من 6 أرقام من تطبيق المصادقة','','required dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="12"')+errorBox)}${btn('logout','العودة إلى صفحة الدخول','thin')}</section>`
+  const img=$('#setupQr')
+  if(img){img.onerror=()=>{img.remove();$('.login details').open=true};img.src=qr}
+  window.scrollTo(0,0)
+ }catch(e){authToken='';factor=null;loginMessage(e instanceof TypeError?'تعذّر الاتصال بخدمة الدخول. راجع اتصالك وأعد المحاولة.':e.message)}
 }
-forms.verify=async f=>{
- let r=await auth('factors/'+factor.id+'/verify',{challenge_id:challenge.id,code:f.code})
- jwt=r.access_token;factor=null;authToken='';main.innerHTML='جارٍ التحقق…'
- try{await refresh()}catch(e){jwt='';login();throw e}
+forms.verify=async(f,el)=>{
+ loginMessage()
+ const code=f.code.replace(/\s/g,'').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15))
+ if(!/^[0-9]{6}$/.test(code))return loginMessage('أدخل الأرقام الستة الظاهرة في تطبيق المصادقة.')
+ try{
+  const step=await auth('factors/'+factor.id+'/challenge',{})
+  const r=await auth('factors/'+factor.id+'/verify',{challenge_id:step.id,code})
+  jwt=r.access_token;factor=null;authToken='';main.innerHTML='جارٍ التحقق…'
+  try{await refresh()}catch(e){jwt='';login();loginMessage('اكتمل التحقق وتعذر فتح لوحة الإدارة. سجل الدخول مجددًا باستخدام رمز التطبيق.')}
+ }catch(e){el.elements.code.value='';loginMessage(e instanceof TypeError?'تعذّر الاتصال. أعد المحاولة برمز جديد.':e.message)}
 }
 actions.logout=async()=>{try{await auth('logout?scope=local',{},jwt||authToken)}finally{location.replace('./')}}
 async function refresh(){A=await api('admin');S=structuredClone(A.value);dirty=false;shell(true);render()}
