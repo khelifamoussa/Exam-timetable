@@ -77,6 +77,26 @@ jobs:
             await p.click('[data-a=tab][data-i='+t+']')
             assert((await p.locator('#tab').innerText()).length>0)
            }
+           await p.click('[data-a=student]')
+           await p.fill('#student input[name=reg]','00000427')
+           await p.fill('#student input[name=name]','Demo only')
+           await p.selectOption('#student select[name=c]','M1')
+           await p.fill('#student input[name=group]','G4')
+           await p.evaluate(()=>{
+            const handler=api
+            api=async(action,b)=>{
+            if(action==='preview')return {plan:{gaps:[]}}
+            if(action==='save'){window.verifiedLocal=b.value.students[0];A.value=b.value;A.value.plan={duties:[],shifts:[],seats:{},gaps:[]};A.rev=2;return {rev:2}}
+            if(action==='admin')return A
+            throw Error('Unexpected request')
+            }
+           })
+           p.once('dialog',d=>d.accept())
+           await p.click('#student button.primary')
+           await p.waitForFunction(()=>window.verifiedLocal&&document.querySelector('#tab').innerText.includes('Demo only'))
+           assert.equal(await p.evaluate(()=>window.verifiedLocal.reg),'00000427')
+           assert.equal(await p.evaluate(()=>window.verifiedLocal.group),'G4')
+           console.log('Verified new student workflow with local synthetic data')
            await p.goto('http://127.0.0.1:8754/secretariat/')
            await p.evaluate(()=>{const e={id:'X',d:11,a:'13:00',b:'15:00',c:['M1'],m:'Fixture',ar:'Fixture',r:[['D','',30]]};me={approved:true,name:'Test',rev:1,exams:[e],mine:[e],records:{}};draw()})
            await p.click('[data-a=log]')
