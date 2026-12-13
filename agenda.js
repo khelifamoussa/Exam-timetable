@@ -1,5 +1,7 @@
+const inLab=window!==window.top&&document.getElementById('trialPayload')!==null
+const available=()=>me&&(me.approved||inLab)
 const key='ee27-'+role,student=role==='student',faculty=role==='faculty'
-let pub={exams:window.januaryDraft||[],approved:false,rev:0},me=null,filter=levels[param.get('level')]?param.get('level'):localStorage.getItem('ee27-level')||'',q='',selected=Number(param.get('day'))>=1&&Number(param.get('day'))<=31&&Number.isInteger(+param.get('day'))?Number(param.get('day')):0,view='list',online=false,reading=false,last='',flat=false,rec=null
+let pub={exams:window.januaryDraft||[],approved:false,rev:0},me=null,filter=inLab?'':levels[param.get('level')]?param.get('level'):localStorage.getItem('ee27-level')||'',q='',selected=Number(param.get('day'))>=1&&Number(param.get('day'))<=31&&Number.isInteger(+param.get('day'))?Number(param.get('day')):0,view='list',online=false,reading=false,last='',flat=false,rec=null
 const fold=x=>String(x).normalize('NFKC').toLowerCase().replace(/[أإآ]/g,'ا').replace(/[\u064b-\u065fـ]/g,'').trim()
 const digits=v=>v.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt()&15))
 const wordNum=v=>digits(fold(v)).split(/[\s،-]+/).map(x=>({'صفر':0,'واحد':1,'اثنين':2,'اثنان':2,'زوج':2,'ثلاثة':3,'اربعة':4,'خمسة':5,'ستة':6,'سبعة':7,'ثمانية':8,'تسعة':9}[x]??x)).join('')
@@ -7,7 +9,7 @@ const dayNow=()=>Math.floor((now()-Date.parse('2027-01-01T00:00:00+01:00'))/8640
 const list=()=>me?me.mine:pub.exams
 const find=id=>list().find(e=>e.id===id)
 const status=()=>me||pub
-const state=()=>`<span class="tag ${status().approved?'good':'warn'}">${status().approved?approved:draft}</span>`
+const state=()=>inLab?'<span class="tag warn">تجربة خاصة • مسودة غير معتمدة</span>':`<span class="tag ${status().approved?'good':'warn'}">${status().approved?approved:draft}</span>`
 const rooms=e=>e.room?room(e.room):e.r.filter(r=>!filter||!r[1]||r[1]===filter).map(([n])=>n).join(' · ')
 const labels=e=>e.c.join(' / ')
 const showName=e=>`<h3 dir="ltr">${esc(e.m)}</h3>${lang?'':`<div class="muted">${esc(e.ar)}</div>`}`
@@ -21,17 +23,17 @@ function countdown(e){
  return (e.d===dayNow()?t('اليوم','Aujourd’hui','Today'):t('القادم','À venir','Upcoming'))+' · '+(sec>=86400?Math.floor(sec/86400)+t(' يوم ',' j ',' d '):'')+String(Math.floor(sec/3600)%24).padStart(2,'0')+':'+String(Math.floor(sec/60)%60).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')
 }
 const clockBox=e=>`<span class="clock" data-count="${e.id}">${countdown(e)}</span>`
-function stamp(){return online?t('آخر مزامنة','Synchronisé','Last sync')+' '+new Date(synchronized+clock).toLocaleTimeString('en-GB',{timeZone:'Africa/Algiers'}):t('نسخة محلية • بانتظار الاتصال','Copie locale • hors ligne','Local copy • waiting for server')}
+function stamp(){if(inLab)return 'محاكاة داخل الإدارة';return online?t('آخر مزامنة','Synchronisé','Last sync')+' '+new Date(synchronized+clock).toLocaleTimeString('en-GB',{timeZone:'Africa/Algiers'}):t('نسخة محلية • بانتظار الاتصال','Copie locale • hors ligne','Local copy • waiting for server')}
 function draw(flip=false){
- shell(!!me)
+ if(!inLab)shell(!!me)
  if(!student&&!me){main.innerHTML=`<section class="login"><span class="tag">جانفي 2027</span><h1>${title}</h1>${access()}</section>`;return}
  if(me&&role==='secretariat'){secretary();return}
  const a=filtered(),first=soon(selected?a.filter(e=>e.d===selected):a)||soon(a),d=selected||first?.d||5,dates=[...new Set(a.map(x=>x.d))]
  const shown=a.filter(e=>view==='week'?e.d>=d&&e.d<d+7:!selected||e.d===selected)
  const book=`<div class="scene ${flat?'flat':''}" aria-hidden="true"><i class="halo"></i><i class="spark"></i><i class="spark b"></i><div class="book ${flip?'turn':''}"><div><i></i><i></i>${jan} 2027</div><b>${String(d).padStart(2,'0')}</b><span>${day(d)}</span></div></div>`
  const intro=me?`<h1>${esc(me.name)}</h1><p>${esc([levels[me.c]||title,me.track,me.group].filter(Boolean).join(' • '))}</p>${first?`${showName(first)}<b>${date(first.d)} · ${period(first)} · ${esc(room(first.room))}</b><div>${clockBox(first)}</div>`:t('القاعة في انتظار الاعتماد','Affectation en attente','Awaiting approval')}`:`<h1>${title}</h1><p>${t('السداسي الأول','Premier semestre','First semester')} · <bdi dir="ltr">2026 / 2027</bdi> · <bdi style="white-space:nowrap">${jan} 2027</bdi></p><div class="row"><select id="level" aria-label="Level">${options({'':t('اختر مستواك','Choisir le niveau','Choose your level'),...levels},filter)}</select>${btn('saveLevel',t('تذكّر اختياري','Mémoriser','Remember'),'thin')}</div>${filter&&first?`<div class="row"><strong dir="ltr">${esc(first.m)}</strong>${period(first)} · ${date(first.d)}</div>`:`<small>${t('استعرض البرنامج العام أو ادخل لعرض قاعتك بعد الاعتماد.','Consultez le programme général.','Explore the public timetable. Sign in for confirmed rooms.')}</small>`}`
- main.innerHTML=`<div class="paper">جامعة قاصدي مرباح ورقلة • كلية العلوم التطبيقية • الهندسة الكهربائية • ${esc(levels[filter])}</div><section class="hero"><div><div class="row">${state()}<small>${t('توقيت الجزائر','Heure d’Alger','Algiers time')} · <span id="sync">${stamp()}</span></small></div>${intro}<div class="row">${!me?btn('share',t('مشاركة الرابط','Partager','Share'),'light'):''}${btn('print',t('طباعة','Imprimer','Print'))}${btn('flat',flat?'3D':'2D','thin')}${me&&me.approved?btn('alerts',t('التنبيهات','Alertes','Alerts'),'primary')+(faculty?btn('pdf','الاستدعاء PDF'):btn('voice',t('اسأل بالصوت','Parler','Ask by voice'))):''}</div></div>${book}</section>
- ${me&&!me.approved?'<p class="panel">لم تُعتمد التعيينات الشخصية بعد.</p>':`<div class="bar row"><input id="search" type="search" placeholder="${t('بحث عن مقياس أو قاعة…','Module ou salle…','Search module or room…')}" value="${esc(q)}">
+ main.innerHTML=`<div class="paper">جامعة قاصدي مرباح ورقلة • كلية العلوم التطبيقية • الهندسة الكهربائية • ${esc(levels[filter])}</div><section class="hero"><div><div class="row">${state()}<small>${t('توقيت الجزائر','Heure d’Alger','Algiers time')} · <span id="sync">${stamp()}</span></small></div>${intro}<div class="row">${!me?btn('share',t('مشاركة الرابط','Partager','Share'),'light'):''}${inLab?'':btn('print',t('طباعة','Imprimer','Print'))}${btn('flat',flat?'3D':'2D','thin')}${available()?btn('alerts',t('التنبيهات','Alertes','Alerts'),'primary')+(faculty?btn('pdf',inLab?'معاينة الاستدعاء':'الاستدعاء PDF'):btn('voice',t('اسأل بالصوت','Parler','Ask by voice'))):''}</div></div>${book}</section>
+ ${me&&!available()?'<p class="panel">لم تُعتمد التعيينات الشخصية بعد.</p>':`<div class="bar row"><input id="search" type="search" placeholder="${t('بحث عن مقياس أو قاعة…','Module ou salle…','Search module or room…')}" value="${esc(q)}">
  ${btn('day',t('الكل','Tout','All'),'list'===view&&!selected?'active':'',0)}${btn('today',t('اليوم','Aujourd’hui','Today'))}${btn('week',t('أسبوع','Semaine','Week'),view==='week'?'active':'')}${btn('plan',t('خطة المراجعة','Révisions','Study plan'),'light',0).repeat(student&&!!(filter||me)?1:0)}
  <small>${shown.length} / ${a.length}</small></div>
  <div class="days">${dates.map(n=>btn('day',`${day(n)}<b>${n}</b>${jan}`,n===selected?'active':'',n)).join('')}</div>
@@ -49,7 +51,7 @@ function card(e){
 function link(){let u=new URL('./',location.href);if(filter&&!me)u.searchParams.set('level',filter);if(selected&&!me)u.searchParams.set('day',selected);if(lang)u.searchParams.set('lang',langs[lang]);return u.href}
 function change(){if(!me)history.pushState({filter,q,view,selected},'',link());draw(true)}
 window.onpopstate=e=>{if(dlg.open)dlg.close();if(!me){let o=e.state||{};filter=o.filter||'';q=o.q||'';selected=o.selected||0;view=o.view||'list';draw()}}
-history.replaceState({filter,q,view,selected},'')
+if(!inLab)history.replaceState({filter,q,view,selected},'')
 Object.assign(actions,{
  day:i=>{selected=+i;view='list';change()},week:()=>{view='week';selected=selected||soon(filtered())?.d||5;change()},
  today:()=>{selected=dayNow();view='list';if(selected<1||selected>31){selected=0;return note(t('اليوم خارج دورة جانفي','Hors session','Outside January session'))}change()},
@@ -60,7 +62,7 @@ Object.assign(actions,{
  detail:id=>{let e=find(id);modal(date(e.d),`<div class="stack">${state()}${showName(e)}<h2>${period(e)}</h2>${clockBox(e)}
  ${e.room?`<strong class="room">${esc(room(e.room))}</strong>`:`<p>${t('القاعات حسب المستوى • القاعة الشخصية في انتظار التحقق والاعتماد','Salles du niveau • attribution personnelle après validation','Group rooms • personal allocation requires verification and approval')}<br><bdi>${esc(rooms(e))}</bdi></p>`}
  <div class="row">${btn('speak',t('اسمع الموعد','Écouter','Listen'),'primary',id)}${btn('stop','■ '+t('إيقاف','Arrêter','Stop'))}</div>
- ${me&&me.approved?btn('map',t('أين قاعتي؟','Ma salle','Find my room'),'light',id)+btn('ics',t('أضف إلى تقويمي','Calendrier','Add to calendar'),'',id)+(faculty?form('request','إبلاغ الإدارة بالتعذر',input('exam','',id,'type="hidden"')+area('reason','السبب','','required maxlength="300"')):''):''}</div>`)},
+ ${available()?btn('map',t('أين قاعتي؟','Ma salle','Find my room'),'light',id)+btn('ics',inLab?'معاينة التقويم':t('أضف إلى تقويمي','Calendrier','Add to calendar'),'',id)+(faculty?form('request',inLab?'تجربة تسجيل التعذّر': 'إبلاغ الإدارة بالتعذر',input('exam','',id,'type="hidden"')+area('reason','السبب','','required maxlength="300"')):''):''}</div>`)},
  map:async id=>{let r=find(id).room,m=await api('map',{room:r});modal(room(r),`<p>${esc(m.text)}</p>${m.url?`<div class="map"><img src="${esc(m.url)}" alt="مخطط القاعة"><i class="pin" style="left:${+m.x}%;top:${+m.y}%"></i></div><a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">تكبير المخطط</a>`:''}`)},
  ics:id=>{const e=find(id),stamp=x=>new Date(x).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),clean=x=>x.replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/[\r\n]+/g,'\\n')
  download(id+'.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//UKMO//EE27//AR','BEGIN:VEVENT','UID:'+role+'-'+id+'@ee.ukmo','SEQUENCE:'+me.rev,'DTSTAMP:'+stamp(now()),'DTSTART:'+stamp(time(e)),'DTEND:'+stamp(time(e,'b')),'SUMMARY:'+clean(e.m),'LOCATION:'+clean(room(e.room)),...leads().flatMap(n=>['BEGIN:VALARM','TRIGGER:-PT'+n+'M','ACTION:DISPLAY','DESCRIPTION:Exam','END:VALARM']),'END:VEVENT','END:VCALENDAR',''].join('\r\n'),'text/calendar')},
@@ -68,7 +70,7 @@ Object.assign(actions,{
 })
 forms.request=async f=>{await api('request',{...f,rev:me.rev});dlg.close();note('سُجّل الطلب')}
 function say(v){if(!window.speechSynthesis)return note(v);actions.stop();let a=new SpeechSynthesisUtterance(v);a.lang=['ar-DZ','fr-FR','en-GB'][lang];speechSynthesis.speak(a)}
-function speech(e){return [status().approved?approved:draft,lang?e.m:e.ar,date(e.d),e.a,e.b,e.room?room(e.room):t('قاعات المستوى','Salles','Group rooms')+' '+rooms(e)].join('، ')}
+function speech(e){return [inLab?'تجربة خاصة. مسودة غير معتمدة':status().approved?approved:draft,lang?e.m:e.ar,date(e.d),e.a,e.b,e.room?room(e.room):t('قاعات المستوى','Salles','Group rooms')+' '+rooms(e)].join('، ')}
 function access(){return `<p>${t('استخدم رمز التفعيل الفردي الذي تسلّمته من القسم بعد التحقق من هويتك. الرمز صالح مرة واحدة.','Utilisez votre code personnel à usage unique fourni par le département.','Use the one-time code issued by the department after identity verification.')}</p>`+form('activate',t('تفعيل حسابي','Activer','Activate'),(student?input('name',t('الاسم الكامل أو رقم التسجيل','Nom ou matricule','Full name or registration number'),'','autocomplete="off"')+input('reg',t('رقم التسجيل','Matricule','Registration number'),'','inputmode="numeric" dir="ltr" autocomplete="off"')+`<div class="row">${btn('dictate',t('إملاء صوتي','Dicter','Dictate'),'light')}${btn('halt','■')}${btn('erase',t('مسح','Effacer','Clear'))}<span id="mic"></span></div>`:'')+input('code',t('رمز التفعيل','Code','Activation code'),'','required type="password" autocomplete="one-time-code" dir="ltr"')+check('trusted',t('حفظ الجلسة على جهازي الشخصي','Appareil personnel','Remember on my personal device')))+`<small>${t('إلغاء الربط أو تغيير الجهاز يتطلب رمزًا جديدًا.','Un nouveau code est nécessaire après déconnexion.','Signing out requires a new code.')}</small>`}
 actions.login=()=>modal(t('جدولي الشخصي','Mon planning','My schedule'),access())
 function listen(callback){
@@ -167,17 +169,20 @@ forms.study=f=>{
 }
 const stages={ready:'جاهزة',open:'استلام المواضيع وفتح الجلسة',received:'استلام الأوراق',closed:'مغلقة'}
 function secretary(){
- main.innerHTML=`<h1>${title}</h1><div class="row">${state()} ${esc(me.name)} <small id="sync">${stamp()}</small>${me.approved?btn('alerts','تنبيهات المناوبة'):''}</div><p>${me.approved?'تظهر لك كل الفترات وتُحرّر مناوباتك فقط.':'في انتظار اعتماد الجدول'}</p>`+(me.exams||[]).map(e=>`<section class="panel"><b>${date(e.d)} · ${period(e)}</b>${showName(e)}<div class="row">${e.r.map(([r,,n])=>{let z=me.records['log/'+me.rev+'/'+e.id+'/'+r]?.value;return btn('log',esc(r)+' · '+(stages[z?.stage]||'انتظار')+' · '+(z?.papers||0)+' / '+n,me.mine.some(x=>x.id===e.id)?'light':'',e.id+'/'+r)}).join('')}</div></section>`).join('')
+ main.innerHTML=`<h1>${title}</h1><div class="row">${state()} ${esc(me.name)} <small id="sync">${stamp()}</small>${available()?btn('alerts','تنبيهات المناوبة'):''}</div><p>${available()?'تظهر لك كل الفترات وتُحرّر مناوباتك فقط.':'في انتظار اعتماد الجدول'}</p>`+(me.exams||[]).map(e=>`<section class="panel"><b>${date(e.d)} · ${period(e)}</b>${showName(e)}<div class="row">${e.r.map(([r,,n])=>{let z=me.records['log/'+me.rev+'/'+e.id+'/'+r]?.value;return btn('log',esc(r)+' · '+(stages[z?.stage]||'انتظار')+' · '+(z?.papers||0)+' / '+n,me.mine.some(x=>x.id===e.id)?'light':'',e.id+'/'+r)}).join('')}</div></section>`).join('')
 }
 actions.log=i=>{
  let [exam,r]=i.split('/'),z=me.records['log/'+me.rev+'/'+i],v=z?.value||{},e=me.exams.find(x=>x.id===exam)
  let content=`<p>${esc(e.m)} · ${period(e)} · ${e.r.find(a=>a[0]===r)[2]} طالب</p>`
  if(!find(exam))return modal(room(r),content+esc([stages[v.stage],v.present,v.absent,v.papers,v.incident].join(' • ')))
- modal(room(r),content+form('log','حفظ المحضر',input('key','',i,'type="hidden"')+input('version','',z?.rev||0,'type="hidden"')+sel('stage','سير الاختبار',stages,v.stage)+['present','absent','papers'].map((k,j)=>input(k,['الحضور','الغياب','الأوراق المستلمة'][j],v[k]||0,'required type="number" min="0"')).join('')+area('incident','محضر الحوادث أو الملاحظات',v.incident,'maxlength="800"')))
+ modal(room(r),content+form('log',inLab?'حفظ محضر تجريبي':'حفظ المحضر',input('key','',i,'type="hidden"')+input('version','',z?.rev||0,'type="hidden"')+sel('stage','سير الاختبار',stages,v.stage)+['present','absent','papers'].map((k,j)=>input(k,['الحضور','الغياب','الأوراق المستلمة'][j],v[k]||0,'required type="number" min="0"')).join('')+area('incident','محضر الحوادث أو الملاحظات',v.incident,'maxlength="800"')))
 }
 forms.log=async f=>{let [exam,r]=f.key.split('/');await api('log',{exam,room:r,rev:me.rev,version:+f.version,row:{stage:f.stage,present:+f.present,absent:+f.absent,papers:+f.papers,incident:f.incident}});dlg.close();await sync(true)}
+if(!inLab){
 token=sessionStorage.getItem(key)||localStorage.getItem(key)||''
 if(!token)draw()
 if(student||token)sync(!!token)
 setInterval(tick,1000);setInterval(()=>{if(!document.hidden&&(student||token))sync()},15000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(token||student))sync()})
+
+}

@@ -1,0 +1,9 @@
+body.trying{overflow:hidden}
+#lab[open]{display:grid;grid-template-rows:auto minmax(0,1fr);position:fixed;inset:0;width:100%;height:100dvh;max-height:100dvh;max-width:100%;margin:0;padding:0;background:#f5f8ff;border-radius:0;overflow:hidden}
+.labPanel{background:#fff;padding:12px max(4%,(100% - 1180px)/2);border-bottom:1px solid #cbd6ed;box-shadow:0 5px 18px #29376818;position:relative;z-index:1}
+.labPanel strong{font-size:1.32rem}.labPanel small{display:block;padding-top:5px}
+.labTools{display:flex;align-items:center;gap:12px;margin-top:8px}.labTools select{flex:1;max-width:495px}.labRoles{display:flex;gap:5px;border-radius:16px;background:#eef2fe;padding:4px}.labRoles button{background:transparent;border:0;min-width:85px}.labRoles button.active{background:var(--grad)}
+#labView{min-height:0}#labView iframe{display:block;border:none;width:100%;height:100%}
+@media(max-width:720px){.labPanel{padding:7px 3%}.labPanel strong{font-size:1rem}.labPanel .tag{font-size:.7rem;padding:2px 6px}.labPanel button,.labPanel select{font-size:.87rem;min-height:38px;padding:5px 9px}.labPanel small{font-size:.76rem;line-height:1.5}.labTools{flex-wrap:wrap;gap:6px}.labRoles{width:100%}.labRoles button{min-width:0;flex:1}.labTools select{width:0;max-width:none}}
+@media(max-width:420px){.labPanel .tag{display:none}}
+@media print{body.trying>*{display:none!important}body.trying::before{content:'تجربة خاصة • الطباعة متوقفة'}}

@@ -36,7 +36,7 @@ actions.logout=async()=>{try{await auth('logout?scope=local',{},jwt||authToken)}
 async function refresh(){A=await api('admin');S=structuredClone(A.value);dirty=false;shell(true);render()}
 function changed(){dirty=true;dlg.close();render()}
 function render(){
- main.innerHTML=`<div class="row spread"><h1>إدارة دورة جانفي</h1><div class="row"><b class="tag warn">مسودة داخلية # ${A.rev} ${dirty?' • تغييرات محلية':''}</b><span class="tag">${A.live.approved?approved:draft}</span></div></div>
+ main.innerHTML=`<div class="row spread"><div class="row"><h1>إدارة دورة جانفي</h1>${A.role==='owner'?btn('lab','تجربة المنصة','primary noprint'):''}</div><div class="row"><b class="tag warn">مسودة داخلية # ${A.rev} ${dirty?' • تغييرات محلية':''}</b><span class="tag">${A.live.approved?approved:draft}</span></div></div>
  <div class="row noprint">${Object.entries(tabs).map(([k,v])=>btn('tab',v,tab===k?'active':'',k)).join('')}</div>
  <section class="panel"><div class="row">${btn('student','＋ إضافة طالب','primary')}${btn('preview','فحص وإعادة التوزيع','light')}${btn('reload','إعادة التحميل')}${!dirty?btn('publish','اعتماد ونشر النسخة','light'):''}<small>${A.role==='owner'?'المالك':'رئيس القسم'} • تظهر نتائج آخر حفظ إلى حين إعادة الفحص.</small></div></section>
  <section id="tab">${panels[tab]()}</section>`
@@ -189,7 +189,7 @@ forms.upload=async f=>{
 }
 actions.useImport=()=>{S[proposal.k]=proposal.rows;proposal=null;S.confirmed=false;changed()}
 login()
-setInterval(async()=>{if(!jwt||!A||document.hidden||tab!=='live'||dlg.open)return;try{let a=await api('admin');if(a.rev!==A.rev)note('توجد نسخة أحدث. أعد التحميل.');A.records=a.records;A.requests=a.requests;$('#tab').innerHTML=panels.live()}catch(e){note(e.message)}},15000)
+setInterval(async()=>{if(!jwt||!A||document.hidden||tab!=='live'||dlg.open||$('#lab'))return;try{let a=await api('admin');if(a.rev!==A.rev)note('توجد نسخة أحدث. أعد التحميل.');A.records=a.records;A.requests=a.requests;$('#tab').innerHTML=panels.live()}catch(e){note(e.message)}},15000)
 
 actions.seats=reg=>{
  const p=S.students.find(x=>x.reg===reg)
