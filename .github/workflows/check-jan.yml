@@ -47,6 +47,41 @@ jobs:
              }
             }
            }
+           p.setDefaultTimeout(5000)
+           await p.goto('http://127.0.0.1:8754/?level=M1&day=11')
+           assert(await p.locator('main').innerText().then(s=>s.includes('Advanced Python Programming')))
+           await p.click('[data-a=plan]')
+           await p.click('#study button.primary')
+           assert(await p.locator('#studyPlan b').count()>0)
+           await p.keyboard.press('Escape')
+           for(const l of ['en','fr']){
+            await p.goto('http://127.0.0.1:8754/?lang='+l)
+            assert.equal(await p.locator('html').getAttribute('dir'),'ltr')
+            assert.equal(await p.locator('.exam').count(),43)
+           }
+           await p.goto('http://127.0.0.1:8754/')
+           await p.fill('#search','بايثون')
+           assert(await p.locator('.exam').count()>=2)
+           assert.equal(await p.evaluate(()=>wordNum('صفر صفر ١ 2 ثلاثة')),'00123')
+           await p.evaluate(()=>{window.SpeechRecognition=window.webkitSpeechRecognition=undefined})
+           await p.click('[data-a=login]')
+           await p.click('[data-a=dictate]')
+           assert(await p.locator('aside').isVisible())
+           await p.keyboard.press('Escape')
+           await p.goto('http://127.0.0.1:8754/admin/')
+           await p.evaluate(()=>{
+            const s={staff:Array.from({length:28},(_,j)=>({id:'T'+j,role:j<24?'faculty':'secretariat',name:'Fixture '+j,blocked:[]})),students:[],exams:[{id:'M',c:['M1'],m:'Test',ar:'Test',d:11,a:'13:00',b:'15:00',r:[['D','',2]]}],caps:{D:85},maps:{},plan:{duties:[],shifts:[],gaps:[],seats:{}},locks:[],shiftPrefs:{}}
+            A={info:{},role:'owner',rev:1,value:s,live:{approved:false}};S=s;render()
+           })
+           for(const t of ['summary','exams','rooms','students','duties','shifts','live','docs','account']){
+            await p.click('[data-a=tab][data-i='+t+']')
+            assert((await p.locator('#tab').innerText()).length>0)
+           }
+           await p.goto('http://127.0.0.1:8754/secretariat/')
+           await p.evaluate(()=>{const e={id:'X',d:11,a:'13:00',b:'15:00',c:['M1'],m:'Fixture',ar:'Fixture',r:[['D','',30]]};me={approved:true,name:'Test',rev:1,exams:[e],mine:[e],records:{}};draw()})
+           await p.click('[data-a=log]')
+           assert(await p.locator('form#log').isVisible())
+           console.log('Passed additional portal checks')
            assert.deepEqual(errors,[])
            await b.close()
           })().catch(e=>{console.error(e);process.exit(1)})

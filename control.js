@@ -17,6 +17,10 @@ function login(){
 forms.signup=async f=>{await auth('signup',f,'');login();note('راجع بريدك الجامعي لإتمام التوثيق')}
 forms.signin=async f=>{
  let s=await auth('token?grant_type=password',f,'');authToken=s.access_token
+ jwt=authToken
+ let allowed
+ try{allowed=await api('eligible')}finally{jwt=''}
+ if(!allowed.ok){authToken='';throw Error('لم يُربط هذا الحساب بالإدارة')}
  const user=await auth('user'),fac=user.factors?.find(x=>x.status==='verified'&&x.factor_type==='totp')
  factor=fac||await auth('factors',{factor_type:'totp',friendly_name:'EE27-'+Date.now()})
  challenge=await auth('factors/'+factor.id+'/challenge',{})
@@ -57,7 +61,7 @@ const panels={
  docs:()=>`<div class="panel"><p>تُطبع الاستدعاءات من النسخة المعتمدة فقط. يرفع رئيس القسم الملف بعد توقيعه وفق إجراءات الجامعة.</p>${A.live.approved?table(['الأستاذ','الاستدعاء'],faculty().map(u=>[esc(u.name),btn('letter','طباعة','',u.id)+(A.role==='head'?btn('sign','إيداع الموقّع','light',u.id):'')])):'مسودة غير موقعة'}</div>`,
  account:()=>`<div class="panel">${A.info.head?'تم ربط رئيس القسم':A.role==='owner'?form('head','ربط رئيس القسم بعد التحقق',input('email','البريد الإلكتروني الموثّق لرئيس القسم','','type="email" required')):''}<hr>${A.rev>1?form('restore','استرجاع كنسخة جديدة',input('version','إصدار سابق',A.rev-1,'type="number" min="1" max="'+(A.rev-1)+'" required')):''}${table(['الوقت','الحساب','الإجراء','المرجع'],(A.info.entries||[]).map(t=>[esc(t.at),esc(t.actor),esc(t.action),esc(t.k)]))}</div>`
 }
-function filterRows(f){all('tbody tr').forEach(x=>x.hidden=!x.innerText.toLowerCase().includes(f.value.toLowerCase()))}
+function filterRows(f){all('tbody tr').forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(f.value.toLowerCase()))}
 function issueBtn(u){return !dirty&&u.id?btn('issue',A.info.activated?.[u.id]?'إعادة التفعيل':'رمز التفعيل','thin',u.id):''}
 actions.issue=async id=>{let u=staff(id)||S.students.find(p=>p.id===id);if(!confirm('إصدار رمز فردي وإبطال أي جلسة سابقة لـ '+u.name+'؟'))return;let v=await api('issue',{id});modal('تسليم سري بعد التحقق من الهوية',`<p>${esc(u.name)} • يُستعمل مرة واحدة خلال عشرة أيام. سلّمه للشخص عبر قناة جامعية موثّقة فقط.</p>${input('key','الرمز',v.code,'readonly dir="ltr"')}${btn('copy','نسخ الرمز')}`)}
 actions.copy=async()=>{await navigator.clipboard.writeText($('dialog input').value);note('تم النسخ')}
@@ -159,7 +163,8 @@ actions.import=k=>modal('استيراد خاص مع المعاينة',form('uplo
 forms.upload=async f=>{
  if(f.file.size>4000000)throw Error('الملف أكبر من الحد المسموح')
  let k=f.k,a
- if(/\.json$/i.test(f.file.name)){a=JSON.parse(await f.file.text());a=a[k]||a}
+ if(/\.json$/i.test(f.file.name)){a=JSON.parse(await f.file.text());if(k==='exams'&&Array.isArray(a.slots))a=a.slots.flatMap(t=>t.exams.map(e=>({id:e.exam_id,d:+t.date.slice(-2),a:t.start,b:t.end,m:e.module_en,ar:ex(e.exam_id)?.ar||e.module_en,c:e.cohorts,r:e.rooms.map(r=>[r.room,r.track||'',r.students])})))
+ a=a[k]||a}
  else{let rows=/\.xlsx$/i.test(f.file.name)?await excel(f.file):csv((await f.file.text()).replace(/^\uFEFF/,''))
  let h=rows.shift().map(x=>x.trim());a=rows.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(h.map((x,i)=>[x,(r[i]||'').trim()])))}
  if(!Array.isArray(a)||!a.length)throw Error('راجع البنية والعناوين')

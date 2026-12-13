@@ -1,5 +1,5 @@
 const key='ee27-'+role,student=role==='student',faculty=role==='faculty'
-let pub={exams:window.januaryDraft||[],approved:false,rev:0},me=null,filter=levels[param.get('level')]?param.get('level'):localStorage.getItem('ee27-level')||'',q='',selected=Number(param.get('day'))||0,view='list',online=false,reading=false,last='',flat=false,rec=null
+let pub={exams:window.januaryDraft||[],approved:false,rev:0},me=null,filter=levels[param.get('level')]?param.get('level'):localStorage.getItem('ee27-level')||'',q='',selected=Number(param.get('day'))>=1&&Number(param.get('day'))<=31&&Number.isInteger(+param.get('day'))?Number(param.get('day')):0,view='list',online=false,reading=false,last='',flat=false,rec=null
 const fold=x=>String(x).normalize('NFKC').toLowerCase().replace(/[أإآ]/g,'ا').replace(/[\u064b-\u065fـ]/g,'').trim()
 const digits=v=>v.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt()&15))
 const wordNum=v=>digits(fold(v)).split(/[\s،-]+/).map(x=>({'صفر':0,'واحد':1,'اثنين':2,'اثنان':2,'زوج':2,'ثلاثة':3,'اربعة':4,'خمسة':5,'ستة':6,'سبعة':7,'ثمانية':8,'تسعة':9}[x]??x)).join('')
@@ -26,10 +26,10 @@ function draw(flip=false){
  shell(!!me)
  if(!student&&!me){main.innerHTML=`<section class="login"><span class="tag">جانفي 2027</span><h1>${title}</h1>${access()}</section>`;return}
  if(me&&role==='secretariat'){secretary();return}
- const a=filtered(),first=soon(a),d=selected||first?.d||5,dates=[...new Set(a.map(x=>x.d))]
+ const a=filtered(),first=soon(selected?a.filter(e=>e.d===selected):a)||soon(a),d=selected||first?.d||5,dates=[...new Set(a.map(x=>x.d))]
  const shown=a.filter(e=>view==='week'?e.d>=d&&e.d<d+7:!selected||e.d===selected)
  const book=`<div class="scene ${flat?'flat':''}" aria-hidden="true"><i class="halo"></i><i class="spark"></i><i class="spark b"></i><div class="book ${flip?'turn':''}"><div><i></i><i></i>${jan} 2027</div><b>${String(d).padStart(2,'0')}</b><span>${day(d)}</span></div></div>`
- const intro=me?`<h1>${esc(me.name)}</h1><p>${esc(levels[me.c]||title)}</p>${first?`${showName(first)}<b>${date(first.d)} · ${period(first)} · ${esc(room(first.room))}</b><div>${clockBox(first)}</div>`:t('القاعة في انتظار الاعتماد','Affectation en attente','Awaiting approval')}`:`<h1>${title}</h1><p>${t('السداسي الأول','Premier semestre','First semester')} · 2026 / 2027 &nbsp; · &nbsp; ${jan} 2027</p><div class="row"><select id="level" aria-label="Level">${options({'':t('اختر مستواك','Choisir le niveau','Choose your level'),...levels},filter)}</select>${btn('saveLevel',t('تذكّر اختياري','Mémoriser','Remember'),'thin')}</div>${filter&&first?`<div class="row"><strong dir="ltr">${esc(first.m)}</strong>${period(first)} · ${date(first.d)}</div>`:`<small>${t('استعرض البرنامج العام أو ادخل لعرض قاعتك بعد الاعتماد.','Consultez le programme général.','Explore the public timetable. Sign in for confirmed rooms.')}</small>`}`
+ const intro=me?`<h1>${esc(me.name)}</h1><p>${esc(levels[me.c]||title)}</p>${first?`${showName(first)}<b>${date(first.d)} · ${period(first)} · ${esc(room(first.room))}</b><div>${clockBox(first)}</div>`:t('القاعة في انتظار الاعتماد','Affectation en attente','Awaiting approval')}`:`<h1>${title}</h1><p>${t('السداسي الأول','Premier semestre','First semester')} · <bdi dir="ltr">2026 / 2027</bdi> · <bdi style="white-space:nowrap">${jan} 2027</bdi></p><div class="row"><select id="level" aria-label="Level">${options({'':t('اختر مستواك','Choisir le niveau','Choose your level'),...levels},filter)}</select>${btn('saveLevel',t('تذكّر اختياري','Mémoriser','Remember'),'thin')}</div>${filter&&first?`<div class="row"><strong dir="ltr">${esc(first.m)}</strong>${period(first)} · ${date(first.d)}</div>`:`<small>${t('استعرض البرنامج العام أو ادخل لعرض قاعتك بعد الاعتماد.','Consultez le programme général.','Explore the public timetable. Sign in for confirmed rooms.')}</small>`}`
  main.innerHTML=`<div class="paper">جامعة قاصدي مرباح ورقلة • كلية العلوم التطبيقية • الهندسة الكهربائية • ${esc(levels[filter])}</div><section class="hero"><div><div class="row">${state()}<small>${t('توقيت الجزائر','Heure d’Alger','Algiers time')} · <span id="sync">${stamp()}</span></small></div>${intro}<div class="row">${!me?btn('share',t('مشاركة الرابط','Partager','Share'),'light'):''}${btn('print',t('طباعة','Imprimer','Print'))}${btn('flat',flat?'3D':'2D','thin')}${me&&me.approved?btn('alerts',t('التنبيهات','Alertes','Alerts'),'primary')+(faculty?btn('pdf','الاستدعاء PDF'):btn('voice',t('اسأل بالصوت','Parler','Ask by voice'))):''}</div></div>${book}</section>
  ${me&&!me.approved?'<p class="panel">لم تُعتمد التعيينات الشخصية بعد.</p>':`<div class="bar row"><input id="search" type="search" placeholder="${t('بحث عن مقياس أو قاعة…','Module ou salle…','Search module or room…')}" value="${esc(q)}">
  ${btn('day',t('الكل','Tout','All'),'list'===view&&!selected?'active':'',0)}${btn('today',t('اليوم','Aujourd’hui','Today'))}${btn('week',t('أسبوع','Semaine','Week'),view==='week'?'active':'')}${btn('plan',t('خطة المراجعة','Révisions','Study plan'),'light',0).repeat(student&&!!(filter||me)?1:0)}
@@ -114,7 +114,7 @@ async function sync(force=false){
   if(sent)me=data;else pub=data
   online=true
   if(newer){dlg.close();actions.stop();note('تم تحديث الجدول')}
-  if(changed||force)draw()
+  if(changed||force){const typing=document.activeElement?.id==='search';draw();if(typing)$('#search')?.focus({preventScroll:true})}
  }catch(e){
   if(token&&e.message.includes('التحقق')){forget();note(e.message)}
   else{online=false;if(force){draw();note(t('تعذرت المزامنة. تحقّق من الاتصال.','Hors ligne','Offline'))}}
