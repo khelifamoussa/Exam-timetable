@@ -82,6 +82,33 @@ jobs:
            await p.click('[data-a=log]')
            assert(await p.locator('form#log').isVisible())
            console.log('Passed additional portal checks')
+           await p.unrouteAll()
+           const root='https://khelifamoussa.github.io/Exam-timetable/'
+           for(let width of [390,1366]){
+            await p.setViewportSize({width,height:width===390?844:945})
+            for(const path of ['','admin/','faculty/','secretariat/']){
+             let res=await p.goto(root+path,{waitUntil:'load',timeout:25000})
+             assert.equal(res.status(),200)
+             if(!path){
+              await p.waitForFunction(()=>typeof online!=='undefined'&&online===true,null,{timeout:20000})
+              assert.equal(await p.locator('.exam').count(),43)
+              assert(await p.locator('main').innerText().then(s=>s.includes('مسودة غير معتمدة')))
+             }else await p.waitForSelector('form')
+             console.log('LIVE CHECK',width,res.status(),path||'student',await p.evaluate(()=>document.documentElement.scrollWidth))
+             await p.screenshot({path:'/tmp/shots/live-'+width+'-'+(path.slice(0,-1)||'student')+'.png'})
+             if(!path&&width===1366){
+              await p.selectOption('#level','M1')
+              await p.click('[data-a=day][data-i="11"]')
+              assert((await p.locator('.exam').first().innerText()).includes('Advanced Python Programming'))
+              await p.pdf({path:'/tmp/shots/live-print.pdf',format:'A4'})
+             }
+            }
+           }
+           for(const path of ['archive/2025-2026/','python-mastery-exam/']){
+            const r=await p.request.get(root+path)
+            console.log('PRESERVED',path,r.status())
+            assert.equal(r.status(),200)
+           }
            assert.deepEqual(errors,[])
            await b.close()
           })().catch(e=>{console.error(e);process.exit(1)})
