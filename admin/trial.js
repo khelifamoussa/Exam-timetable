@@ -2,6 +2,7 @@
 // This script only runs in an opaque, network-restricted sandbox. No account tokens.
 if(inLab){
  const config=JSON.parse($('#trialPayload').textContent)
+ dlg.addEventListener('input',()=>{$('aside').hidden=true})
  $('#trialPayload').remove()
  me=config.data
  clock=config.clock
