@@ -53,6 +53,9 @@ const reactor=(()=>{
   gl_FragColor=vec4(c,1.);
  }`
  function setup(){
+  const small=innerWidth<720||(navigator.hardwareConcurrency||6)<5
+  const slow=small||navigator.connection?.saveData
+  if(navigator.connection?.saveData)return false
   canvas=document.createElement('canvas');canvas.className='field';canvas.setAttribute('aria-hidden','true')
   gl=canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power'})
   if(!gl)return false
@@ -73,16 +76,16 @@ const reactor=(()=>{
     j++
    }
   }
-  function ring(r,y,t,id,len=tau,angle=0,tilt=0,scale=1,steps=124){
-   mesh(steps,8,(u,v)=>{
+  function ring(r,y,t,id,len=tau,angle=0,tilt=0,scale=1,steps=small?68:108){
+   mesh(steps,small?4:6,(u,v)=>{
     const a=u*len+angle,l=v*tau,R=r+t*cos(l)
     const x=R*cos(a),h=t*sin(l),z=R*sin(a)*scale
     return [x*cos(tilt)-h*sin(tilt),y+h*cos(tilt)+x*sin(tilt),z,cos(l)*cos(a),sin(l),cos(l)*sin(a)]
    },id)
   }
   function drum(r,y,h,id){
-   mesh(124,1,(u,v)=>[r*cos(u*tau),y+h*v,r*sin(u*tau),cos(u*tau),0,sin(u*tau)],id)
-   mesh(124,1,(u,v)=>[r*v*cos(u*tau),y+h,r*v*sin(u*tau),0,1,0],1)
+   mesh(small?72:108,1,(u,v)=>[r*cos(u*tau),y+h*v,r*sin(u*tau),cos(u*tau),0,sin(u*tau)],id)
+   mesh(small?72:108,1,(u,v)=>[r*v*cos(u*tau),y+h,r*v*sin(u*tau),0,1,0],1)
   }
   drum(169,-148,16,2);drum(179,-136,10,1);drum(157,-126,6,2)
   for(const [r,y,h,c] of [[168,-147,3,1],[174,-138,2,4],[178,-134,4,1],[180,-131,1.7,3],[177,-126,2,4],[156,-122,3,2],[153,-118,2,3],[133,-119,3,4],[118,-119,2,5],[111,-118,1.4,4],[207,-142,1.1,4],[220,-142,.9,5]])ring(r,y,h,c)
@@ -91,7 +94,7 @@ const reactor=(()=>{
   for(let j=0;j<4;j++)ring(253-j*4,15,.95,j%2?4:5,tau,0,.24-j*.014,.68)
   ring(227,5,1.4,4,tau,0,-.34,.72)
   function ball(id,r,x=0,y=0,z=0){
-   mesh(r>5?24:8,r>5?15:5,(u,v)=>{
+   mesh(r>5?18:6,r>5?12:4,(u,v)=>{
     const a=tau*u,b=(v-.5)*Math.PI,n=[cos(a)*cos(b),sin(b),sin(a)*cos(b)]
     return [x+r*n[0],y+r*n[1],z+r*n[2],...n]
    },id)
@@ -106,19 +109,22 @@ const reactor=(()=>{
   }
   const u=k=>g.getUniformLocation(pr,k),ut=u('t'),ua=u('aim')
   g.uniform3fv(u('hue'),({admin:[.54,.23,.91],secretariat:[.06,.64,.58],faculty:[.08,.38,.94]})[role]||[.37,.21,.99])
-  const slow=(navigator.hardwareConcurrency||6)<4||innerWidth<600
-  canvas.width=slow?768:1280;canvas.height=slow?528:880;g.viewport(0,0,canvas.width,canvas.height)
+  canvas.width=slow?640:1152;canvas.height=slow?440:792;g.viewport(0,0,canvas.width,canvas.height)
+  let lag=0,interval=slow?32:16
   function render(ms){
    if(!stage?.isConnected||!visible||document.hidden||document.body.classList.contains('still'))return
    raf=requestAnimationFrame(render)
-   if(ms-last<(slow?31:14))return
+   if(ms-last<interval-1)return
+   if(ms-last>70&&ms-last<950)lag++;else lag=Math.max(0,lag-1)
+   if(lag===4)interval=62
+   if(lag>=8)interval=150
    theta+=Math.min(.045,(ms-last)*.001);last=ms
    yaw+=(tx-yaw)*.085;pitch+=(ty-pitch)*.085
    g.uniform2f(ua,yaw+sin(theta*.4)*.045,pitch+sin(theta*.42)*.02);g.uniform1f(ut,theta)
    g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT)
    g.drawElements(g.TRIANGLES,indices.length,g.UNSIGNED_SHORT,0)
   }
-  function restart(){cancelAnimationFrame(raf);render(performance.now())}
+  function restart(){cancelAnimationFrame(raf);last=0;render(performance.now())}
   document.addEventListener('visibilitychange',restart)
   canvas.addEventListener('webglcontextlost',()=>{cancelAnimationFrame(raf);canvas.remove();stage?.classList.remove('gpu')})
   observer=new IntersectionObserver(entries=>{visible=entries.at(-1).isIntersecting;restart()})
@@ -140,4 +146,6 @@ const reactor=(()=>{
   }catch{el.classList.remove('gpu')}
  }
 })()
-reactor(document.querySelector('.optics'))
+const startScene=()=>reactor(document.querySelector('.optics'))
+if('requestIdleCallback' in window)requestIdleCallback(startScene,{timeout:420})
+else requestAnimationFrame(startScene)
