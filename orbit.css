@@ -73,3 +73,15 @@ body.studentPortal{background:#e1edff;isolation:isolate;display:flex;flex-direct
 @media(min-width:570px) and (max-aspect-ratio:1/1){.studentPortal .atrium{background-size:cover;background-position:center 47%}}
 @media print{.studentPortal{display:block!important;background:#fff!important}.studentPortal main{width:100%;padding:0}.atrium,.next>:not(h1,:first-child,p),.studentPortal .arcDock{display:none!important}.pane,.flight{display:block;border:0;background:white;box-shadow:none;padding:0;width:100%}.pane h1{font-size:16pt}.roster .exam{padding:6px 10px}.ownRoom{margin:0}}
 
+.studentPortal .exam{content-visibility:visible}
+.studentPortal .entry,.studentPortal .next{overflow:hidden}
+.studentPortal:not(.still) :is(.entry,.next):after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse 40% 42% at var(--glint-x,82%) var(--glint-y,14%),#b4e7ff4a,transparent)}
+.studentPortal:not(.still).inside .next{animation:riseIn .4s ease-out}
+.studentPortal:not(.still) .enter:hover svg{transform:translateX(-4px)}
+.studentPortal:not(.still) .enter svg{transition:transform .25s}
+.studentPortal .next .row bdi{font-weight:750;color:#303fa3}
+.studentPortal .next h3:lang(ar){text-align:right}
+@media (max-width:760px){.studentPortal .barTop .langs svg{display:block}.studentPortal .methods button{white-space:normal}}
+@media screen and (min-width:851px) and (min-aspect-ratio:1/1){
+ .studentPortal:not(.still) .atrium{transform:scale(1.018) translate3d(var(--scene-x,0px),var(--scene-y,0px),0);transition:transform .65s ease-out}
+}

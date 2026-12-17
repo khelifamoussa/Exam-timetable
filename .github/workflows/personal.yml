@@ -66,7 +66,7 @@ jobs:
             await p.fill('[name=last]','تجريبي')
             await p.click('.enter')
             await p.waitForSelector('.exam')
-            console.log('PASS',width)
+            console.log('PASS',width,'load ms',await p.evaluate(()=>performance.getEntriesByType('navigation')[0].loadEventEnd))
            }
            for(let lang of ['fr','en']){
             await p.setViewportSize({width:360,height:800})
@@ -82,11 +82,13 @@ jobs:
            await p.fill('[name=code]','a'.repeat(48))
            await p.click('#activate .primary')
            await p.waitForSelector('.ownRoom')
+           await p.locator('.ownRoom').scrollIntoViewIfNeeded()
            assert.match(await p.innerText('.ownRoom'),/112/)
            await fit()
            for(let path of ['faculty/','secretariat/','admin/']){
             await p.goto(root+path)
             await p.waitForSelector('form')
+            console.log('Portal',path,await p.evaluate(()=>performance.getEntriesByType('navigation')[0].loadEventEnd))
            }
            assert.deepEqual(errors,[])
            await b.close()

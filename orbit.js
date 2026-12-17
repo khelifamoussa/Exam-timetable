@@ -81,3 +81,15 @@ function drawOrbit(){
 }
 actions.retry=()=>sync(true)
 
+document.addEventListener('pointermove',event=>{
+ if(quiet||dlg.open||event.pointerType!=='mouse')return
+ const x=event.clientX,y=event.clientY,scene=$('.atrium')
+ scene.style.setProperty('--scene-x',(x/innerWidth-.5)*12+'px')
+ scene.style.setProperty('--scene-y',(y/innerHeight-.5)*8+'px')
+ const panel=event.target.closest('.next,.entry')
+ if(panel){
+  const r=panel.getBoundingClientRect()
+  panel.style.setProperty('--glint-x',x-r.left+'px')
+  panel.style.setProperty('--glint-y',y-r.top+'px')
+ }
+},{passive:true})
