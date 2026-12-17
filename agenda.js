@@ -24,29 +24,110 @@ function countdown(e){
 }
 const clockBox=e=>`<span class="clock" data-count="${e.id}">${countdown(e)}</span>`
 function stamp(){if(inLab)return 'محاكاة داخل الإدارة';return online?t('آخر مزامنة','Synchronisé','Last sync')+' '+new Date(synchronized+clock).toLocaleTimeString('en-GB',{timeZone:'Africa/Algiers'}):t('نسخة محلية • بانتظار الاتصال','Copie locale • hors ligne','Local copy • waiting for server')}
+'use strict'
+const pad=n=>String(n).padStart(2,'0')
+function countdownRings(e){
+ if(!e)return ''
+ const units=[t('يوم','Jours','Days'),t('ساعة','Heures','Hours'),t('دقيقة','Min','Min'),t('ثانية','Sec','Sec')]
+ return `<div class="rings" dir="ltr" data-rings="${esc(e.id)}">${units.map(u=>`<span><b>00</b><small>${u}</small></span>`).join('')}</div>`
+}
+function updateRings(){
+ for(const d of all('[data-rings]')){
+  const e=find(d.dataset.rings);if(!e)continue
+  const seconds=Math.ceil((time(e)-now())/1000),left=Math.max(0,seconds),num=[Math.floor(left/86400),Math.floor(left/3600)%24,Math.floor(left/60)%60,left%60]
+  const color=seconds<=0?(time(e,'b')>now()?'#00ac83':'#8b9eb5'):seconds<1800?'#eb5973':seconds<7200?'#fa7839':seconds<86400?'#e99d1a':seconds<259200?'#8057f5':'#1fc6ef'
+  d.style.setProperty('--urgency',color)
+  all('span',d).forEach((x,i)=>{
+   const n=pad(num[i]),b=$('b',x)
+   if(b.textContent!==n)b.textContent=n
+   x.style.setProperty('--pct',Math.min(1,num[i]/[31,24,60,60][i])*360+'deg')
+  })
+ }
+}
+const monthLabel=t('جانفي 2027','Janvier 2027','January 2027')
+function renderHero(first,d,flip){
+ const leaf=`<div class="agendaBook ${flip?'flipped':''}"><span class="grip gL"></span><span class="grip gR"></span><div class="calTop">${monthLabel}</div><div class="leaf"><b>${pad(d)}</b><span>${day(d)}</span></div></div>`
+ const level=`<div class="actionsLine"><label class="levelPicker">${lineIcon('cap',24)}<select id="level" aria-label="${t('اختر مستواك','Niveau','Level')}">${options({'':t('اختر مستواك الدراسي','Choisir votre niveau','Select your level'),...levels},filter)}</select></label>${btn('browse',t('عرض البرنامج','Voir le calendrier','View schedule')+lineIcon('arrow'),'primary browse')}<button type="button" class="iconBtn remember" data-a="saveLevel" aria-label="${t('تذكّر اختياري','Mémoriser','Remember level')}" title="${t('تذكّر اختياري','Mémoriser','Remember level')}">${lineIcon('bookmark')}</button></div>`
+ const heading=me?esc(me.name):t('مفكّرة <em>الاختبارات</em>','Calendrier <em>des examens</em>','Exam <em>planner</em>')
+ const desc=me?esc([levels[me.c]||title,me.track,me.group].filter(Boolean).join(' • ')):t('السداسي الأول','Premier semestre','First semester')+' <i>·</i> '+t('السنة الجامعية','Année universitaire','Academic year')+' <bdi dir="ltr">2026 / 2027</bdi>'
+ const active=selected||filter||me
+ const marker=first?(time(first,'b')<=now()?t('انتهى','Terminé','Ended'):time(first)<=now()?t('جارٍ الآن','En cours','In progress'):selected?t('حتى الاختبار المحدد','Examen sélectionné','Selected exam'):me&&faculty?'حتى الحراسة القادمة':t('حتى الاختبار القادم','Prochain examen','Next exam')):''
+ return `<section class="launch"><div class="introText"><div class="introFlags">${state()}<span class="monthFlag">${lineIcon('calendar',17)}${monthLabel}</span></div>
+ <h1>${heading}</h1><p class="semester">${desc}</p>
+ ${!me?level:available()?'':`<p>${t('القاعة في انتظار الاعتماد','Affectation en attente','Awaiting approval')}</p>`}
+ ${active&&first?`<div class="focusLine"><strong dir="ltr">${esc(first.m)}</strong><div>${date(first.d)} · ${period(first)} ${first.room?' · '+esc(room(first.room)):''}</div></div>`:''}
+ ${first?`<div class="zeroHour"><strong>${lineIcon('clock',17)} ${marker}</strong>${countdownRings(first)}</div>`:''}
+ ${me?`<div class="row">${available()?btn('alerts',t('التنبيهات','Alertes','Alerts'),'light')+(faculty?btn('pdf',inLab?'معاينة الاستدعاء':'الاستدعاء PDF','primary'):btn('voice',lineIcon('mic')+t('اسأل بالصوت','Parler','Voice'),'primary')):''}</div>`:''}
+ </div>
+ <div class="sceneHero">${glassStage('day',leaf)}<div class="stageNav">${btn('nextDate',lineIcon(lang?'left':'right',17),'prevDate','-1')}${btn('flat',quiet?'3D':'2D','modes')}${btn('nextDate',lineIcon(lang?'right':'left',17),'nextDate','1')}</div></div></section>`
+}
+function selectionArea(a,shown,dates){
+ return `<section id="schedule"><div class="scheduleTitle"><div class="row"><h2>${me&&faculty?'برنامج الحراسات':t('برنامج الاختبارات','Calendrier','Exam schedule')}</h2><span class="amount">${shown.length}</span></div>
+ <div class="row tools"><label class="searchBox">${lineIcon('search',19)}<input aria-label="${t('بحث','Recherche','Search')}" id="search" type="search" placeholder="${t('ابحث عن مقياس أو قاعة…','Module ou salle…','Find a module or room…')}" value="${esc(q)}"></label>
+ ${!me?btn('share',lineIcon('share'),'iconBtn'):''}${inLab?'':btn('print',lineIcon('print'),'iconBtn')}</div></div>
+ <div class="row spread scheduleTabs"><div class="row">${btn('day',t('الكل','Tout','All'),'list'===view&&!selected?'active':'',0)}${btn('today',t('اليوم','Aujourd’hui','Today'))}${btn('week',t('أسبوع','Semaine','Week'),view==='week'?'active':'')}${inLab&&student?btn('plan',t('خطة المراجعة','Révisions','Study plan'),'light'):''}</div><small>${t('توقيت الجزائر','Heure d’Alger','Algiers time')} · <span id="sync">${stamp()}</span></small></div>
+ <div class="days">${dates.map(n=>btn('day',`<span>${day(n)}</span><b>${n}</b>${jan}`,n===selected?'active':'',n)).join('')}</div>
+ <div class="grid">${shown.map(card).join('')||`<p class="panel">${t('لا توجد اختبارات مطابقة','Aucun examen','No matching exams')}</p>`}</div></section>`
+}
+function bindWorkspace(a,d,dates){
+ const level=$('#level')
+ if(level)level.onchange=()=>{filter=level.value;selected=0;q='';view='list';change()}
+ const search=$('#search')
+ if(search)search.oninput=()=>{q=search.value;selected=0;view='list';const pos=search.selectionStart;draw();$('#search').focus({preventScroll:true});$('#search').setSelectionRange(pos,pos)}
+ let x=0
+ const scene=$('.sceneHero')
+ actions.nextDate=n=>{const i=dates.indexOf(d),v=dates[(i+ +n+dates.length)%dates.length];if(v)actions.day(v)}
+ scene.ontouchstart=e=>x=e.touches[0].clientX
+ scene.ontouchend=e=>{let dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>45)actions.nextDate(Math.sign(dx)*(lang?-1:1))}
+ $('button.prevDate').setAttribute('aria-label',t('التاريخ السابق','Date précédente','Previous date'))
+ $('button.nextDate').setAttribute('aria-label',t('التاريخ التالي','Date suivante','Next date'))
+ for(const [id,txt] of [['share',t('مشاركة','Partager','Share')],['print',t('طباعة','Imprimer','Print')]]){const b=$('.tools [data-a='+id+']');if(b)b.setAttribute('aria-label',txt)}
+ const act=$('.days .active');if(act)act.parentElement.scrollLeft+=act.getBoundingClientRect().left+act.offsetWidth/2-innerWidth/2
+ bindDock();updateRings();mountOptics()
+}
+actions.browse=()=>$('#schedule')?.scrollIntoView({behavior:quiet?'instant':'smooth'})
+function levelRequired(next){
+ if(me||filter)return false
+ modal(t('اختر مستواك الدراسي','Choisissez votre niveau','Choose your level'),`<div class="stack">${Object.entries(levels).map(([id,v])=>btn('pickLevel',esc(v),'light',id)).join('')}</div>`)
+ actions.pickLevel=id=>{filter=id;selected=0;view='list';q='';change();next()}
+ return true
+}
+function selectModule(k){
+ const es=filtered()
+ if(!es.length)return note(t('لا يوجد موعد مطابق','Aucun examen','No matching exam'))
+ const name=toolNames()[k]
+ modal(name,state()+`<div class="miniList">${es.map(e=>`<button type="button" data-a="detail" data-i="${esc(e.id)}"><span>${date(e.d)} · ${period(e)}</span><b dir="ltr">${esc(e.m)}</b>${k==='rooms'?`<small>${e.room?'':t('قاعات المستوى • ','Salles • ','Group rooms • ')}<bdi>${esc(rooms(e))}</bdi></small>`:''}</button>`).join('')}</div>`)
+}
+actions.tool=k=>{
+ const title=toolNames()[k],es=filtered(),e=soon(es)
+ if(k==='settings')return actions.prefs()
+ if(k==='profile')return me?modal(title,`<h3>${esc(me.name)}</h3><p>${esc([me.reg,levels[me.c],me.track,me.group].filter(Boolean).join(' • '))}</p>${state()}`):actions.login()
+ if(k==='export')return modal(title,state()+`<div class="stack"><p>${t('احفظ الجدول المعروض بصيغة PDF من قائمة الطباعة.','Utilisez Imprimer pour enregistrer un PDF.','Choose Save as PDF in the print dialog.')}</p>${btn('makePDF',lineIcon('print')+t('طباعة أو حفظ PDF','Imprimer / PDF','Print / PDF'),'primary')}${!me?btn('share',lineIcon('share')+t('مشاركة الرابط العام','Partager le lien public','Share public link')):''}${me&&faculty&&me.approved?btn('pdf','استدعائي الموقّع'):''}</div>`)
+ if(k==='progress')return actions.progress()
+ if(k==='alerts')return available()?actions.alerts():modal(title,state()+`<p>${t('تتاح التذكيرات الشخصية بعد اعتماد البرنامج وتفعيل حسابك.','Les rappels seront disponibles après validation du calendrier et activation du compte.','Personal reminders become available after schedule approval and account activation.')}</p>${me?'':btn('login',t('جدولي الشخصي','Mon planning','My schedule'),'primary')}`)
+ if(k==='voice')return actions.voice()
+ if(k==='timer'){
+  if(!e)return note(t('لا يوجد موعد مطابق','Aucun examen','No matching exam'))
+  modal(title,`<div class="timerDial">${state()}${showName(e)}<p>${date(e.d)} · ${period(e)}</p>${countdownRings(e)}${clockBox(e)}<div class="row">${btn('detail',t('التفاصيل','Détails','Details'),'primary',e.id)}${btn('speak',lineIcon('speaker')+t('اسمع الموعد','Écouter','Listen'),'',e.id)}</div></div>`)
+  return updateRings()
+ }
+ if(k==='rooms'&&available()&&e)return actions.detail(e.id)
+ if(k==='day'||k==='rooms')return selectModule(k)
+}
+actions.makePDF=()=>{dlg.close();setTimeout(()=>window.print(),150)}
 function draw(flip=false){
  if(!inLab)shell(!!me)
  if(!student&&!me){main.innerHTML=`<section class="login"><span class="tag">جانفي 2027</span><h1>${title}</h1>${access()}</section>`;return}
  if(me&&role==='secretariat'){secretary();return}
  const a=filtered(),first=soon(selected?a.filter(e=>e.d===selected):a)||soon(a),d=selected||first?.d||5,dates=[...new Set(a.map(x=>x.d))]
  const shown=a.filter(e=>view==='week'?e.d>=d&&e.d<d+7:!selected||e.d===selected)
- const book=`<div class="scene ${flat?'flat':''}" aria-hidden="true"><i class="halo"></i><i class="spark"></i><i class="spark b"></i><div class="book ${flip?'turn':''}"><div><i></i><i></i>${jan} 2027</div><b>${String(d).padStart(2,'0')}</b><span>${day(d)}</span></div></div>`
- const intro=me?`<h1>${esc(me.name)}</h1><p>${esc([levels[me.c]||title,me.track,me.group].filter(Boolean).join(' • '))}</p>${first?`${showName(first)}<b>${date(first.d)} · ${period(first)} · ${esc(room(first.room))}</b><div>${clockBox(first)}</div>`:t('القاعة في انتظار الاعتماد','Affectation en attente','Awaiting approval')}`:`<h1>${title}</h1><p>${t('السداسي الأول','Premier semestre','First semester')} · <bdi dir="ltr">2026 / 2027</bdi> · <bdi style="white-space:nowrap">${jan} 2027</bdi></p><div class="row"><select id="level" aria-label="Level">${options({'':t('اختر مستواك','Choisir le niveau','Choose your level'),...levels},filter)}</select>${btn('saveLevel',t('تذكّر اختياري','Mémoriser','Remember'),'thin')}</div>${filter&&first?`<div class="row"><strong dir="ltr">${esc(first.m)}</strong>${period(first)} · ${date(first.d)}</div>`:`<small>${t('استعرض البرنامج العام أو ادخل لعرض قاعتك بعد الاعتماد.','Consultez le programme général.','Explore the public timetable. Sign in for confirmed rooms.')}</small>`}`
- main.innerHTML=`<div class="paper">جامعة قاصدي مرباح ورقلة • كلية العلوم التطبيقية • الهندسة الكهربائية • ${esc(levels[filter])}</div><section class="hero"><div><div class="row">${state()}<small>${t('توقيت الجزائر','Heure d’Alger','Algiers time')} · <span id="sync">${stamp()}</span></small></div>${intro}<div class="row">${!me?btn('share',t('مشاركة الرابط','Partager','Share'),'light'):''}${inLab?'':btn('print',t('طباعة','Imprimer','Print'))}${btn('flat',flat?'3D':'2D','thin')}${available()?btn('alerts',t('التنبيهات','Alertes','Alerts'),'primary')+(faculty?btn('pdf',inLab?'معاينة الاستدعاء':'الاستدعاء PDF'):btn('voice',t('اسأل بالصوت','Parler','Ask by voice'))):''}</div></div>${book}</section>
- ${me&&!available()?'<p class="panel">لم تُعتمد التعيينات الشخصية بعد.</p>':`<div class="bar row"><input id="search" type="search" placeholder="${t('بحث عن مقياس أو قاعة…','Module ou salle…','Search module or room…')}" value="${esc(q)}">
- ${btn('day',t('الكل','Tout','All'),'list'===view&&!selected?'active':'',0)}${btn('today',t('اليوم','Aujourd’hui','Today'))}${btn('week',t('أسبوع','Semaine','Week'),view==='week'?'active':'')}${btn('plan',t('خطة المراجعة','Révisions','Study plan'),'light',0).repeat(student&&!!(filter||me)?1:0)}
- <small>${shown.length} / ${a.length}</small></div>
- <div class="days">${dates.map(n=>btn('day',`${day(n)}<b>${n}</b>${jan}`,n===selected?'active':'',n)).join('')}</div>
- <div class="grid">${shown.map(card).join('')||`<p class="panel">${t('لا توجد اختبارات مطابقة','Aucun examen','No matching exams')}</p>`}</div>`}`
- if($('#level'))$('#level').onchange=e=>{filter=e.target.value;selected=0;q='';view='list';change()}
- const search=$('#search')
- if(search)search.oninput=()=>{q=search.value;selected=0;view='list';const pos=search.selectionStart;draw();$('#search').focus({preventScroll:true});$('#search').setSelectionRange(pos,pos)}
- let x=0;$('.scene').ontouchstart=e=>x=e.touches[0].clientX
- $('.scene').ontouchend=e=>{let dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>40){let n=dates[dates.indexOf(d)+Math.sign(dx)*(lang?-1:1)];if(n)actions.day(n)}}
- const act=$('.days .active');if(act)act.parentElement.scrollLeft+=act.getBoundingClientRect().left+act.offsetWidth/2-innerWidth/2
+ main.innerHTML=`<div class="paper">جامعة قاصدي مرباح ورقلة • كلية العلوم التطبيقية • الهندسة الكهربائية • ${esc(levels[filter])}</div>${renderHero(first,d,flip)}
+ ${me&&!available()?'<p class="panel">لم تُعتمد التعيينات الشخصية بعد.</p>':(inLab?'':dockBar())+selectionArea(a,shown,dates)}`
+ bindWorkspace(a,d,dates)
 }
+
 function card(e){
- return `<article class="exam"><div class="row spread"><strong>${date(e.d)}</strong><b class="tag">${period(e)}</b></div>${showName(e)}<div class="row"><span class="tag" dir="ltr">${esc(labels(e))}</span>${e.c.length>1?t('مشترك','Commun','Shared'):''}${clockBox(e)}</div>${e.room?`<div class="room">${esc(room(e.room))}</div>`:`<small>${t('قاعات المستوى','Salles','Group rooms')} &nbsp; <bdi dir="ltr">${esc(rooms(e))}</bdi></small>`}<div class="row">${btn('detail',t('التفاصيل','Détails','Details'),'light',e.id)}${btn('speak',t('اسمع الموعد','Écouter','Listen'),'thin',e.id)}${btn('stop','■ '+t('إيقاف','Stop','Stop'),'thin')}</div></article>`
+ return `<article class="exam"><div class="row spread"><strong>${date(e.d)}</strong><b class="tag">${period(e)}</b></div>${showName(e)}<div class="row"><span class="tag" dir="ltr">${esc(labels(e))}</span>${e.c.length>1?t('مشترك','Commun','Shared'):''}${clockBox(e)}</div>${e.room?`<div class="room">${esc(room(e.room))}</div>`:`<small>${t('قاعات المستوى','Salles','Group rooms')} &nbsp; <bdi dir="ltr">${esc(rooms(e))}</bdi></small>`}<div class="row">${btn('detail',t('التفاصيل','Détails','Details'),'light',e.id)}${btn('speak',lineIcon('speaker',17)+t('اسمع الموعد','Écouter','Listen'),'thin',e.id)}${btn('stop',lineIcon('stop',15)+t('إيقاف','Stop','Stop'),'thin')}</div></article>`
 }
 function link(){let u=new URL('./',location.href);if(filter&&!me)u.searchParams.set('level',filter);if(selected&&!me)u.searchParams.set('day',selected);if(lang)u.searchParams.set('lang',langs[lang]);return u.href}
 function change(){if(!me)history.pushState({filter,q,view,selected},'',link());draw(true)}
@@ -57,11 +138,11 @@ Object.assign(actions,{
  today:()=>{selected=dayNow();view='list';if(selected<1||selected>31){selected=0;return note(t('اليوم خارج دورة جانفي','Hors session','Outside January session'))}change()},
  saveLevel:()=>{localStorage.setItem('ee27-level',filter);note(filter?'✓ '+levels[filter]:'✓')},
  share:async()=>{if(navigator.share)await navigator.share({title:title+' • '+(pub.approved?approved:draft),url:link()});else{await navigator.clipboard.writeText(link());note('✓ '+link())}},
- print:()=>window.print(),flat:()=>{flat=!flat;draw()},stop:()=>window.speechSynthesis?.cancel(),
+ print:()=>window.print(),flat:()=>setDepth(!quiet),stop:()=>window.speechSynthesis?.cancel(),
  speak:id=>say(speech(find(id))),
  detail:id=>{let e=find(id);modal(date(e.d),`<div class="stack">${state()}${showName(e)}<h2>${period(e)}</h2>${clockBox(e)}
  ${e.room?`<strong class="room">${esc(room(e.room))}</strong>`:`<p>${t('القاعات حسب المستوى • القاعة الشخصية في انتظار التحقق والاعتماد','Salles du niveau • attribution personnelle après validation','Group rooms • personal allocation requires verification and approval')}<br><bdi>${esc(rooms(e))}</bdi></p>`}
- <div class="row">${btn('speak',t('اسمع الموعد','Écouter','Listen'),'primary',id)}${btn('stop','■ '+t('إيقاف','Arrêter','Stop'))}</div>
+ <div class="row">${btn('speak',lineIcon('speaker',17)+t('اسمع الموعد','Écouter','Listen'),'primary',id)}${btn('stop',lineIcon('stop',15)+t('إيقاف','Arrêter','Stop'))}</div>
  ${available()?btn('map',t('أين قاعتي؟','Ma salle','Find my room'),'light',id)+btn('ics',inLab?'معاينة التقويم':t('أضف إلى تقويمي','Calendrier','Add to calendar'),'',id)+(faculty?form('request',inLab?'تجربة تسجيل التعذّر': 'إبلاغ الإدارة بالتعذر',input('exam','',id,'type="hidden"')+area('reason','السبب','','required maxlength="300"')):''):''}</div>`)},
  map:async id=>{let r=find(id).room,m=await api('map',{room:r});modal(room(r),`<p>${esc(m.text)}</p>${m.url?`<div class="map"><img src="${esc(m.url)}" alt="مخطط القاعة"><i class="pin" style="left:${+m.x}%;top:${+m.y}%"></i></div><a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">تكبير المخطط</a>`:''}`)},
  ics:id=>{const e=find(id),stamp=x=>new Date(x).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),clean=x=>x.replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/[\r\n]+/g,'\\n')
@@ -71,7 +152,7 @@ Object.assign(actions,{
 forms.request=async f=>{await api('request',{...f,rev:me.rev});dlg.close();note('سُجّل الطلب')}
 function say(v){if(!window.speechSynthesis)return note(v);actions.stop();let a=new SpeechSynthesisUtterance(v);a.lang=['ar-DZ','fr-FR','en-GB'][lang];speechSynthesis.speak(a)}
 function speech(e){return [inLab?'تجربة خاصة. مسودة غير معتمدة':status().approved?approved:draft,lang?e.m:e.ar,date(e.d),e.a,e.b,e.room?room(e.room):t('قاعات المستوى','Salles','Group rooms')+' '+rooms(e)].join('، ')}
-function access(){return `<p>${t('استخدم رمز التفعيل الفردي الذي تسلّمته من القسم بعد التحقق من هويتك. الرمز صالح مرة واحدة.','Utilisez votre code personnel à usage unique fourni par le département.','Use the one-time code issued by the department after identity verification.')}</p>`+form('activate',t('تفعيل حسابي','Activer','Activate'),(student?input('name',t('الاسم الكامل أو رقم التسجيل','Nom ou matricule','Full name or registration number'),'','autocomplete="off"')+input('reg',t('رقم التسجيل','Matricule','Registration number'),'','inputmode="numeric" dir="ltr" autocomplete="off"')+`<div class="row">${btn('dictate',t('إملاء صوتي','Dicter','Dictate'),'light')}${btn('halt','■')}${btn('erase',t('مسح','Effacer','Clear'))}<span id="mic"></span></div>`:'')+input('code',t('رمز التفعيل','Code','Activation code'),'','required type="password" autocomplete="one-time-code" dir="ltr"')+check('trusted',t('حفظ الجلسة على جهازي الشخصي','Appareil personnel','Remember on my personal device')))+`<small>${t('إلغاء الربط أو تغيير الجهاز يتطلب رمزًا جديدًا.','Un nouveau code est nécessaire après déconnexion.','Signing out requires a new code.')}</small>`}
+function access(){return `<p>${t('استخدم رمز التفعيل الفردي الذي تسلّمته من القسم بعد التحقق من هويتك. الرمز صالح مرة واحدة.','Utilisez votre code personnel à usage unique fourni par le département.','Use the one-time code issued by the department after identity verification.')}</p>`+form('activate',t('تفعيل حسابي','Activer','Activate'),(student?input('name',t('الاسم الكامل أو رقم التسجيل','Nom ou matricule','Full name or registration number'),'','autocomplete="off"')+input('reg',t('رقم التسجيل','Matricule','Registration number'),'','inputmode="numeric" dir="ltr" autocomplete="off"')+`<div class="row">${btn('dictate',t('إملاء صوتي','Dicter','Dictate'),'light')}${btn('halt',lineIcon('stop',16)+t('إيقاف','Arrêter','Stop'))}${btn('erase',t('مسح','Effacer','Clear'))}<span id="mic"></span></div>`:'')+input('code',t('رمز التفعيل','Code','Activation code'),'','required type="password" autocomplete="one-time-code" dir="ltr"')+check('trusted',t('حفظ الجلسة على جهازي الشخصي','Appareil personnel','Remember on my personal device')))+`<small>${t('إلغاء الربط أو تغيير الجهاز يتطلب رمزًا جديدًا.','Un nouveau code est nécessaire après déconnexion.','Signing out requires a new code.')}</small>`}
 actions.login=()=>modal(t('جدولي الشخصي','Mon planning','My schedule'),access())
 function listen(callback){
  const R=window.SpeechRecognition||window.webkitSpeechRecognition
@@ -84,7 +165,7 @@ function listen(callback){
 actions.halt=()=>stopMic()
 actions.erase=()=>{stopMic();$('#activate').reset()}
 actions.dictate=()=>listen(v=>{let n=wordNum(v),a=$('#activate');a.elements[/^\d+$/.test(n)?'reg':'name'].value=/^\d+$/.test(n)?n:v;note(t('راجع النص قبل التفعيل','Vérifiez avant validation','Review before activation'))})
-actions.voice=()=>modal(t('اسأل عن موعدك','Mon prochain examen','Ask about exams'),form('ask',t('عرض','Afficher','Show'),input('q',t('واش عندي غدوة؟ • وين نمتحن بايثون؟','Demain • Python','Tomorrow • Python'))+`<div class="row">${btn('askmic','🎙 '+t('تحدّث','Parler','Speak'))}${btn('halt','■')}<span id="mic"></span></div>`+check('say',t('اقرأ النتيجة','Lire','Read aloud'),true))+'<div id="answer"></div>')
+actions.voice=()=>modal(t('اسأل عن موعدك','Mon prochain examen','Ask about exams'),form('ask',t('عرض','Afficher','Show'),input('q',t('واش عندي غدوة؟ • وين نمتحن بايثون؟','Demain • Python','Tomorrow • Python'))+`<div class="row">${btn('askmic',lineIcon('mic')+t('تحدّث','Parler','Speak'))}${btn('halt',lineIcon('stop',16)+t('إيقاف','Arrêter','Stop'))}<span id="mic"></span></div>`+check('say',t('اقرأ النتيجة','Lire','Read aloud'),true))+'<div id="answer"></div>')
 actions.askmic=()=>listen(v=>{$('#ask input').value=v;$('#ask').requestSubmit()})
 forms.ask=f=>{
  let s=fold(f.q),a=me.mine
