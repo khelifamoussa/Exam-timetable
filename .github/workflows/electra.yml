@@ -14,7 +14,7 @@ jobs:
           persist-credentials: false
       - name: Inspect public views only
         run: |
-          npm install --prefix /tmp/ee-test --ignore-scripts playwright-core@1.56.1
+          npm install --no-fund --no-audit --fetch-retries=2 --prefix /tmp/ee-test --ignore-scripts playwright-core@1.56.1
           python3 -m http.server 8754 --bind 127.0.0.1 &
           mkdir -p /tmp/shots
           node <<'JS'
@@ -152,7 +152,10 @@ jobs:
             assert((await frame.locator('.trialNote').innerText()).includes('دون إرساله'))
             await p.click('[data-portal=secretariat]')
             await frame.getByText('Test office',{exact:false}).first().waitFor()
+            await inner.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})
             await frame.locator('[data-i="N/109"]').click()
+            await frame.locator('dialog[open]').waitFor()
+            assert(await frame.locator('dialog[open]').innerText().then(t=>t.includes('109')))
             assert.equal(await frame.locator('#log').count(),0)
             await frame.locator('[data-a=close]').click()
             await frame.locator('[data-i="M/D"]').click()
@@ -255,7 +258,7 @@ jobs:
           persist-credentials: false
       - name: Verify responsive views
         run: |
-          npm install --prefix /tmp/ee-test --ignore-scripts playwright-core@1.56.1
+          npm install --no-fund --no-audit --fetch-retries=2 --prefix /tmp/ee-test --ignore-scripts playwright-core@1.56.1
           python3 -m http.server 8754 --bind 127.0.0.1 &
           mkdir -p /tmp/visual
           LIVE=no node <<'JS'
@@ -335,7 +338,7 @@ jobs:
           node-version: 22
       - name: Measure the public experience in Chrome
         run: |
-          npm install --prefix /tmp/ee-perf --ignore-scripts lighthouse@12.8.2
+          npm install --no-fund --no-audit --fetch-retries=2 --prefix /tmp/ee-perf --ignore-scripts lighthouse@12.8.2
           python3 -m http.server 8756 --bind 127.0.0.1 &
           /tmp/ee-perf/node_modules/.bin/lighthouse 'http://127.0.0.1:8756/' --chrome-flags="--headless --no-sandbox" --quiet --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=/tmp/ee-quality.json
           node <<'JS'

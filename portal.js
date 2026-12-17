@@ -25,7 +25,7 @@ const now=()=>Date.now()+clock
 function note(msg){clearTimeout(noticeTimer);let a=$('aside');(dlg.open?dlg:document.body).append(a);a.hidden=false;a.textContent=msg;noticeTimer=setTimeout(()=>a.hidden=true,6500)}
 function modal(h,x){document.body.append($('aside'));$('aside').hidden=true;dlg.innerHTML=`<div class="row spread"><h2>${esc(h)}</h2>${btn('close','×','close')}</div>${x}`;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 actions.close=()=>dlg.close()
-dlg.onclose=()=>{window.speechSynthesis?.cancel();stopMic();document.body.append($('aside'));$('aside').hidden=true;dlg.replaceChildren()}
+dlg.onclose=()=>{if(dlg.open)return;window.speechSynthesis?.cancel();stopMic();document.body.append($('aside'));$('aside').hidden=true;dlg.replaceChildren()}
 async function run(el,fn){if(el)el.disabled=true;try{await fn()}catch(e){note(e.message||'تعذر الاتصال')}finally{if(el)el.disabled=false}}
 document.onclick=e=>{let el=e.target.closest('[data-a]');if(el&&actions[el.dataset.a])run(el,()=>actions[el.dataset.a](el.dataset.i,el))}
 document.onsubmit=e=>{e.preventDefault();let f=e.target;run(e.submitter,()=>forms[f.id](Object.fromEntries(new FormData(f)),f))}
