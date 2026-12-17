@@ -41,6 +41,7 @@ jobs:
              const r=await p.goto(root+path,{timeout:45000});assert.equal(r.status(),200)
              if(!path&&live)await p.waitForFunction(()=>typeof online!=='undefined'&&online,null,{timeout:20000})
              if(!path)console.log('LIVE SYNC',width,await p.locator('#sync').innerText(),await p.locator('.exam').count())
+             if(!path)console.log('COUNTS',await p.evaluate(()=>JSON.stringify({draft:window.januaryDraft?.length,current:pub.exams.length,filtered:filtered().length,selection:Boolean(filter),search:!!q,revision:pub.rev,day:selected,api:online})))
              if(width===1366&&!path){
               assert(await p.evaluate(async()=>{const el=document.querySelector('.launch');await sync();return online&&el===document.querySelector('.launch')}))
               console.log('SYNC stable DOM without data changes')
