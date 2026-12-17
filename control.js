@@ -84,14 +84,20 @@ function render(){
 actions.tab=i=>{tab=i;render()}
 actions.reload=()=>{if(!dirty||confirm('تجاهل التعديلات المحلية؟'))return refresh()}
 const loadCount=(s,u)=>s.plan.duties.filter(x=>x.who===u).length
+function roomLoad(label,capacity){
+ const peak=Math.max(0,...S.exams.flatMap(e=>e.r.filter(z=>z[0]===label).map(z=>z[2])))
+ if(!(capacity>0))return '—'
+ const pct=Math.round(100*peak/capacity)
+ return `<span class="usageLine ${peak>capacity?'over':''}"><meter min="0" max="100" low="75" high="95" optimum="60" value="${Math.min(100,pct)}" aria-label="أقصى إشغال"></meter><bdi>${pct}%</bdi></span>`
+}
 const panels={
- summary:()=>`<div class="grid">${[['المقاييس',S.exams.length],['الفترات',slots().length],['طلبة الدورة',S.students.filter(p=>p.c!=='ING-2').length],['مهندسون خارج الدورة',S.students.filter(p=>p.c==='ING-2').length],['إشغالات القاعات',S.exams.reduce((n,e)=>n+e.r.length,0)],['الحراسات',S.plan.duties.length],['مقاييس تحتاج مطابقة',S.plan.gaps.length]].map(([h,n])=>`<article class="exam">${h}<h1>${n}</h1></article>`).join('')}</div>
+ summary:()=>`<div class="grid">${[['المقاييس',S.exams.length],['الفترات',slots().length],['طلبة الدورة',S.students.filter(p=>p.c!=='ING-2').length],['مهندسون خارج الدورة',S.students.filter(p=>p.c==='ING-2').length],['إشغالات القاعات',S.exams.reduce((n,e)=>n+e.r.length,0)],['الحراسات',S.plan.duties.length],['مقاييس تحتاج مطابقة',S.plan.gaps.length]].map(([h,n],i)=>`<article class="exam statTile"><span class="glassSeal">${jewel(['plan','timer','profile','settings','rooms','faculty','alerts'][i])}</span><span>${h}<h2>${n}</h2></span></article>`).join('')}</div>
  <div class="panel"><h2>شروط الاعتماد</h2><p>الفرق بين المتوقع والمسجّل يظهر أسفل الصفحة لكل مقياس بعد الحفظ. لا يدخل طلبة شعبة المهندسين في هذه الدورة. سعة المدرج D تقديرية حتى تأكيدها.</p>
  ${form('policy','تطبيق على المسودة',sel('rule','عدد الحراس للقاعة من 21 إلى 25 طالبًا',{'strict':'حارسان • حارس لكل 20 أو جزء منها',grace:'حارس واحد حتى 25 ثم حارسان حتى 40'},S.grace?'grace':'strict')+check('ok','راجعت السعات وتوفّر الأساتذة والقوائم وقاعدة الحراسة',S.confirmed))}
  <hr>${table(['المقياس','المتوقع','المسجل','دون مقعد'],S.plan.gaps.map(g=>[esc(ex(g.exam)?.m||g.exam),g.expected,g.actual,g.unassigned]))}</div>`,
  exams:()=>`<section class="panel"><div class="row">${btn('exam','إضافة مقياس','primary')}${btn('import','استيراد المقاييس','','exams')}${btn('export','نسخة JSON','','exams')}${btn('alternative','تجربة بديل المدرج D ليوم 14')}</div>
  ${table(['المرجع','اليوم','الفترة','المقياس','المستوى','القاعات • التعداد',''],S.exams.map(e=>[esc(e.id),e.d,period(e),esc(e.m),esc(e.c.join(' / ')),e.r.map(r=>esc(r[0])+' × '+esc(r[2])).join('، '),btn('exam','تعديل','',e.id)]))}</section>`,
- rooms:()=>`<section class="panel">${btn('room','قاعة جديدة','primary')}${table(['القاعة','السعة','أقصى إشغال','المخطط',''],Object.entries(S.caps).map(([r,n])=>[esc(r),n,Math.round(100*Math.max(0,...S.exams.flatMap(e=>e.r.filter(z=>z[0]===r).map(z=>z[2])))/n)+'%',S.maps[r]?'✓':'—',btn('room','تعديل','',r)]))}</section>`,
+ rooms:()=>`<section class="panel">${btn('room','قاعة جديدة','primary')}${table(['القاعة','السعة','أقصى إشغال','المخطط',''],Object.entries(S.caps).map(([r,n])=>[esc(r),n,roomLoad(r,n),S.maps[r]?'✓':'—',btn('room','تعديل','',r)]))}</section>`,
  students:()=>`<div class="panel"><div class="row">${btn('fit','اقتراح مطابقة الأعداد في المسودة','light')}${btn('import','استيراد القوائم','','students')}${btn('export','تصدير خاص','','students')}<input oninput="filterRows(this)" placeholder="الاسم أو الرقم"></div>${table(['رقم التسجيل','الاسم','الفئة والفوج','مقاعد مقترحة',''],S.students.map(p=>[esc(p.reg)+(p.reg.length!==12?'<br><small>راجع الطول</small>':''),esc(p.name)+'<br><small>'+esc(p.alias)+'</small>',esc([p.c,p.group,p.track].filter(Boolean).join(' • ')),p.c==='ING-2'?'خارج الدورة':btn('seats','عرض المقاعد','thin',p.reg),btn('student','تعديل','',p.reg)+issueBtn(p)]))}</div>`,
  duties:()=>`<div class="panel">${btn('lock','تثبيت حراسة','primary')} ${btn('export','تصدير خاص','','plan')}<p>يشمل الفحص التغطية والتعارضات وعدم التوفر. استعمل «التوفر» لمنع الحراسة في فترة محددة وإعادة توزيعها.</p>${S.locks.map((l,i)=>btn('unlock','× '+esc(staff(l.who)?.name)+' '+esc(l.exam)+' '+esc(l.room),'danger',i)).join('')}
  ${table(['الأستاذ','الحراسات','الساعات','الأيام','أول وآخر يوم','متتالية',''],faculty().map(u=>{

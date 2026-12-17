@@ -31,7 +31,7 @@ actions.progress=()=>{
  <p>${focusState.rest?t('استراحة','Pause','Break'):t('وقت التركيز','Concentration','Focus')} · ${focusState.count} ${t('جلسات مكتملة','sessions terminées','sessions completed')}</p>
  <strong id="focusClock" dir="ltr"></strong><div class="row">${btn('startFocus',focusState.end?t('إيقاف مؤقت','Pause','Pause'):t('ابدأ','Démarrer','Start'),'primary')}${btn('resetFocus',t('إعادة','Réinitialiser','Reset'))}</div></div>
  <p>${t('عدّل نسبة الإنجاز لكل مقياس. تبقى القيم خلال الجلسة الحالية.','Ajustez les progrès pour cette session.','Set progress for this session.')}</p>
- <div class="stack">${exams.map(e=>`<label><bdi>${esc(e.m)}</bdi><input type="range" min="0" max="100" value="${done(e)}" data-progress="${e.id}"><output>${done(e)}%</output></label>`).join('')}${btn('plan',toolNames().plan,'light')}</div>`)
+ <div class="stack">${exams.map(e=>`<label><bdi>${esc(e.m)}</bdi><input type="range" min="0" max="100" value="${done(e)}" data-progress="${esc(e.id)}"><output>${done(e)}%</output></label>`).join('')}${btn('plan',toolNames().plan,'light')}</div>`)
  for(const x of all('[data-progress]',dlg))x.oninput=()=>{
   p['p'+x.dataset.progress]=x.value;x.nextElementSibling.textContent=x.value+'%'
   const n=Math.round(exams.reduce((sum,e)=>sum+done(e),0)/exams.length)
@@ -47,10 +47,10 @@ actions.voice=()=>{
  voicePage()
  $('#ask').insertAdjacentHTML('beforebegin',`<div class="sonar">${jewel('voice')}<i></i><i></i><i></i></div>${state()}<p>${me?t('اسأل عن جدولك الشخصي','Votre emploi du temps','Your schedule'):t('المواعيد تخص المستوى المحدد. القاعة الشخصية تتطلب التحقق والاعتماد.','Horaires du niveau sélectionné.','Schedule for the selected level. Personal rooms require verification and approval.')}</p>`)
 }
-const oldAsk=forms.ask
+
 forms.ask=f=>{
  const s=fold(f.q),data=list().filter(e=>me||e.c.includes(filter))
- if(/مراجع|study|révis/.test(s)){actions.plan();return}
+ if(student&&/مراجع|study|révis/.test(s)){actions.plan();return}
  let a=data,extra=''
  if(/غدو|غدا|tomorrow|demain/.test(s))a=a.filter(e=>e.d===dayNow()+1)
  else if(/اليوم|today|aujourd/.test(s))a=a.filter(e=>e.d===dayNow())
@@ -67,7 +67,7 @@ forms.ask=f=>{
  if(f.say)say(words)
 }
 const listenTo=listen
-listen=cb=>{listenTo(cb);if(rec){document.body.classList.add('listening');rec.addEventListener('end',()=>document.body.classList.remove('listening'),{once:true})}}
+listen=cb=>{listenTo(cb);if(rec&&rec.addEventListener){document.body.classList.add('listening');rec.addEventListener('end',()=>document.body.classList.remove('listening'),{once:true})}}
 const speakText=say
 say=v=>{speakText(v);if(window.speechSynthesis){document.body.classList.add('speaking');let h=setInterval(()=>{if(!speechSynthesis.speaking){clearInterval(h);document.body.classList.remove('speaking')}},250)}}
 setInterval(()=>{if(!document.hidden){updateRings();focusTick()}},1000)

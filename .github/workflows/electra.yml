@@ -274,12 +274,12 @@ jobs:
                await p.keyboard.press('Escape')
               }
               await p.click('.browse')
-              await shot('schedule')
+              await shot('schedule');assert(await p.locator('.days button').evaluateAll(days=>days.every(day=>day.querySelector('span').getBoundingClientRect().bottom<=day.querySelector('b').getBoundingClientRect().top+1)))
               await p.fill('#search','Python')
               assert.equal(await p.locator('.exam').count(),1)
               await p.click('[data-a=detail]');await shot('details')
               await p.keyboard.press('Escape')
-              await p.click('[data-a=flat]');assert(await p.locator('body.still').count())
+              await p.click('[data-a=flat]');assert(await p.locator('body.still').count());await p.click('[data-a=flat]');assert(await p.locator('.gpu').count())
              }
             }
             await p.close()
@@ -295,3 +295,25 @@ jobs:
         with:
           name: visuals
           path: /tmp/visual/
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Measure the public experience in Chrome
+        run: |
+          npm install --prefix /tmp/ee-perf --ignore-scripts lighthouse@12.8.2
+          python3 -m http.server 8756 --bind 127.0.0.1 &
+          /tmp/ee-perf/node_modules/.bin/lighthouse 'http://127.0.0.1:8756/' --chrome-flags="--headless --no-sandbox" --quiet --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=/tmp/ee-quality.json
+          node <<'JS'
+          const {categories,audits}=require('/tmp/ee-quality.json')
+          for(const [name,c] of Object.entries(categories)){
+            console.log("SCORE",name,c.score)
+            for(const {id,weight} of c.auditRefs)if(weight>0&&audits[id]?.score!=null&&audits[id].score<.99)console.log("AUDIT",id,audits[id].score,audits[id].displayValue||'',JSON.stringify(audits[id].details?.items?.slice(0,1))?.slice(0,380))
+          }
+          JS

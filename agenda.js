@@ -1,7 +1,7 @@
 const inLab=window!==window.top&&document.getElementById('trialPayload')!==null
 const available=()=>me&&(me.approved||inLab)
 const key='ee27-'+role,student=role==='student',faculty=role==='faculty'
-let pub={exams:window.januaryDraft||[],approved:false,rev:0},me=null,filter=inLab?'':levels[param.get('level')]?param.get('level'):localStorage.getItem('ee27-level')||'',q='',selected=Number(param.get('day'))>=1&&Number(param.get('day'))<=31&&Number.isInteger(+param.get('day'))?Number(param.get('day')):0,view='list',online=false,reading=false,last='',flat=false,rec=null
+let pub={exams:window.januaryDraft||[],approved:false,rev:0},me=null,filter=inLab?'':levels[param.get('level')]?param.get('level'):localStorage.getItem('ee27-level')||'',q='',selected=Number(param.get('day'))>=1&&Number(param.get('day'))<=31&&Number.isInteger(+param.get('day'))?Number(param.get('day')):0,view='list',online=false,reading=false,last='',rec=null
 const fold=x=>String(x).normalize('NFKC').toLowerCase().replace(/[أإآ]/g,'ا').replace(/[\u064b-\u065fـ]/g,'').trim()
 const digits=v=>v.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt()&15))
 const wordNum=v=>digits(fold(v)).split(/[\s،-]+/).map(x=>({'صفر':0,'واحد':1,'اثنين':2,'اثنان':2,'زوج':2,'ثلاثة':3,'اربعة':4,'خمسة':5,'ستة':6,'سبعة':7,'ثمانية':8,'تسعة':9}[x]??x)).join('')
@@ -46,13 +46,13 @@ function updateRings(){
 }
 const monthLabel=t('جانفي 2027','Janvier 2027','January 2027')
 function renderHero(first,d,flip){
- const leaf=`<div class="agendaBook ${flip?'flipped':''}"><span class="grip gL"></span><span class="grip gR"></span><div class="calTop">${monthLabel}</div><div class="leaf"><b>${pad(d)}</b><span>${day(d)}</span></div></div>`
+ const leaf=(!first&&!selected)?`<div class="badge3">${jewel(faculty?'faculty':'day')}</div>`:`<div class="agendaBook ${flip?'flipped':''}"><span class="grip gL"></span><span class="grip gR"></span><div class="calTop">${monthLabel}</div><div class="leaf"><b>${pad(d)}</b><span>${day(d)}</span></div></div>`
  const level=`<div class="actionsLine"><label class="levelPicker">${lineIcon('cap',24)}<select id="level" aria-label="${t('اختر مستواك','Niveau','Level')}">${options({'':t('اختر مستواك الدراسي','Choisir votre niveau','Select your level'),...levels},filter)}</select></label>${btn('browse',t('عرض البرنامج','Voir le calendrier','View schedule')+lineIcon('arrow'),'primary browse')}<button type="button" class="iconBtn remember" data-a="saveLevel" aria-label="${t('تذكّر اختياري','Mémoriser','Remember level')}" title="${t('تذكّر اختياري','Mémoriser','Remember level')}">${lineIcon('bookmark')}</button></div>`
  const heading=me?esc(me.name):t('مفكّرة <em>الاختبارات</em>','Calendrier <em>des examens</em>','Exam <em>planner</em>')
  const desc=me?esc([levels[me.c]||title,me.track,me.group].filter(Boolean).join(' • ')):t('السداسي الأول','Premier semestre','First semester')+' <i>·</i> '+t('السنة الجامعية','Année universitaire','Academic year')+' <bdi dir="ltr">2026 / 2027</bdi>'
  const active=selected||filter||me
  const marker=first?(time(first,'b')<=now()?t('انتهى','Terminé','Ended'):time(first)<=now()?t('جارٍ الآن','En cours','In progress'):selected?t('حتى الاختبار المحدد','Examen sélectionné','Selected exam'):me&&faculty?'حتى الحراسة القادمة':t('حتى الاختبار القادم','Prochain examen','Next exam')):''
- return `<section class="launch"><div class="introText"><div class="introFlags">${state()}<span class="monthFlag">${lineIcon('calendar',17)}${monthLabel}</span></div>
+ return `<section class="launch"><div class="introText"><div class="mobileIdentity">${t('جامعة قاصدي مرباح ورقلة · قسم الهندسة الكهربائية','Université Kasdi Merbah Ouargla · Génie électrique','Kasdi Merbah University Ouargla · Electrical Engineering')}</div><div class="introFlags">${state()}<span class="monthFlag">${lineIcon('calendar',17)}${monthLabel}</span></div>
  <h1>${heading}</h1><p class="semester">${desc}</p>
  ${!me?level:available()?'':`<p>${t('القاعة في انتظار الاعتماد','Affectation en attente','Awaiting approval')}</p>`}
  ${active&&first?`<div class="focusLine"><strong dir="ltr">${esc(first.m)}</strong><div>${date(first.d)} · ${period(first)} ${first.room?' · '+esc(room(first.room)):''}</div></div>`:''}
@@ -82,6 +82,7 @@ function bindWorkspace(a,d,dates){
  $('button.prevDate').setAttribute('aria-label',t('التاريخ السابق','Date précédente','Previous date'))
  $('button.nextDate').setAttribute('aria-label',t('التاريخ التالي','Date suivante','Next date'))
  for(const [id,txt] of [['share',t('مشاركة','Partager','Share')],['print',t('طباعة','Imprimer','Print')]]){const b=$('.tools [data-a='+id+']');if(b)b.setAttribute('aria-label',txt)}
+ if(!dates.length)for(const b of all('[data-a=nextDate]'))b.disabled=true
  const act=$('.days .active');if(act)act.parentElement.scrollLeft+=act.getBoundingClientRect().left+act.offsetWidth/2-innerWidth/2
  bindDock();updateRings();mountOptics()
 }
@@ -99,7 +100,7 @@ function selectModule(k){
  modal(name,state()+`<div class="miniList">${es.map(e=>`<button type="button" data-a="detail" data-i="${esc(e.id)}"><span>${date(e.d)} · ${period(e)}</span><b dir="ltr">${esc(e.m)}</b>${k==='rooms'?`<small>${e.room?'':t('قاعات المستوى • ','Salles • ','Group rooms • ')}<bdi>${esc(rooms(e))}</bdi></small>`:''}</button>`).join('')}</div>`)
 }
 actions.tool=k=>{
- const title=toolNames()[k],es=filtered(),e=soon(es)
+ const title=toolNames()[k],es=filtered(),e=(selected?soon(es.filter(item=>item.d===selected)):null)||soon(es)
  if(k==='settings')return actions.prefs()
  if(k==='profile')return me?modal(title,`<h3>${esc(me.name)}</h3><p>${esc([me.reg,levels[me.c],me.track,me.group].filter(Boolean).join(' • '))}</p>${state()}`):actions.login()
  if(k==='export')return modal(title,state()+`<div class="stack"><p>${t('احفظ الجدول المعروض بصيغة PDF من قائمة الطباعة.','Utilisez Imprimer pour enregistrer un PDF.','Choose Save as PDF in the print dialog.')}</p>${btn('makePDF',lineIcon('print')+t('طباعة أو حفظ PDF','Imprimer / PDF','Print / PDF'),'primary')}${!me?btn('share',lineIcon('share')+t('مشاركة الرابط العام','Partager le lien public','Share public link')):''}${me&&faculty&&me.approved?btn('pdf','استدعائي الموقّع'):''}</div>`)
@@ -112,6 +113,7 @@ actions.tool=k=>{
   return updateRings()
  }
  if(k==='rooms'&&available()&&e)return actions.detail(e.id)
+ if(k==='rooms'&&!me&&!filter)return levelRequired(()=>selectModule(k))
  if(k==='day'||k==='rooms')return selectModule(k)
 }
 actions.makePDF=()=>{dlg.close();setTimeout(()=>window.print(),150)}
@@ -194,8 +196,10 @@ async function sync(force=false){
   if(sent!==token)return
   let changed=sent?(!me||data.rev!==me.rev||JSON.stringify(data.records)!==JSON.stringify(me.records)):data.rev!==pub.rev
   let newer=me&&data.rev!==me.rev
+  const initialSync=!sent&&!pub.rev
   if(sent)me=data;else pub=data
   online=true
+  if(changed&&!sent&&!initialSync&&dlg.open&&pub.rev>0&&$('#answer, .timerDial, .miniList, [data-count]',dlg)){dlg.close();actions.stop()}
   if(newer){dlg.close();actions.stop();note('تم تحديث الجدول')}
   if(changed||force){const typing=document.activeElement?.id==='search';draw();if(typing)$('#search')?.focus({preventScroll:true})}
  }catch(e){
@@ -249,8 +253,12 @@ forms.study=f=>{
  $('#studyPlan').innerHTML='<p>'+t('كل ساعة تشمل 20 دقيقة استرجاع و30 دقيقة تمارين و10 دقائق راحة. اترك ساعة للتنقل.','20 min rappel, 30 min exercices, 10 min pause.','20 min recall, 30 min practice, 10 min break.')+'</p>'+(html||'—');$('#studyPlan').scrollIntoView()
 }
 const stages={ready:'جاهزة',open:'استلام المواضيع وفتح الجلسة',received:'استلام الأوراق',closed:'مغلقة'}
+function roomSummary(e){
+ const done=e.r.filter(([r])=>me.records?.['log/'+me.rev+'/'+e.id+'/'+r]?.value?.stage==='closed').length
+ return `<div class="secretRow"><b>${date(e.d)} · ${period(e)}</b><div class="row"><progress aria-label="القاعات المغلقة" value="${done}" max="${Math.max(1,e.r.length)}"></progress><small>أُغلقت ${done} من ${e.r.length} قاعات</small></div></div>`
+}
 function secretary(){
- main.innerHTML=`<h1>${title}</h1><div class="row">${state()} ${esc(me.name)} <small id="sync">${stamp()}</small>${available()?btn('alerts','تنبيهات المناوبة'):''}</div><p>${available()?'تظهر لك كل الفترات وتُحرّر مناوباتك فقط.':'في انتظار اعتماد الجدول'}</p>`+(me.exams||[]).map(e=>`<section class="panel"><b>${date(e.d)} · ${period(e)}</b>${showName(e)}<div class="row">${e.r.map(([r,,n])=>{let z=me.records['log/'+me.rev+'/'+e.id+'/'+r]?.value;return btn('log',esc(r)+' · '+(stages[z?.stage]||'انتظار')+' · '+(z?.papers||0)+' / '+n,me.mine.some(x=>x.id===e.id)?'light':'',e.id+'/'+r)}).join('')}</div></section>`).join('')
+ main.innerHTML=`<h1>${title}</h1><div class="row">${state()} ${esc(me.name)} <small id="sync">${stamp()}</small>${available()?btn('alerts','تنبيهات المناوبة'):''}</div><p>${available()?'تظهر لك كل الفترات وتُحرّر مناوباتك فقط.':'في انتظار اعتماد الجدول'}</p>`+(me.exams||[]).map(e=>`<section class="panel">${roomSummary(e)}${showName(e)}<div class="row">${e.r.map(([r,,n])=>{let z=me.records['log/'+me.rev+'/'+e.id+'/'+r]?.value;return btn('log',esc(r)+' · '+(stages[z?.stage]||'انتظار')+' · '+(z?.papers||0)+' / '+n,me.mine.some(x=>x.id===e.id)?'light':'',e.id+'/'+r)}).join('')}</div></section>`).join('')
 }
 actions.log=i=>{
  let [exam,r]=i.split('/'),z=me.records['log/'+me.rev+'/'+i],v=z?.value||{},e=me.exams.find(x=>x.id===exam)

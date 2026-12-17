@@ -206,3 +206,50 @@ body{background-size:100% 930px}
 .rings{gap:8px}.rings>span{width:53px}.glassSheet .rings>span{width:49px}.introFlags{gap:6px}.lens{width:48px}
 }
 @media print{.sceneHero,.pcb,.actionsLine,.zeroHour,.scheduleTabs,.tools,.focusLine,.monthFlag,.arcDock{display:none!important}body:has(dialog[open]){overflow:visible}.launch{display:block;min-height:0;padding:0}.introText{padding:0}.introText h1{font-size:18pt}.introText h1 em{color:inherit}.scheduleTitle h2{font-size:13pt}#schedule{margin-top:6px}.exam,.panel{box-shadow:none}.tag.warn{border-color:#999}}
+
+/* Keep calendar cells and mixed-direction labels legible in narrow columns. */
+.days button{display:grid;gap:0;align-content:center;justify-items:center;font-size:.87rem;min-width:83px}
+.days b{font:800 1.42rem/1.25 'Plus Jakarta Sans',sans-serif}
+.days button.active{outline-offset:2px}
+.days button:hover{background-color:#f1f6ff}
+.still .gpu>:is(.stand,.orbit,.bead){display:block}
+body:not(.still) .stageItem{animation:none}
+body:not(.still) .intro3d .stageItem{animation:unfold .63s ease-out}
+body:not(.still) .intro3d .arcDock{animation:unfold .52s ease-out}
+body:not(.still) .spatial.lit{z-index:55!important}
+.gateInfo .capLabel{color:#344d98}
+.stageNav .modes{top:clamp(-162px,-10vw,-47px)}
+button:focus-visible{outline-color:#2641bf}
+.mobileIdentity{display:none}
+[dir=ltr] .semester{font-size:.95rem}
+[dir=ltr] .introFlags{gap:8px}
+[dir=ltr] .tag.warn{font-size:.79rem}
+[dir=ltr] .arc .spatial{font-size:.79rem}
+[dir=ltr] .introText h1{line-height:1.24;margin-bottom:10px}
+[data-role=admin] #tab .grid:has(.statTile){grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+#tab .statTile{display:flex;align-items:center;gap:17px;border:1px solid #fff;background:#ffffffea}
+.statTile h2{font-size:1.63rem;line-height:1.2;margin:6px 0}
+.statTile .glassSeal{flex:none}
+.usageLine{display:flex;align-items:center;gap:12px;font-weight:700}
+.usageLine meter{width:110px}
+.usageLine.over{color:#a12133}
+.secretRow{display:flex;align-items:center;gap:15px;flex-wrap:wrap;justify-content:space-between}
+.secretRow progress{accent-color:#0ea98d;width:150px}
+@media(max-width:760px){
+.mobileIdentity{display:block;font-weight:700;font-size:.78rem;text-align:center;color:#405787;margin:0 0 9px}
+.stageNav .modes{top:clamp(-79px,-20vw,-48px)}
+[data-role=admin] .controls .iconBtn,[data-role=faculty] .controls .iconBtn,[data-role=secretariat] .controls .iconBtn{display:inline-flex;width:37px;min-height:37px;height:37px}
+[dir=ltr] .introFlags{gap:5px}
+[dir=ltr] .introFlags>*{font-size:.7rem!important}
+[dir=ltr] .levelPicker select,[dir=ltr] .browse{font-size:.78rem}
+[dir=ltr] .arc .spatial{font-size:.68rem;overflow-wrap:anywhere}
+[data-role=admin] #tab .grid:has(.statTile){grid-template-columns:repeat(2,1fr);gap:6px}
+#tab .statTile{padding:12px;gap:8px;flex-wrap:wrap;font-size:.88rem}
+.statTile .glassSeal{width:33px}
+}
+@media(max-width:365px){
+.controls .homeLink{padding-inline:8px;font-size:.77rem}
+.controls .homeLink svg{display:none}
+.mobileIdentity{font-size:.7rem}
+}
+@media print{.mobileIdentity{display:none}.statTile .glassSeal{display:none}}

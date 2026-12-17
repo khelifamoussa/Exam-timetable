@@ -1,8 +1,10 @@
 'use strict'
 const motionPref=matchMedia('(prefers-reduced-motion: reduce)')
-let quiet=motionPref.matches,spun=0,activeTool='',shiftFrom=null,cycleTimer
-try{const m=localStorage.getItem('electra-motion');if(m!==null)quiet=m==='off'}catch{}
+let quiet=motionPref.matches,spun=0,shiftFrom=null
+try{const m=localStorage.getItem('electra-motion');if(m!==null&&!motionPref.matches)quiet=m==='off'}catch{}
 document.body.classList.toggle('still',quiet)
+document.body.classList.add('intro3d')
+setTimeout(()=>document.body.classList.remove('intro3d'),800)
 const paths={
  profile:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21v-2a6 5 0 0 1 6-5h4a6 5 0 0 1 6 5v2',
  globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2Q3 12 12 22Q21 12 12 2Z',
@@ -155,6 +157,7 @@ function panel(name,markup){
  const id=spectrums[originIcon]?originIcon:'day'
  const allKeys=Object.keys(toolNames()),next=allKeys[(allKeys.indexOf(id)+1)%allKeys.length]
  const previous=dlg.open?$('h2',dlg)?.textContent:''
+ if(dlg.open)stopMic()
  showPanel(name,markup)
  const sheet=document.createElement('section');sheet.className='glassSheet'
  while(dlg.firstChild)sheet.append(dlg.firstChild)
@@ -188,7 +191,18 @@ document.addEventListener('click',e=>{
   }else shiftFrom=null
  }
 },true)
-dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()})
+dlg.addEventListener('click',e=>{if(e.target===dlg)actions.close()})
 dlg.addEventListener('close',()=>{document.body.classList.remove('speaking','listening');$('.spatial.lit')?.classList.remove('lit')})
-const rolesText={student:'بوابة الطالب',faculty:'بوابة الأستاذ',secretariat:'بوابة الأمانة',admin:'بوابة الإدارة'}
+
 if(window===window.top)shell()
+
+const nativeClose=actions.close
+actions.close=()=>{
+ if(quiet||role==='admin'||!dlg.open||!dlg.classList.contains('layered')||!dlg.animate)return nativeClose()
+ if(!Object.hasOwn(spectrums,originIcon))return nativeClose()
+ const origin=document.querySelector('.spatial[data-i="'+originIcon+'"]')
+ if(!origin||!Object.hasOwn(spectrums,originIcon))return nativeClose()
+ const f=origin.getBoundingClientRect(),r=dlg.getBoundingClientRect(),sheet=dlg.firstElementChild
+ const animation=dlg.animate([{transform:'none'},{transform:'translate('+(f.left+f.width/2-r.left-r.width/2)+'px,'+(f.top+f.height/2-r.top-r.height/2)+'px) scale(.14)',opacity:0}],{duration:205,easing:'ease-in'})
+ animation.onfinish=()=>{if(dlg.firstElementChild===sheet&&dlg.open)nativeClose()}
+}
