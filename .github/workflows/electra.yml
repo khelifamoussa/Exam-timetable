@@ -41,6 +41,15 @@ jobs:
              const r=await p.goto(root+path,{timeout:45000});assert.equal(r.status(),200)
              if(!path&&live)await p.waitForFunction(()=>typeof online!=='undefined'&&online,null,{timeout:20000})
              if(!path)console.log('LIVE SYNC',width,await p.locator('#sync').innerText(),await p.locator('.exam').count())
+             if(width===1366&&!path){
+              assert(await p.evaluate(async()=>{const el=document.querySelector('.launch');await sync();return online&&el===document.querySelector('.launch')}))
+              console.log('SYNC stable DOM without data changes')
+             }
+             if(width<800){
+              if(width===390&&!path)await shot('opening')
+              await p.locator('.optics').tap()
+              await p.waitForSelector('.optics.gpu')
+             }
              await shot(path?path.slice(0,-1):'student')
              if(path){assert(await p.locator('.gateway form').count());continue}
              assert.equal(await p.locator('.exam').count(),43)
