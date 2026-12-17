@@ -1,15 +1,15 @@
-body.orbit{background:#e1edff;isolation:isolate;display:flex;flex-direction:column;min-height:100svh;--muted:#425378}
-.orbit .pcb{display:none}
+body.studentPortal{background:#e1edff;isolation:isolate;display:flex;flex-direction:column;min-height:100svh;--muted:#425378}
+.studentPortal .pcb{display:none}
 .atrium{position:fixed;inset:0;z-index:-1;pointer-events:none;background:#e1edff url(./orbit.webp) 26% center/cover no-repeat}
-.orbit header,.orbit footer{background:#f8fbffce;backdrop-filter:blur(18px);border-color:#fff}
-.orbit main,.orbit .barTop,.orbit footer>div{width:min(90%,1530px)}
-.orbit main{flex:1;min-height:0;padding:clamp(26px,5vh,75px) 0}
-.orbit:not(.inside) main,.flight{display:flex;align-items:center;justify-content:flex-end;direction:ltr}
-.orbit:lang(ar) .pane{direction:rtl}
+.studentPortal header,.studentPortal footer{background:#f8fbffce;backdrop-filter:blur(18px);border-color:#fff}
+.studentPortal main,.studentPortal .barTop,.studentPortal footer>div{width:min(90%,1530px)}
+.studentPortal main{flex:1;min-height:0;padding:clamp(26px,5vh,75px) 0}
+.studentPortal:not(.inside) main,.flight{display:flex;align-items:center;justify-content:flex-end;direction:ltr}
+.studentPortal:lang(ar) .pane{direction:rtl}
 .pane{position:relative;isolation:isolate;background:linear-gradient(135deg,#fffffff7,#f4faffda 64%,#f0efffdf);border:1.5px solid white;box-shadow:0 24px 75px -21px #365ca24f,0 5px 16px #3d59b015,inset 0 -3px 5px #fff9;backdrop-filter:blur(24px) saturate(130%);border-radius:34px;padding:clamp(24px,2.8vw,52px);color:#13285d}
 .entry,.next{width:clamp(455px,40vw,640px);max-width:100%}
 .entry:before,.next:before{content:"";position:absolute;top:-1px;height:3px;left:12%;right:12%;background:linear-gradient(90deg,transparent,#24cffa,#6552f7,#ffb45a,transparent);border-radius:10px}
-.orbit:not(.still) .entry,.orbit:not(.still).intro3d .next{animation:riseIn .52s cubic-bezier(.2,.8,.25,1)}
+.studentPortal:not(.still) .entry,.studentPortal:not(.still).intro3d .next{animation:riseIn .52s cubic-bezier(.2,.8,.25,1)}
 @keyframes riseIn{from{opacity:.25;transform:translateY(14px) perspective(990px) rotateX(4deg)}}
 .session,.guidance,.ownRoom{display:flex;align-items:center;gap:8px;color:#3649ab;font-weight:750}
 .pane h1{font-size:clamp(2rem,3.05vw,3.5rem);line-height:1.32;letter-spacing:-.035em;margin:20px 0 5px;color:#173174}
@@ -28,7 +28,7 @@ body.orbit{background:#e1edff;isolation:isolate;display:flex;flex-direction:colu
 #feedback{font-size:.94rem;color:#a51f3b}
 .utility{display:flex;justify-content:space-between;align-items:center;gap:5px;margin:16px 0 -10px}
 .utility button{font-size:.91rem;padding:5px;color:#3449aa}
-.orbit .arcDock{margin:26px 0;background:#f7fbffde}
+.studentPortal .arcDock{margin:26px 0;background:#f7fbffde}
 .next h1{margin:12px 0}
 .next h3{font-size:1.45rem;line-height:1.32;margin:12px 0 2px;text-align:start}
 .next .clock{font-variant-numeric:tabular-nums}
@@ -37,39 +37,39 @@ body.orbit{background:#e1edff;isolation:isolate;display:flex;flex-direction:colu
 .ownRoom{margin-block:10px}
 .roster{padding:clamp(16px,2vw,32px);background:#f6faffeb}
 .roster #schedule{margin:0}
-.orbit .exam{background:#ffffffed}
-@media(min-width:1800px){.orbit{font-size:1.12rem}.orbit main,.orbit .barTop,.orbit footer>div{width:min(86%,2000px)}}
-@media(max-width:960px){.orbit main,.orbit .barTop,.orbit footer>div{width:94%}.entry,.next{width:50vw}.atrium{background-position:31% center}}
+.studentPortal .exam{background:#ffffffed}
+@media(min-width:1800px){.studentPortal{font-size:1.12rem}.studentPortal main,.studentPortal .barTop,.studentPortal footer>div{width:min(86%,2000px)}}
+@media(max-width:960px){.studentPortal main,.studentPortal .barTop,.studentPortal footer>div{width:94%}.entry,.next{width:50vw}.atrium{background-position:31% center}}
 @media(max-width:850px),(max-aspect-ratio:1/1){
- .orbit{--space:clamp(185px,29svh,320px)}
- .orbit .atrium{height:calc(var(--space) + 115px);background-position:14% center;background-size:auto 100%;background-color:#e1edff;mask-image:linear-gradient(#000 80%,transparent)}
- .orbit main{padding-top:var(--space);padding-bottom:25px}
- .orbit:not(.inside) main,.flight{align-items:flex-start;justify-content:center}
+ .studentPortal{--space:clamp(185px,29svh,320px)}
+ .studentPortal .atrium{height:calc(var(--space) + 115px);background-position:14% center;background-size:auto 100%;background-color:#e1edff;mask-image:linear-gradient(#000 80%,transparent)}
+ .studentPortal main{padding-top:var(--space);padding-bottom:25px}
+ .studentPortal:not(.inside) main,.flight{align-items:flex-start;justify-content:center}
  .entry,.next{width:min(540px,100%);border-radius:26px;padding:22px}
- .orbit .barTop{padding:8px 0}
- .orbit footer>div{justify-content:center;text-align:center;font-size:.85rem}
- .orbit footer nav{justify-content:center}
- .orbit .arcDock{margin:17px 0}
+ .studentPortal .barTop{padding:8px 0}
+ .studentPortal footer>div{justify-content:center;text-align:center;font-size:.85rem}
+ .studentPortal footer nav{justify-content:center}
+ .studentPortal .arcDock{margin:17px 0}
 }
 @media(max-width:760px){
- .orbit .barTop .dept{display:block;border:none;padding:0;font-size:.87rem}
- .orbit .dept small{font-size:.7rem}
- .orbit .wordmark>span{display:none}
- .orbit .wordmark svg{width:32px;height:38px}
- .orbit .controls .light{padding:6px 9px;min-height:40px}
- .orbit .langs{padding:0 3px}
- .orbit .langs svg{display:none}
+ .studentPortal .barTop .dept{display:block;border:none;padding:0;font-size:.87rem}
+ .studentPortal .dept small{font-size:.7rem}
+ .studentPortal .wordmark>span{display:none}
+ .studentPortal .wordmark svg{width:32px;height:38px}
+ .studentPortal .controls .light{padding:6px 9px;min-height:40px}
+ .studentPortal .langs{padding:0 3px}
+ .studentPortal .langs svg{display:block}
  .pane h1{margin:13px 0 4px;font-size:1.85rem}
  .methods{margin:14px 0}
  .methods button{font-size:.91rem;gap:4px}
  .utility button{font-size:.83rem}
  .entry p,.next p{font-size:.93rem;margin-bottom:12px}
  .pane .tag.warn,.pane .tag.good,.session{font-size:.82rem;padding:4px 6px}
- .orbit #identify input{min-height:48px;padding:10px}
- .orbit #identify .enter{min-height:50px}
- .orbit .roster{padding:12px;border-radius:23px}
+ .studentPortal #identify input{min-height:48px;padding:10px}
+ .studentPortal #identify .enter{min-height:50px}
+ .studentPortal .roster{padding:12px;border-radius:23px}
 }
-@media(max-width:400px){.entry,.next{padding:17px}.orbit .wordmark{display:none}.methods svg{display:none}.orbit .barTop .controls{gap:2px}.utility{flex-wrap:wrap}.utility button{font-size:.8rem}}
-@media(min-width:570px) and (max-aspect-ratio:1/1){.orbit .atrium{background-size:cover;background-position:center 47%}}
-@media print{.orbit{display:block!important;background:#fff!important}.orbit main{width:100%;padding:0}.atrium,.next>:not(h1,:first-child,p),.orbit .arcDock{display:none!important}.pane,.flight{display:block;border:0;background:white;box-shadow:none;padding:0;width:100%}.pane h1{font-size:16pt}.roster .exam{padding:6px 10px}.ownRoom{margin:0}}
+@media(max-width:400px){.entry,.next{padding:17px}.studentPortal .wordmark{display:none}.methods svg{display:none}.studentPortal .barTop .controls{gap:2px}.utility{flex-wrap:wrap}.utility button{font-size:.8rem}}
+@media(min-width:570px) and (max-aspect-ratio:1/1){.studentPortal .atrium{background-size:cover;background-position:center 47%}}
+@media print{.studentPortal{display:block!important;background:#fff!important}.studentPortal main{width:100%;padding:0}.atrium,.next>:not(h1,:first-child,p),.studentPortal .arcDock{display:none!important}.pane,.flight{display:block;border:0;background:white;box-shadow:none;padding:0;width:100%}.pane h1{font-size:16pt}.roster .exam{padding:6px 10px}.ownRoom{margin:0}}
 

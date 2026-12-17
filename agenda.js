@@ -1,6 +1,5 @@
 const inLab=window!==window.top&&document.getElementById('trialPayload')!==null
-const gated=studentGate()
-function studentGate(){return role==="student"&&!inLab&&typeof drawOrbit==="function"}
+const gated=role==="student"&&!inLab
 const available=()=>me&&!me.preview&&(me.approved||inLab)
 const key='ee27-'+role,student=role==='student',faculty=role==='faculty'
 let pub={exams:window.januaryDraft||[],approved:false,rev:0},me=null,filter=inLab?'':levels[param.get('level')]?param.get('level'):localStorage.getItem('ee27-level')||'',q='',selected=Number(param.get('day'))>=1&&Number(param.get('day'))<=31&&Number.isInteger(+param.get('day'))?Number(param.get('day')):0,view='list',online=false,reading=false,last='',rec=null
