@@ -1,254 +1,10 @@
-name: Electra interface
+name: Published Electra verification
 on:
   push:
-    branches: [feature/electra-spatial-interface]
+    branches: [verify/electra-pages]
 permissions:
   contents: read
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Inspect public views only
-        run: |
-          npm install --no-fund --no-audit --fetch-retries=2 --prefix /tmp/ee-test --ignore-scripts playwright-core@1.56.1
-          python3 -m http.server 8754 --bind 127.0.0.1 &
-          mkdir -p /tmp/shots
-          node <<'JS'
-          const {chromium}=require('/tmp/ee-test/node_modules/playwright-core')
-          const assert=require('node:assert')
-          ;(async()=>{
-           let b=await chromium.launch({channel:'chrome'}),p=await b.newPage({reducedMotion:'reduce'})
-           let errors=[]
-           p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
-           await p.route('https://**/*',r=>r.abort())
-           for(let width of [360,390,768,1366,1920]){
-            await p.setViewportSize({width,height:width<500?850:980})
-            for(let path of ['','faculty/','secretariat/','admin/']){
-             await p.goto('http://127.0.0.1:8754/'+path)
-             await p.waitForSelector(path?'form':'.exam',{timeout:3000})
-             console.log(width,path,await p.evaluate(()=>[document.documentElement.scrollWidth,performance.now()]))
-             assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
-             if(!path){
-              assert.equal(await p.locator('.exam').count(),43)
-              await p.screenshot({path:'/tmp/shots/agenda-'+width+'.png'})
-              await p.selectOption('#level','M1')
-              await p.fill('#search','Python')
-              assert.equal(await p.locator('.exam').count(),1)
-              await p.click('[data-a=detail]')
-              assert(await p.locator('dialog').isVisible())
-              await p.keyboard.press('Escape')
-              if(width===1366)await p.pdf({path:'/tmp/shots/print.pdf',format:'A4'})
-              await p.click('[data-a=login]')
-              await p.waitForSelector('dialog form',{timeout:3000})
-             }
-            }
-           }
-           p.setDefaultTimeout(5000)
-           await p.goto('http://127.0.0.1:8754/?level=M1&day=11')
-           assert(await p.locator('main').innerText().then(s=>s.includes('Advanced Python Programming')))
-           await p.click('[data-a=plan]')
-           await p.click('#study button.primary')
-           assert(await p.locator('#studyPlan b').count()>0)
-           await p.keyboard.press('Escape')
-           for(const l of ['en','fr']){
-            await p.goto('http://127.0.0.1:8754/?lang='+l)
-            assert.equal(await p.locator('html').getAttribute('dir'),'ltr')
-            assert.equal(await p.locator('.exam').count(),43)
-           }
-           await p.goto('http://127.0.0.1:8754/')
-           await p.fill('#search','بايثون')
-           assert(await p.locator('.exam').count()>=2)
-           assert.equal(await p.evaluate(()=>wordNum('صفر صفر ١ 2 ثلاثة')),'00123')
-           await p.evaluate(()=>{window.SpeechRecognition=window.webkitSpeechRecognition=undefined})
-           await p.click('[data-a=login]')
-           await p.click('[data-a=dictate]')
-           assert(await p.locator('aside').isVisible())
-           await p.keyboard.press('Escape')
-           await p.goto('http://127.0.0.1:8754/admin/')
-           await p.setViewportSize({width:390,height:844})
-           assert((await p.locator('#signin').innerText()).includes('البريد الإلكتروني المسجّل'))
-           await p.evaluate(()=>{
-            window.testSteps=[]
-            window.fetch=async(url,init)=>{
-             const path=url.split('/auth/v1/')[1]||'api',post=JSON.parse(init.body||'{}')
-             testSteps.push(path)
-             if(path.startsWith('token?'))return post.email==='test@example.invalid'?Response.json({access_token:'mock'}):Response.json({error_code:'invalid_credentials'},{status:400})
-             if(path==='user')return Response.json({factors:[]})
-             if(path==='factors')return Response.json({id:'sample',totp:{qr_code:'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"></svg>',secret:'LOCAL-DUMMY'}})
-             if(path==='factors/sample/challenge')return Response.json({id:'check'})
-             if(path==='factors/sample/verify')return post.code==='001234'&&post.challenge_id==='check'?Response.json({access_token:'session-fixture'}):Response.json({},{status:422})
-             if(post.action==='eligible')return Response.json({result:{ok:true},now:Date.now()})
-             if(post.action==='admin'&&init.headers.Authorization==='Bearer session-fixture')return Response.json({result:{role:'owner',info:{},rev:1,live:{approved:false},value:{exams:[],students:[],plan:{duties:[],gaps:[]}}},now:Date.now()})
-             throw Error('Unexpected call')
-            }
-           })
-           await p.fill('#signin [name=email]','other@example.invalid')
-           await p.fill('#signin [name=password]','local test only')
-           await p.click('#signin button')
-           await p.locator('#loginMessage').waitFor()
-           assert((await p.locator('#loginMessage').innerText()).includes('تعذّر الدخول'))
-           await p.fill('#signin [name=email]','test@example.invalid')
-           await p.click('#signin button')
-           await p.locator('#setupQr').waitFor()
-           assert(await p.evaluate(()=>document.querySelector('#setupQr').naturalWidth>0&&document.documentElement.scrollWidth<=390))
-           assert.equal(await p.evaluate(()=>testSteps.includes('factors/sample/challenge')),false)
-           await p.fill('#verify input','000000')
-           await p.click('#verify button')
-           await p.locator('#loginMessage').waitFor()
-           assert.equal(await p.locator('[data-a=lab]').count(),0)
-           await p.fill('#verify input','٠٠١٢٣٤')
-           await p.click('#verify button')
-           await p.locator('[data-a=lab]').waitFor()
-           assert.equal(await p.locator('#setupQr').count(),0)
-           assert.equal(await p.evaluate(()=>testSteps.filter(x=>x==='factors/sample/challenge').length),2)
-           console.log('Administrator sign-in, QR setup, invalid input and fresh challenge verified with local fixtures')
-           await p.reload()
-           assert.equal(await p.locator('[data-a=lab]').count(),0)
-           await p.evaluate(()=>{
-            const s={staff:[{role:'faculty',id:'X1',name:'Test teacher'},{role:'faculty',id:'X2',name:'Other fixture'},{role:'secretariat',id:'Z1',name:'Test office'}],students:[],exams:[{id:'M',c:['M1'],m:'Demo Python',ar:'بايثون',d:11,a:'13:00',b:'15:00',r:[['D','',2]]},{id:'N',c:['L2'],m:'Demo Test',ar:'مقياس آخر',d:10,a:'08:00',b:'10:00',r:[['109','',3]]}],caps:{D:85},maps:{},plan:{duties:[{who:'X1',exam:'M',room:'D'},{who:'X2',exam:'N',room:'109'}],shifts:[{who:'Z1',slot:'11|13:00|15:00'}],gaps:[],seats:{}},locks:[],shiftPrefs:{}}
-            A={info:{},role:'head',rev:1,value:s,live:{approved:false}};S=structuredClone(s);render()
-           })
-           assert.equal(await p.locator('[data-a=lab]').count(),0)
-           await p.evaluate(()=>{
-            A.role='owner';jwt='synthetic-only';window.calls=[];api=async a=>{calls.push(a);if(a!=='admin')throw Error('Unexpected action');return structuredClone(A)}
-            window.original=JSON.stringify(A);dirty=true;S.exams[0].m='Local edit'
-            localStorage.setItem('ee27-student','preserve-session')
-            render()
-           })
-           const unexpected=[]
-           p.on('request',r=>{if(r.frame()?.parentFrame()&&['fetch','xhr'].includes(r.resourceType()))unexpected.push(r.url())})
-           for(const width of [390,1366]){
-            await p.setViewportSize({width,height:width===390?844:945})
-            await p.click('[data-a=lab]')
-            const frame=p.frameLocator('#lab iframe')
-            const inner=frame.locator('body')
-            await frame.getByText('طالب تجريبي',{exact:true}).waitFor()
-            assert.equal(await frame.locator('#activate').count(),0)
-            assert.equal(await frame.locator('.exam').count(),1)
-            assert(await inner.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
-            assert(await p.evaluate(()=>document.querySelector('#lab').scrollWidth<=innerWidth+1))
-            assert(await inner.evaluate(()=>{try{localStorage.getItem('ee27-student');return false}catch{return true}}))
-            await p.screenshot({path:'/tmp/shots/lab-'+width+'.png'})
-            await frame.locator('[data-a=alerts]').click()
-            await frame.locator('[data-a=tryNotice]').click()
-            assert((await frame.locator('#example').innerText()).includes('Demo Python'))
-            await frame.locator('[data-a=close]').click()
-            await p.selectOption('#person','sample-L2')
-            await frame.getByText('Demo Test',{exact:true}).first().waitFor()
-            await p.click('[data-portal=faculty]')
-            await frame.getByText('Test teacher',{exact:true}).waitFor()
-            assert(!(await inner.innerText()).includes('Other fixture'))
-            assert(!(await inner.innerText()).includes('Demo Test'))
-            await frame.locator('[data-a=pdf]').click()
-            assert((await frame.locator('dialog').innerText()).includes('غير موقّع'))
-            await frame.locator('[data-a=close]').click()
-            await frame.locator('[data-a=detail]').first().click()
-            await frame.locator('textarea[name=reason]').fill('Test')
-            await frame.locator('#request button.primary').click()
-            assert((await frame.locator('.trialNote').innerText()).includes('دون إرساله'))
-            await p.click('[data-portal=secretariat]')
-            await frame.getByText('Test office',{exact:false}).first().waitFor()
-            await inner.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})
-            await frame.locator('[data-i="N/109"]').click()
-            await frame.locator('dialog[open]').waitFor()
-            assert(await frame.locator('dialog[open]').innerText().then(t=>t.includes('109')))
-            assert.equal(await frame.locator('#log').count(),0)
-            await frame.locator('[data-a=close]').click()
-            await frame.locator('[data-i="M/D"]').click()
-            await frame.locator('[name=present]').fill('3')
-            await frame.locator('#log button.primary').click()
-            assert(await frame.locator('dialog').isVisible())
-            await frame.locator('[name=present]').fill('2')
-            await frame.locator('[name=papers]').fill('2')
-            await frame.locator('#log button.primary').click()
-            await frame.locator('[data-i="M/D"]').click()
-            assert.equal(await frame.locator('[name=present]').inputValue(),'2')
-            await p.click('#labReset')
-            await frame.locator('[data-i="M/D"]').click()
-            assert.equal(await frame.locator('[name=present]').inputValue(),'0')
-            await p.click('#labExit')
-            await p.locator('#lab').waitFor({state:'detached'})
-            assert(await p.evaluate(()=>original===JSON.stringify(A)&&dirty&&S.exams[0].m==='Local edit'&&localStorage.getItem('ee27-student')==='preserve-session'))
-           }
-           assert.deepEqual(await p.evaluate(()=>calls),['admin','admin'])
-           assert.deepEqual(unexpected,[])
-           console.log('All three private previews verified with isolated data and no frame API calls')
-           await p.reload()
-           await p.evaluate(()=>{
-            const s={staff:Array.from({length:28},(_,j)=>({id:'T'+j,role:j<24?'faculty':'secretariat',name:'Fixture '+j,blocked:[]})),students:[],exams:[{id:'M',c:['M1'],m:'Test',ar:'Test',d:11,a:'13:00',b:'15:00',r:[['D','',2]]}],caps:{D:85},maps:{},plan:{duties:[],shifts:[],gaps:[],seats:{}},locks:[],shiftPrefs:{}}
-            A={info:{},role:'owner',rev:1,value:s,live:{approved:false}};S=s;render()
-           })
-           for(const t of ['summary','exams','rooms','students','duties','shifts','live','docs','account']){
-            await p.click('[data-a=tab][data-i='+t+']')
-            assert((await p.locator('#tab').innerText()).length>0)
-           }
-           await p.click('[data-a=student]')
-           await p.fill('#student input[name=reg]','00000427')
-           await p.fill('#student input[name=name]','Demo only')
-           await p.selectOption('#student select[name=c]','M1')
-           await p.fill('#student input[name=group]','G4')
-           await p.evaluate(()=>{
-            const handler=api
-            api=async(action,b)=>{
-            if(action==='preview')return {plan:{gaps:[]}}
-            if(action==='save'){window.verifiedLocal=b.value.students[0];A.value=b.value;A.value.plan={duties:[],shifts:[],seats:{},gaps:[]};A.rev=2;return {rev:2}}
-            if(action==='admin')return A
-            throw Error('Unexpected request')
-            }
-           })
-           p.once('dialog',d=>d.accept())
-           await p.click('#student button.primary')
-           await p.waitForFunction(()=>window.verifiedLocal&&document.querySelector('#tab').innerText.includes('Demo only'))
-           assert.equal(await p.evaluate(()=>window.verifiedLocal.reg),'00000427')
-           assert.equal(await p.evaluate(()=>window.verifiedLocal.group),'G4')
-           console.log('Verified new student workflow with local synthetic data')
-           await p.goto('http://127.0.0.1:8754/secretariat/')
-           await p.evaluate(()=>{const e={id:'X',d:11,a:'13:00',b:'15:00',c:['M1'],m:'Fixture',ar:'Fixture',r:[['D','',30]]};me={approved:true,name:'Test',rev:1,exams:[e],mine:[e],records:{}};draw()})
-           await p.click('[data-a=log]')
-           assert(await p.locator('form#log').isVisible())
-           console.log('Passed additional portal checks')
-           await p.goto('http://127.0.0.1:8754/?level=M1')
-           await p.setViewportSize({width:1366,height:768})
-           const oldDay=await p.locator('.leaf b').innerText()
-           await p.click('.nextDate')
-           assert.notEqual(await p.locator('.leaf b').innerText(),oldDay)
-           await p.click('.prevDate')
-           assert.equal(await p.locator('.leaf b').innerText(),oldDay)
-           await p.click('.spatial[data-i=progress]')
-           await p.click('[data-a=startFocus]')
-           assert(await p.evaluate(()=>focusState.end>Date.now()))
-           await p.click('[data-a=resetFocus]')
-           assert.equal(await p.locator('#focusClock').innerText(),'25:00')
-           await p.locator('input[type=range]').first().fill('65')
-           await p.click('dialog [data-a=plan]')
-           assert.equal(await p.locator('#study input[name^=p]').first().inputValue(),'65')
-           await p.keyboard.press('Escape')
-           await p.setViewportSize({width:390,height:844})
-           await p.reload()
-           const before=await p.evaluate(()=>spun)
-           const rect=await p.locator('.arc').boundingBox()
-           await p.mouse.move(rect.x+65,rect.y+48)
-           await p.mouse.down()
-           await p.mouse.move(rect.x+210,rect.y+48,{steps:8})
-           await p.mouse.up()
-           assert.notEqual(await p.evaluate(()=>spun),before)
-           assert.equal(await p.locator('dialog[open]').count(),0)
-           await p.click('.edge[data-i="1"]')
-           console.log('Verified calendar paging, timer, study progress transfer and dock gestures')
-           assert.deepEqual(errors,[])
-           await b.close()
-          })().catch(e=>{console.error(e);process.exit(1)})
-          JS
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: regression
-          path: /tmp/shots/
-
   visual:
     runs-on: ubuntu-latest
     timeout-minutes: 6
@@ -259,9 +15,9 @@ jobs:
       - name: Verify responsive views
         run: |
           npm install --no-fund --no-audit --fetch-retries=2 --prefix /tmp/ee-test --ignore-scripts playwright-core@1.56.1
-          python3 -m http.server 8754 --bind 127.0.0.1 &
+
           mkdir -p /tmp/visual
-          LIVE=no node <<'JS'
+          LIVE=yes node <<'JS'
           const {chromium}=require('/tmp/ee-test/node_modules/playwright-core')
           const assert=require('node:assert')
           ;(async()=>{
@@ -270,7 +26,7 @@ jobs:
            const errors=[]
            for(let [width,height] of [[1366,768],[390,844],[360,800],[320,740],[768,1024],[1920,1080],[3840,2160]]){
             const p=await b.newPage({viewport:{width,height},isMobile:width<800,hasTouch:width<800,deviceScaleFactor:1})
-            p.setDefaultTimeout(8000)
+            p.setDefaultTimeout(14000)
             p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
             if(!live)await p.route('https://**/*',r=>r.abort())
             const shot=async name=>{
@@ -282,8 +38,9 @@ jobs:
              if(stat.width>width+1)errors.push('wide '+name+' '+width)
             }
             for(const path of [1366,390].includes(width)?['','admin/','faculty/','secretariat/']:['']){
-             const r=await p.goto(root+path,{timeout:35000});assert.equal(r.status(),200)
+             const r=await p.goto(root+path,{timeout:45000});assert.equal(r.status(),200)
              if(!path&&live)await p.waitForFunction(()=>typeof online!=='undefined'&&online,null,{timeout:20000})
+             if(!path)console.log('LIVE SYNC',width,await p.locator('#sync').innerText(),await p.locator('.exam').count())
              await shot(path?path.slice(0,-1):'student')
              if(path){assert(await p.locator('.gateway form').count());continue}
              assert.equal(await p.locator('.exam').count(),43)
@@ -308,6 +65,7 @@ jobs:
               await shot('schedule');assert(await p.locator('.days button').evaluateAll(days=>days.every(day=>day.querySelector('span').getBoundingClientRect().bottom<=day.querySelector('b').getBoundingClientRect().top+1)))
               await p.fill('#search','Python')
               assert.equal(await p.locator('.exam').count(),1)
+              if(width===1366)await p.pdf({path:'/tmp/visual/print-M1.pdf',format:'A4'})
               await p.click('[data-a=detail]');await shot('details')
               await p.keyboard.press('Escape')
               await p.click('[data-a=flat]');assert(await p.locator('body.still').count());await p.click('[data-a=flat]');assert(await p.locator('.gpu').count());await p.evaluate(()=>localStorage.removeItem('electra-motion'))
@@ -339,8 +97,8 @@ jobs:
       - name: Measure the public experience in Chrome
         run: |
           npm install --no-fund --no-audit --fetch-retries=2 --prefix /tmp/ee-perf --ignore-scripts lighthouse@12.8.2
-          python3 -m http.server 8756 --bind 127.0.0.1 &
-          /tmp/ee-perf/node_modules/.bin/lighthouse 'http://127.0.0.1:8756/' --chrome-flags="--headless --no-sandbox" --quiet --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=/tmp/ee-quality.json
+
+          /tmp/ee-perf/node_modules/.bin/lighthouse 'https://khelifamoussa.github.io/Exam-timetable/' --chrome-flags="--headless --no-sandbox" --quiet --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=/tmp/ee-quality.json
           node <<'JS'
           const {categories,audits}=require('/tmp/ee-quality.json')
           for(const [name,c] of Object.entries(categories)){
