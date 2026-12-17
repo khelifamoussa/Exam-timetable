@@ -168,6 +168,8 @@ jobs:
             await frame.locator('[data-i="M/D"]').click()
             assert.equal(await frame.locator('[name=present]').inputValue(),'2')
             await p.click('#labReset')
+            await frame.getByText('Test office',{exact:false}).first().waitFor()
+            await inner.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})
             await frame.locator('[data-i="M/D"]').click()
             assert.equal(await frame.locator('[name=present]').inputValue(),'0')
             await p.click('#labExit')
