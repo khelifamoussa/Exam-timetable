@@ -1,16 +1,18 @@
 const inLab=window!==window.top&&document.getElementById('trialPayload')!==null
-const available=()=>me&&(me.approved||inLab)
+const gated=studentGate()
+function studentGate(){return role==="student"&&!inLab&&typeof drawOrbit==="function"}
+const available=()=>me&&!me.preview&&(me.approved||inLab)
 const key='ee27-'+role,student=role==='student',faculty=role==='faculty'
 let pub={exams:window.januaryDraft||[],approved:false,rev:0},me=null,filter=inLab?'':levels[param.get('level')]?param.get('level'):localStorage.getItem('ee27-level')||'',q='',selected=Number(param.get('day'))>=1&&Number(param.get('day'))<=31&&Number.isInteger(+param.get('day'))?Number(param.get('day')):0,view='list',online=false,reading=false,last='',rec=null
 const fold=x=>String(x).normalize('NFKC').toLowerCase().replace(/[أإآ]/g,'ا').replace(/[\u064b-\u065fـ]/g,'').trim()
 const digits=v=>v.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt()&15))
 const wordNum=v=>digits(fold(v)).split(/[\s،-]+/).map(x=>({'صفر':0,'واحد':1,'اثنين':2,'اثنان':2,'زوج':2,'ثلاثة':3,'اربعة':4,'خمسة':5,'ستة':6,'سبعة':7,'ثمانية':8,'تسعة':9}[x]??x)).join('')
 const dayNow=()=>Math.floor((now()-Date.parse('2027-01-01T00:00:00+01:00'))/86400000)+1
-const list=()=>me?me.mine:pub.exams
+const list=()=>me?me.mine:gated?[]:pub.exams
 const find=id=>list().find(e=>e.id===id)
 const status=()=>me||pub
 const state=()=>inLab?'<span class="tag warn">تجربة خاصة • مسودة غير معتمدة</span>':`<span class="tag ${status().approved?'good':'warn'}">${status().approved?approved:draft}</span>`
-const rooms=e=>e.room?room(e.room):e.r.filter(r=>!filter||!r[1]||r[1]===filter).map(([n])=>n).join(' · ')
+const rooms=e=>e.room?room(e.room):gated?'':(e.r||[]).filter(r=>!filter||!r[1]||r[1]===filter).map(([n])=>n).join(' · ')
 const labels=e=>e.c.join(' / ')
 const showName=e=>`<h3 dir="ltr">${esc(e.m)}</h3>${lang?'':`<div class="muted">${esc(e.ar)}</div>`}`
 const matches=(e,s)=>fold([e.ar,e.m,labels(e),rooms(e)].join(' ')).includes(fold(s))
@@ -100,6 +102,8 @@ function selectModule(k){
  modal(name,state()+`<div class="miniList">${es.map(e=>`<button type="button" data-a="detail" data-i="${esc(e.id)}"><span>${date(e.d)} · ${period(e)}</span><b dir="ltr">${esc(e.m)}</b>${k==='rooms'?`<small>${e.room?'':t('قاعات المستوى • ','Salles • ','Group rooms • ')}<bdi>${esc(rooms(e))}</bdi></small>`:''}</button>`).join('')}</div>`)
 }
 actions.tool=k=>{
+ if(gated&&k==="rooms"&&!available())return roomGuide()
+ if(gated&&k==="profile"&&me?.preview)return roomGuide()
  const title=toolNames()[k],es=filtered(),e=(selected?soon(es.filter(item=>item.d===selected)):null)||soon(es)
  if(k==='settings')return actions.prefs()
  if(k==='profile')return me?modal(title,`<h3>${esc(me.name)}</h3><p>${esc([me.reg,levels[me.c],me.track,me.group].filter(Boolean).join(' • '))}</p>${state()}`):actions.login()
@@ -118,6 +122,7 @@ actions.tool=k=>{
 }
 actions.makePDF=()=>{dlg.close();setTimeout(()=>window.print(),150)}
 function draw(flip=false){
+ if(gated)return drawOrbit()
  if(!inLab)shell(!!me)
  if(!student&&!me){main.innerHTML=`<section class="login"><span class="tag">جانفي 2027</span><h1>${title}</h1>${access()}</section>`;return}
  if(me&&role==='secretariat'){secretary();return}
@@ -129,6 +134,7 @@ function draw(flip=false){
 }
 
 function card(e){
+ if(gated)return orbitCard(e)
  return `<article class="exam"><div class="row spread"><strong>${date(e.d)}</strong><b class="tag">${period(e)}</b></div>${showName(e)}<div class="row"><span class="tag" dir="ltr">${esc(labels(e))}</span>${e.c.length>1?t('مشترك','Commun','Shared'):''}${clockBox(e)}</div>${e.room?`<div class="room">${esc(room(e.room))}</div>`:`<small>${t('قاعات المستوى','Salles','Group rooms')} &nbsp; <bdi dir="ltr">${esc(rooms(e))}</bdi></small>`}<div class="row">${btn('detail',t('التفاصيل','Détails','Details'),'light',e.id)}${btn('speak',lineIcon('speaker',17)+t('اسمع الموعد','Écouter','Listen'),'thin',e.id)}${btn('stop',lineIcon('stop',15)+t('إيقاف','Stop','Stop'),'thin')}</div></article>`
 }
 function link(){let u=new URL('./',location.href);if(filter&&!me)u.searchParams.set('level',filter);if(selected&&!me)u.searchParams.set('day',selected);if(lang)u.searchParams.set('lang',langs[lang]);return u.href}
@@ -143,7 +149,7 @@ Object.assign(actions,{
  print:()=>window.print(),flat:()=>setDepth(!quiet),stop:()=>window.speechSynthesis?.cancel(),
  speak:id=>say(speech(find(id))),
  detail:id=>{let e=find(id);modal(date(e.d),`<div class="stack">${state()}${showName(e)}<h2>${period(e)}</h2>${clockBox(e)}
- ${e.room?`<strong class="room">${esc(room(e.room))}</strong>`:`<p>${t('القاعات حسب المستوى • القاعة الشخصية في انتظار التحقق والاعتماد','Salles du niveau • attribution personnelle après validation','Group rooms • personal allocation requires verification and approval')}<br><bdi>${esc(rooms(e))}</bdi></p>`}
+ ${e.room?`<strong class="room">${esc(room(e.room))}</strong>`:(gated?roomHint():`<p>${t('القاعات حسب المستوى • القاعة الشخصية في انتظار التحقق والاعتماد','Salles du niveau • attribution personnelle après validation','Group rooms • personal allocation requires verification and approval')}<br><bdi>${esc(rooms(e))}</bdi></p>`)}
  <div class="row">${btn('speak',lineIcon('speaker',17)+t('اسمع الموعد','Écouter','Listen'),'primary',id)}${btn('stop',lineIcon('stop',15)+t('إيقاف','Arrêter','Stop'))}</div>
  ${available()?btn('map',t('أين قاعتي؟','Ma salle','Find my room'),'light',id)+btn('ics',inLab?'معاينة التقويم':t('أضف إلى تقويمي','Calendrier','Add to calendar'),'',id)+(faculty?form('request',inLab?'تجربة تسجيل التعذّر': 'إبلاغ الإدارة بالتعذر',input('exam','',id,'type="hidden"')+area('reason','السبب','','required maxlength="300"')):''):''}</div>`)},
  map:async id=>{let r=find(id).room,m=await api('map',{room:r});modal(room(r),`<p>${esc(m.text)}</p>${m.url?`<div class="map"><img src="${esc(m.url)}" alt="مخطط القاعة"><i class="pin" style="left:${+m.x}%;top:${+m.y}%"></i></div><a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">تكبير المخطط</a>`:''}`)},
@@ -153,8 +159,8 @@ Object.assign(actions,{
 })
 forms.request=async f=>{await api('request',{...f,rev:me.rev});dlg.close();note('سُجّل الطلب')}
 function say(v){if(!window.speechSynthesis)return note(v);actions.stop();let a=new SpeechSynthesisUtterance(v);a.lang=['ar-DZ','fr-FR','en-GB'][lang];speechSynthesis.speak(a)}
-function speech(e){return [inLab?'تجربة خاصة. مسودة غير معتمدة':status().approved?approved:draft,lang?e.m:e.ar,date(e.d),e.a,e.b,e.room?room(e.room):t('قاعات المستوى','Salles','Group rooms')+' '+rooms(e)].join('، ')}
-function access(){return `<p>${t('استخدم رمز التفعيل الفردي الذي تسلّمته من القسم بعد التحقق من هويتك. الرمز صالح مرة واحدة.','Utilisez votre code personnel à usage unique fourni par le département.','Use the one-time code issued by the department after identity verification.')}</p>`+form('activate',t('تفعيل حسابي','Activer','Activate'),(student?input('name',t('الاسم الكامل أو رقم التسجيل','Nom ou matricule','Full name or registration number'),'','autocomplete="off"')+input('reg',t('رقم التسجيل','Matricule','Registration number'),'','inputmode="numeric" dir="ltr" autocomplete="off"')+`<div class="row">${btn('dictate',t('إملاء صوتي','Dicter','Dictate'),'light')}${btn('halt',lineIcon('stop',16)+t('إيقاف','Arrêter','Stop'))}${btn('erase',t('مسح','Effacer','Clear'))}<span id="mic"></span></div>`:'')+input('code',t('رمز التفعيل','Code','Activation code'),'','required type="password" autocomplete="one-time-code" dir="ltr"')+check('trusted',t('حفظ الجلسة على جهازي الشخصي','Appareil personnel','Remember on my personal device')))+`<small>${t('إلغاء الربط أو تغيير الجهاز يتطلب رمزًا جديدًا.','Un nouveau code est nécessaire après déconnexion.','Signing out requires a new code.')}</small>`}
+function speech(e){return [inLab?'تجربة خاصة. مسودة غير معتمدة':status().approved?approved:draft,lang?e.m:e.ar,date(e.d),e.a,e.b,e.room?room(e.room):gated?roomHint():t('قاعات المستوى','Salles','Group rooms')+' '+rooms(e)].join('، ')}
+function access(){return `<p>${t('استخدم رمز التفعيل الفردي الذي تسلّمته من القسم بعد التحقق من هويتك. الرمز صالح مرة واحدة.','Utilisez votre code personnel à usage unique fourni par le département.','Use the one-time code issued by the department after identity verification.')}</p>`+form('activate',t('تفعيل حسابي','Activer','Activate'),(student?input('name',t('الاسم واللقب','Nom complet','Full name'),'','autocomplete="off"')+input('reg',t('رقم التسجيل','Matricule','Registration number'),'','inputmode="numeric" dir="ltr" autocomplete="off"')+`<div class="row">${btn('dictate',t('إملاء صوتي','Dicter','Dictate'),'light')}${btn('halt',lineIcon('stop',16)+t('إيقاف','Arrêter','Stop'))}${btn('erase',t('مسح','Effacer','Clear'))}<span id="mic"></span></div>`:'')+input('code',t('رمز التفعيل','Code','Activation code'),'','required type="password" autocomplete="one-time-code" dir="ltr"')+check('trusted',t('حفظ الجلسة على جهازي الشخصي','Appareil personnel','Remember on my personal device')))+`<small>${t('إلغاء الربط أو تغيير الجهاز يتطلب رمزًا جديدًا.','Un nouveau code est nécessaire après déconnexion.','Signing out requires a new code.')}</small>`}
 actions.login=()=>modal(t('جدولي الشخصي','Mon planning','My schedule'),access())
 function listen(callback){
  const R=window.SpeechRecognition||window.webkitSpeechRecognition
@@ -180,7 +186,7 @@ forms.ask=f=>{
  $('#answer').innerText=msg;if(f.say)say(msg)
 }
 function forget(){localStorage.removeItem(key);sessionStorage.removeItem(key);sessionStorage.removeItem(key+'voice');token='';me=null;stopMic();actions.stop();dlg.close();filter='';selected=0;q='';draw()}
-actions.logout=async()=>{if(!confirm(t('إلغاء ربط هذا الجهاز؟ ستحتاج رمزًا جديدًا.','Se déconnecter et révoquer cet appareil ?','Revoke this device? You will need a new code.')))return;await api('logout');forget();location.replace(base+(student?'':role+'/'))}
+actions.logout=async()=>{if(gated&&!token){forget();scrollTo(0,0);return}if(!confirm(t('إلغاء ربط هذا الجهاز؟ ستحتاج رمزًا جديدًا.','Se déconnecter et révoquer cet appareil ?','Revoke this device? You will need a new code.')))return;await api('logout');forget();location.replace(base+(student?'':role+'/'))}
 forms.activate=async f=>{
  let reg=digits(f.reg||'').replace(/\s/g,''),name=f.name?.trim()||''
  if(student&&(!reg&&!name||reg&&!/^\d+$/.test(reg)))throw Error('تحقّق من الاسم أو رقم التسجيل')
@@ -189,6 +195,7 @@ forms.activate=async f=>{
 }
 let fetching=false
 async function sync(force=false){
+ if(gated&&!token)return checkRevision()
  if(fetching&&!force)return
  fetching=true;let sent=token
  try{
@@ -276,9 +283,9 @@ actions.log=i=>{
 forms.log=async f=>{let [exam,r]=f.key.split('/');await api('log',{exam,room:r,rev:me.rev,version:+f.version,row:{stage:f.stage,present:+f.present,absent:+f.absent,papers:+f.papers,incident:f.incident}});dlg.close();await sync(true)}
 if(!inLab){
 token=sessionStorage.getItem(key)||localStorage.getItem(key)||''
-if(!token)draw()
+if(!token||gated)draw()
 if(student||token)sync(!!token)
-setInterval(tick,1000);setInterval(()=>{if(!document.hidden&&(student||token))sync()},15000)
+setInterval(tick,1000);setInterval(()=>{if(!document.hidden&&(student||token)&&(!gated||me||token))sync()},15000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(token||student))sync()})
 
 }
