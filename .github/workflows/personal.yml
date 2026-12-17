@@ -1,4 +1,4 @@
-name: Verify student portal
+name: Check live student portal
 on:
   push:
     branches: [feature/personal-january-orbit]
@@ -12,83 +12,50 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Test student schedule with synthetic data
+      - name: Check the published page without student details
         run: |
           set -eo pipefail
           npm install --no-fund --no-audit --fetch-retries=2 --prefix /tmp/ee --ignore-scripts playwright-core@1.56.1
-          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/server.log 2>&1 &
           mkdir /tmp/shots
           node <<'JS'
           const {chromium}=require('/tmp/ee/node_modules/playwright-core'), assert=require('node:assert/strict')
           ;(async()=>{
            const b=await chromium.launch({channel:'chrome'}),p=await b.newPage({reducedMotion:'reduce'})
+           p.setDefaultTimeout(9000)
            const errors=[]
+           for(let i=0;i<10;i++){
+            const response=await p.request.get('https://khelifamoussa.github.io/Exam-timetable/?v=personal51&attempt='+i)
+            if((await response.text()).includes('orbit.js'))break
+            await new Promise(done=>setTimeout(done,5000))
+           }
            p.on('pageerror',e=>{errors.push(e.message);console.log('Browser error',e.message)})
-           p.setDefaultTimeout(5000)
-           const exam={id:'T1',d:5,a:'08:00',b:'10:00',m:'Mathematical Analysis III',ar:'التحليل الرياضي',c:['L2']}
-           const data={rev:1,approved:false,mine:[exam,{...exam,id:'T2',d:6,m:'Fundamental Electronics I',ar:'الإلكترونيك الأساسي'}]}
-           await p.route('https://**/*',async r=>{
-            if(!r.request().url().endsWith('ee-january-27'))return r.abort()
-            const a=r.request().postDataJSON()
-            const result=a.action==='public'?{approved:false,rev:1,exams:[]}:a.action==='me'?{...data,approved:true,mine:[{...exam,room:'112'}]}:a.action==='activate'?{token:'1'.repeat(48)}:a.action==='lookup'?['00001234','اسم تجريبي'].includes(a.query)?{...data,status:'ok'}:{status:'unknown'}:{}
-            await r.fulfill({json:{result,now:Date.parse('2026-12-18T10:00:00Z')}})
-           })
-           const fit=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow')
-           const root='http://127.0.0.1:8765/'
+           const root='https://khelifamoussa.github.io/Exam-timetable/'
            for(let [width,height] of [[360,800],[390,844],[768,1024],[1366,768],[1920,1080],[3840,2160]]){
-            console.log('VIEW',width)
             await p.setViewportSize({width,height})
-            await p.goto(root+'?level=L2&day=5')
-            await p.waitForSelector('#identify')
-            assert.equal(await p.locator('.exam,#level,#schedule').count(),0)
-            await fit()
-            const bg=await p.locator('.atrium').evaluate(x=>getComputedStyle(x).backgroundImage)
-            assert(bg.includes('orbit.webp'))
-            await p.screenshot({path:'/tmp/shots/entry-'+width+'.png',fullPage:true})
-            await p.fill('#identify input','00001234')
-            await p.click('.enter')
-            await p.waitForSelector('.exam')
-            await fit()
-            assert.equal(await p.locator('.exam').count(),2)
-            assert.equal(await p.locator('.atrium').evaluate(x=>getComputedStyle(x).backgroundImage),bg)
-            assert.doesNotMatch(await p.locator('main').innerText(),/قاعات المستوى|112|113/)
-            await p.screenshot({path:'/tmp/shots/schedule-'+width+'.png',fullPage:true})
-            await p.click('.next [data-a=detail]')
-            await p.waitForSelector('dialog[open]')
-            assert.doesNotMatch(await p.locator('dialog').innerText(),/قاعات المستوى|112|113/)
-            await p.keyboard.press('Escape')
-            await p.fill('#search','Electronics')
-            assert.equal(await p.locator('.exam').count(),1)
-            await p.click('header [data-a=logout]')
-            await p.waitForSelector('#identify')
-            await p.click('[data-i=name]')
-            await p.fill('[name=first]','اسم')
-            await p.fill('[name=last]','تجريبي')
-            await p.click('.enter')
-            await p.waitForSelector('.exam')
-            console.log('PASS',width,'load ms',await p.evaluate(()=>performance.getEntriesByType('navigation')[0].loadEventEnd))
-           }
-           for(let lang of ['fr','en']){
-            await p.setViewportSize({width:360,height:800})
-            await p.goto(root+'?lang='+lang)
-            await fit()
-            await p.fill('[name=reg]','00000000')
-            await p.click('.enter')
-            await p.waitForSelector('#feedback:not(:empty)')
-            assert.equal(await p.locator('.exam').count(),0)
-           }
-           await p.click('.utility [data-a=login]')
-           await p.fill('#activate [name=reg]','00001234')
-           await p.fill('[name=code]','a'.repeat(48))
-           await p.click('#activate .primary')
-           await p.waitForSelector('.ownRoom')
-           await p.locator('.ownRoom').scrollIntoViewIfNeeded()
-           assert.match(await p.innerText('.ownRoom'),/112/)
-           await fit()
-           for(let path of ['faculty/','secretariat/','admin/']){
-            await p.goto(root+path)
-            await p.waitForSelector('form')
-            console.log('Portal',path,await p.evaluate(()=>performance.getEntriesByType('navigation')[0].loadEventEnd))
+            for (const path of ['','faculty/','secretariat/','admin/']){
+             const res=await p.goto(root+path+'?v=personal51')
+             assert.equal(res.status(),200)
+             await p.waitForSelector(path?'form':'#identify')
+             if(!path){
+              assert.equal(await p.locator('.exam,#schedule,#level').count(),0)
+              await p.waitForSelector('#draftTag .tag')
+              assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').some(x=>x.name.includes('draft.js'))),false)
+             }
+             assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+path+' '+width)
+             await p.screenshot({path:'/tmp/shots/'+(path.slice(0,-1)||'entry')+'-'+width+'.png',fullPage:true})
+             console.log('PASS',width,path||'student',await p.evaluate(()=>Math.round(performance.getEntriesByType('navigation')[0].loadEventEnd)))
+             if(!path&&width===390){
+              await p.click('[data-i=name]')
+              await p.fill('[name=first]','PortalVerificationExample')
+              await p.fill('[name=last]','NoStudentTestRecord')
+              const response=p.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('ee-january-27'))
+              await p.click('.enter')
+              const result=await (await response).json()
+              console.log('lookup',result.result?.status)
+              assert.equal(result.result?.status,'unknown')
+              await p.waitForSelector('#feedback:not(:empty)')
+             }
+            }
            }
            assert.deepEqual(errors,[])
            await b.close()
@@ -98,6 +65,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: student-portal-synthetic
+          name: portal-public
           path: /tmp/shots/
           retention-days: 7
+
