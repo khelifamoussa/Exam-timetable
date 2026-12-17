@@ -16,13 +16,14 @@ jobs:
           persist-credentials: false
       - name: Browser verification (synthetic fixtures only)
         run: |
+          set -o pipefail
           npm install --prefix /tmp/electra-ci --ignore-scripts playwright@1.56.1
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/electra-server.log 2>&1 &
           mkdir -p electra-test
           export NODE_PATH=/tmp/electra-ci/node_modules
           node --check electra/electra.js
           node --check admin/lab.js
-          node tests/electra-browser.cjs | tee electra-test/results.txt
+          node tests/electra-browser.cjs 2>&1 | tee electra-test/results.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

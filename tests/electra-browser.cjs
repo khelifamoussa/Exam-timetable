@@ -14,6 +14,8 @@ const base='http://127.0.0.1:8765/';fs.mkdirSync('electra-test',{recursive:true}
      assert.equal(await p.locator(path?'.electra-auth':'.electra-dock').count(),1);
      if(!path){
        assert.equal(await p.locator('.exam').count(),43);
+       if(width===390){const r=await p.locator('.electra-ring').boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await p.mouse.move(r.x+r.width/2-110,r.y+r.height/2,{steps:7});await p.mouse.up();await p.waitForTimeout(150);assert.notEqual(await p.locator('.electra-tile[data-centered=true]').getAttribute('data-electra'),'schedule');}
+
        await p.selectOption('#level','M1');
        await p.screenshot({path:'electra-test/student-'+width+'.png'});
        await p.fill('#search','Python');
@@ -33,7 +35,7 @@ const base='http://127.0.0.1:8765/';fs.mkdirSync('electra-test',{recursive:true}
        await p.locator('[data-electra=profile]').click();await p.waitForSelector('dialog form');await p.keyboard.press('Escape');
        await p.evaluate(()=>localStorage.removeItem('ee27-level'));
      }else if(width===390||width===1366)await p.screenshot({path:'electra-test/'+path.slice(0,-1)+'-'+width+'.png'});
-     console.log('PASS',width,path||'student');
+     console.log('PASS',width,path||'student','navigation_ms',Math.round(await p.evaluate(()=>performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd||0)));
    }
  }
  assert.deepEqual(errors,[]);
@@ -55,14 +57,18 @@ const base='http://127.0.0.1:8765/';fs.mkdirSync('electra-test',{recursive:true}
  await frame.locator('.electra-dock').waitFor();
  assert.equal(await frame.locator('.exam').count(),1);
  await p.screenshot({path:'electra-test/sandbox-student-1366.png'});
- await p.click('[data-portal=faculty]');await frame.locator('.electra-dock').waitFor();
+ await p.click('[data-portal=faculty]');await frame.getByText('Test teacher',{exact:true}).waitFor();await frame.locator('.electra-dock').waitFor();
  assert.equal(await frame.locator('.exam').count(),1);
  assert(!(await frame.locator('body').innerText()).includes('Other fixture'));
- await p.click('[data-portal=secretariat]');await frame.locator('.electra-dock').waitFor();
- await frame.locator('[data-i="M/D"]').click();
- assert(await frame.locator('#log').isVisible());
+ await p.screenshot({path:'electra-test/sandbox-faculty-1366.png'});await p.click('[data-portal=secretariat]');await frame.getByText('Test office',{exact:false}).first().waitFor();await frame.locator('.electra-dock').waitFor();await p.screenshot({path:'electra-test/sandbox-secretariat-1366.png'});
+ await frame.locator('[data-a="log"][data-i="M/D"]').waitFor();
+ await frame.locator('[data-a="log"][data-i="M/D"]').click();
+ try{await frame.locator('dialog[open] #log').waitFor({timeout:5000})}catch(e){
+  console.log('SECRETARIAT DIAGNOSTIC',await frame.locator('body').innerText(),await frame.locator('dialog').innerHTML());
+  await p.screenshot({path:'electra-test/secretariat-diagnostic.png'});throw e
+ }
  await frame.locator('[name=present]').fill('2');await frame.locator('[name=papers]').fill('2');await frame.locator('#log button.primary').click();
- await p.click('#labExit');assert.deepEqual(await p.evaluate(()=>calls),['admin']);
+ await frame.locator('dialog').waitFor({state:'hidden'});await p.click('#labExit');await p.locator('#lab').waitFor({state:'detached'});assert.deepEqual(await p.evaluate(()=>calls),['admin']);
  console.log('PASS owner sandbox, privacy and local-only records');
 
  console.log('PASS no uncaught JS errors',errors);
