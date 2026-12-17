@@ -1,7 +1,7 @@
 name: Electra interface
 on:
   push:
-    branches: [feature/electra-first-paint]
+    branches: [fix/electra-empty-draft]
 permissions:
   contents: read
 jobs:
@@ -239,6 +239,26 @@ jobs:
            assert.equal(await p.locator('dialog[open]').count(),0)
            await p.click('.edge[data-i="1"]')
            console.log('Verified calendar paging, timer, study progress transfer and dock gestures')
+           await p.goto('http://127.0.0.1:8754/')
+           await p.waitForFunction(()=>!fetching)
+           await p.evaluate(async()=>{
+            const draft=window.januaryDraft
+            const runWith=async (exams,approved=false)=>{
+             api=async()=>({rev:1,exams,approved})
+             await sync()
+             return [document.querySelectorAll('.exam').length,!!pub.fileDraft,!!pub.approved]
+            }
+            const compare=(actual,expected)=>{if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error(JSON.stringify(actual))}
+            compare(await runWith([]),[43,true,false])
+            compare(await runWith(draft.slice(0,1)),[1,false,false])
+            compare(await runWith([]),[43,true,false])
+            compare(await runWith([],true),[0,false,true])
+            token='fixture'
+            api=async()=>({name:'Test',rev:2,approved:false,mine:[]})
+            await sync(true)
+            if(document.querySelector('.exam')||!me||me.mine.length)throw Error('Personal schedule inherited public data')
+           })
+           console.log('Public draft fallback, recovery and personal isolation passed')
            assert.deepEqual(errors,[])
            await b.close()
           })().catch(e=>{console.error(e);process.exit(1)})

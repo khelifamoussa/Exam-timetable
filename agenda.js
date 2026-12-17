@@ -23,7 +23,9 @@ function countdown(e){
  return (e.d===dayNow()?t('اليوم','Aujourd’hui','Today'):t('القادم','À venir','Upcoming'))+' · '+(sec>=86400?Math.floor(sec/86400)+t(' يوم ',' j ',' d '):'')+String(Math.floor(sec/3600)%24).padStart(2,'0')+':'+String(Math.floor(sec/60)%60).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')
 }
 const clockBox=e=>`<span class="clock" data-count="${e.id}">${countdown(e)}</span>`
-function stamp(){if(inLab)return 'محاكاة داخل الإدارة';return online?t('آخر مزامنة','Synchronisé','Last sync')+' '+new Date(synchronized+clock).toLocaleTimeString('en-GB',{timeZone:'Africa/Algiers'}):t('نسخة محلية • بانتظار الاتصال','Copie locale • hors ligne','Local copy • waiting for server')}
+function stamp(){
+ if(!me&&pub.fileDraft)return t('مسودة القسم المحفوظة • في انتظار جدول الخادم','Projet du département · calendrier serveur en attente','Department draft · awaiting server timetable')
+ if(inLab)return 'محاكاة داخل الإدارة';return online?t('آخر مزامنة','Synchronisé','Last sync')+' '+new Date(synchronized+clock).toLocaleTimeString('en-GB',{timeZone:'Africa/Algiers'}):t('نسخة محلية • بانتظار الاتصال','Copie locale • hors ligne','Local copy • waiting for server')}
 'use strict'
 const pad=n=>String(n).padStart(2,'0')
 function countdownRings(e){
@@ -192,9 +194,13 @@ async function sync(force=false){
  if(fetching&&!force)return
  fetching=true;let sent=token
  try{
-  const data=await api(sent?'me':'public')
+  let data=await api(sent?'me':'public')
   if(sent!==token)return
-  let changed=sent?(!me||data.rev!==me.rev||JSON.stringify(data.records)!==JSON.stringify(me.records)):data.rev!==pub.rev
+  // The bundled January draft is already public. Never mix it into a personal or approved schedule.
+  if(!sent&&!data.approved&&Array.isArray(data.exams)&&!data.exams.length&&window.januaryDraft?.length){
+   data={rev:data.rev,approved:false,exams:window.januaryDraft,fileDraft:true}
+  }
+  let changed=sent?(!me||data.rev!==me.rev||JSON.stringify(data.records)!==JSON.stringify(me.records)):data.rev!==pub.rev||!!data.fileDraft!==!!pub.fileDraft||pub.approved!==data.approved
   let newer=me&&data.rev!==me.rev
   const initialSync=!sent&&!pub.rev
   // Public revisions can change without changes to the fields displayed in the agenda.

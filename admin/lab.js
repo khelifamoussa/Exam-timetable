@@ -76,7 +76,7 @@ actions.lab=async()=>{
   <style>body{min-height:100vh}main{padding-top:12px}.trialNote{width:min(1180px,92%);margin:12px auto 0;padding:8px 12px;background:#edf2ff;border-radius:12px;color:#35338f}.trialNote:empty,header,footer{display:none} .paper{display:none!important}</style>
   <link rel="stylesheet" href="../type.css"><link rel="stylesheet" href="../electra.css?v=42"></head><body data-role="${mode}"><header></header><div class="trialNote" role="status"></div><main>جارٍ فتح التجربة…</main><footer></footer><dialog></dialog><aside hidden role="status"></aside>
   <script type="application/json" id="trialPayload">${payload}</script>
-  <script src="../portal.js?v=42"></script><script src="../electra.js?v=42"></script><script src="../agenda.js?v=42"></script><script src="../focus.js?v=42"></script><script src="./trial.js?v=1"></script><script defer src="../reactor.js?v=42"></script></body></html>`
+  <script src="../portal.js?v=42"></script><script src="../electra.js?v=42"></script><script src="../agenda.js?v=43"></script><script src="../focus.js?v=42"></script><script src="./trial.js?v=1"></script><script defer src="../reactor.js?v=42"></script></body></html>`
   host.replaceChildren(frame)
  }
  windowEl.onclose=()=>{host.replaceChildren();windowEl.remove();document.body.classList.remove('trying');window.speechSynthesis?.cancel()}
