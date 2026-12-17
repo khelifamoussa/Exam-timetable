@@ -262,3 +262,10 @@ button:focus-visible{outline-color:#2641bf}
 @keyframes floatField{from{translate:0 -2px}to{translate:0 5px}}
 body:not(.still) .optics:not(.gpu) .bead{animation:floatField 2.1s ease-in-out alternate infinite}
 body:not(.still) .optics:not(.gpu) .small{animation-delay:-1.4s}
+
+@keyframes scanOrbit{from{rotate:-6deg}to{rotate:8deg}}
+@media(pointer:coarse){
+ body:not(.still) .optics:not(.gpu) .orbit{animation:scanOrbit 4.2s ease-in-out alternate infinite}
+ body:not(.still) .optics:not(.gpu) .twin{animation-direction:alternate-reverse}
+ .arcDock{backdrop-filter:none}
+}

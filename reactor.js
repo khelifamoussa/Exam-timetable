@@ -1,5 +1,7 @@
 // A reusable WebGL stage. Units are relative to a 640 × 440 optical frame.
 'use strict'
+// Touch devices start with the composited 3D calendar. Engage WebGL on first interaction.
+let engaged=!matchMedia('(pointer:coarse)').matches
 const reactor=(()=>{
  let canvas,gl,stage,raf,observer,visible=true,theta=0,pitch=0,yaw=0,tx=0,ty=0,last=0
  const tau=2*Math.PI,cos=Math.cos,sin=Math.sin
@@ -132,7 +134,7 @@ const reactor=(()=>{
  }
  return function mount(el){
   observer?.disconnect();cancelAnimationFrame(raf)
-  if(!el||document.body.classList.contains('still'))return
+  if(!engaged||!el||document.body.classList.contains('still'))return
   stage=el
   try{
    if(!canvas&&!setup())return
@@ -146,6 +148,12 @@ const reactor=(()=>{
   }catch{el.classList.remove('gpu')}
  }
 })()
-const startScene=()=>reactor(document.querySelector('.optics'))
-if('requestIdleCallback' in window)requestIdleCallback(startScene,{timeout:420})
-else requestAnimationFrame(startScene)
+function engageScene(){
+ engaged=true
+ for(const event of ['pointerdown','keydown'])document.removeEventListener(event,engageScene,true)
+ const start=()=>reactor(document.querySelector('.optics'))
+ if('requestIdleCallback' in window)requestIdleCallback(start,{timeout:380})
+ else requestAnimationFrame(start)
+}
+if(engaged)engageScene()
+else for(const event of ['pointerdown','keydown'])document.addEventListener(event,engageScene,{capture:true,passive:true})

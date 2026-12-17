@@ -7,7 +7,8 @@ let lang=Math.max(0,langs.indexOf(param.get('lang'))),t=(...v)=>v[lang]||v[0]
 const title={student:t('مفكرة الاختبارات','Calendrier des examens','Exam planner'),faculty:'حراساتي',admin:'إدارة الدورة',secretariat:'أمانة الاختبارات'}[role]
 const levels={'L2':'L2','L3':'L3','M1':t('ماستر 1 • كل التخصصات','M1 • Toutes spécialités','M1 • All tracks'),'M2-I':t('ماستر 2 • إلكتروتقني صناعي','M2 • Électrotechnique industrielle','M2 • Industrial Electrotechnics'),'M2-N':t('ماستر 2 • شبكات كهربائية','M2 • Réseaux électriques','M2 • Electrical Networks'),'M2-M':t('ماستر 2 • آلات كهربائية','M2 • Machines électriques','M2 • Electrical Machines')}
 const draft='مسودة غير معتمدة'+t('',' · Provisoire',' · Unapproved draft'),approved=t('برنامج معتمد','Approuvé','Approved')
-const day=d=>new Date(Date.UTC(2027,0,d,12)).toLocaleDateString(['ar-DZ','fr-FR','en-GB'][lang],{timeZone:'Africa/Algiers',weekday:'long'})
+const weekdayFormat=new Intl.DateTimeFormat(['ar-DZ','fr-FR','en-GB'][lang],{timeZone:'Africa/Algiers',weekday:'long'})
+const day=d=>weekdayFormat.format(Date.UTC(2027,0,d,12))
 const jan=t('جانفي','janvier','January'),date=d=>day(d)+' '+d+' '+jan
 const slot=e=>[e.d,e.a,e.b].join('|'),time=(e,k='a')=>Date.parse('2027-01-'+String(e.d).padStart(2,'0')+'T'+e[k]+':00+01:00')
 const room=x=>x==='D'?t('المدرج D','Amphi D','Hall D'):x==='الأمانة'?x:t('قاعة ','Salle ','Room ')+x

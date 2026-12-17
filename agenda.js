@@ -197,6 +197,13 @@ async function sync(force=false){
   let changed=sent?(!me||data.rev!==me.rev||JSON.stringify(data.records)!==JSON.stringify(me.records)):data.rev!==pub.rev
   let newer=me&&data.rev!==me.rev
   const initialSync=!sent&&!pub.rev
+  // Public revisions can change without changes to the fields displayed in the agenda.
+  if(!sent&&changed&&pub.approved===data.approved&&pub.exams.length===data.exams.length){
+   changed=data.exams.some((e,i)=>{
+    const a=pub.exams[i]
+    return ['id','m','ar','d','a','b','room','c','r'].some(k=>JSON.stringify(e[k])!==JSON.stringify(a[k]))
+   })
+  }
   if(sent)me=data;else pub=data
   online=true
   if(changed&&!sent&&!initialSync&&dlg.open&&pub.rev>0&&$('#answer, .timerDial, .miniList, [data-count]',dlg)){dlg.close();actions.stop()}

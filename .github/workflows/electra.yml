@@ -1,7 +1,7 @@
 name: Electra interface
 on:
   push:
-    branches: [feature/electra-spatial-interface]
+    branches: [feature/electra-first-paint]
 permissions:
   contents: read
 jobs:
@@ -284,6 +284,7 @@ jobs:
             for(const path of [1366,390].includes(width)?['','admin/','faculty/','secretariat/']:['']){
              const r=await p.goto(root+path,{timeout:35000});assert.equal(r.status(),200)
              if(!path&&live)await p.waitForFunction(()=>typeof online!=='undefined'&&online,null,{timeout:20000})
+             if(width<800){await p.locator('.optics').tap({position:{x:48,y:22}});await p.waitForSelector('.optics.gpu')}
              await shot(path?path.slice(0,-1):'student')
              if(path){assert(await p.locator('.gateway form').count());continue}
              assert.equal(await p.locator('.exam').count(),43)
@@ -343,6 +344,7 @@ jobs:
           /tmp/ee-perf/node_modules/.bin/lighthouse 'http://127.0.0.1:8756/' --chrome-flags="--headless --no-sandbox" --quiet --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=/tmp/ee-quality.json
           node <<'JS'
           const {categories,audits}=require('/tmp/ee-quality.json')
+          console.log("COST",JSON.stringify(audits['mainthread-work-breakdown']?.details?.items).slice(0,590))
           for(const [name,c] of Object.entries(categories)){
             console.log("SCORE",name,c.score)
             for(const {id,weight} of c.auditRefs)if(weight>0&&audits[id]?.score!=null&&audits[id].score<.99)console.log("AUDIT",id,audits[id].score,audits[id].displayValue||'',JSON.stringify(audits[id].details?.items?.slice(0,1))?.slice(0,380))
