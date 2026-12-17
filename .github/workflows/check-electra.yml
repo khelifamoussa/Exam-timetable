@@ -1,0 +1,30 @@
+name: ELECTRA 3D browser verification
+on:
+  push:
+    branches: [electra-3d-2027]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Browser verification (synthetic fixtures only)
+        run: |
+          npm install --prefix /tmp/electra-ci --ignore-scripts playwright@1.56.1
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/electra-server.log 2>&1 &
+          mkdir -p electra-test
+          export NODE_PATH=/tmp/electra-ci/node_modules
+          node --check electra/electra.js
+          node --check admin/lab.js
+          node tests/electra-browser.cjs | tee electra-test/results.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: electra-browser-evidence
+          path: electra-test/

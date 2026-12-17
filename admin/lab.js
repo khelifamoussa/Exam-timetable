@@ -72,11 +72,11 @@ actions.lab=async()=>{
   frame.referrerPolicy='no-referrer'
   frame.srcdoc=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${location.origin}; style-src ${location.origin} 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-  <meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="../campus.css?v=29">
+  <meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="../campus.css?v=29"><link rel="stylesheet" href="../electra/electra.css?v=1">
   <style>body{min-height:100vh}main{padding-top:12px}.trialNote{width:min(1180px,92%);margin:12px auto 0;padding:8px 12px;background:#edf2ff;border-radius:12px;color:#35338f}.trialNote:empty,header,footer{display:none} .paper{display:none!important}</style>
   </head><body data-role="${mode}"><header></header><div class="trialNote" role="status"></div><main>جارٍ فتح التجربة…</main><footer></footer><dialog></dialog><aside hidden role="status"></aside>
   <script type="application/json" id="trialPayload">${payload}</script>
-  <script src="../portal.js?v=27"></script><script src="../agenda.js?v=29"></script><script src="./trial.js?v=1"></script></body></html>`
+  <script src="../portal.js?v=27"></script><script src="../agenda.js?v=29"></script><script src="./trial.js?v=1"></script><script src="../electra/electra.js?v=1"></script></body></html>`
   host.replaceChildren(frame)
  }
  windowEl.onclose=()=>{host.replaceChildren();windowEl.remove();document.body.classList.remove('trying');window.speechSynthesis?.cancel()}

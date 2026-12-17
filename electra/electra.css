@@ -1,0 +1,69 @@
+/* ELECTRA 3D — progressive enhancement. Base portal and authentication stay intact. */
+html{--ink:#172a50;--muted:#425a78;--line:#d9e6f5;--blue:#3552cb;--cyan:#007c96;--accent:#397bff;--accent2:#8964ff;--grad:linear-gradient(120deg,#3159d8,#6d45d5);background:#f8fbff;font-family:"Segoe UI",Tahoma,Arial,sans-serif}
+body{background:radial-gradient(ellipse at 8% 8%,#b8f1fb8c,transparent 43%),radial-gradient(ellipse at 92% 30%,#e0d7ffb8,transparent 42%),#f8fbff;isolation:isolate}
+body[data-role=faculty]{--accent:#397bff;--accent2:#8099be;--grad:linear-gradient(120deg,#3159bc,#5275a7)}
+body[data-role=secretariat]{--accent:#00baa6;--accent2:#38b6d9;--grad:linear-gradient(120deg,#007d78,#087e99)}
+body[data-role=admin]{--accent:#8964ff;--accent2:#ffd670;--grad:linear-gradient(120deg,#5830ba,#8b50c4)}
+header{background:#f9fdffe6;position:relative;box-shadow:0 6px 28px #253e7010;z-index:2}
+header>div,main,footer>div{width:min(1430px,94%)}
+.brand{font-size:1rem;gap:12px}.brand svg{filter:drop-shadow(0 4px 9px #5c68d258)}
+.electra-mark{display:block;font:800 .78rem/1.3 "Segoe UI",sans-serif;letter-spacing:.15em;color:#4159c6;margin-bottom:2px}
+main{padding-top:24px}
+.hero{border:1px solid #fff;background:linear-gradient(112deg,#fafdfff2,#ecf6fff0 47%,#f9f4ffcd);border-radius:32px;min-height:340px;padding:30px clamp(20px,3.2vw,48px);box-shadow:0 18px 64px #4c6c9e22,inset 0 0 0 1px #e3ecff;grid-template-columns:1.05fr 1fr;overflow:hidden}
+.hero:before{background:none;mask-image:none}
+.hero>div:first-child{position:relative;z-index:2}
+.hero h1{font-size:clamp(1.8rem,3.7vw,3.1rem);color:#172a50;letter-spacing:-.035em}
+.hero .scene{height:285px;border-radius:26px;background:linear-gradient(0deg,#e6f1ff75,#f5fbff35),url(academic-hall.webp) center/cover;isolation:isolate;overflow:hidden;box-shadow:0 16px 36px #3a63b426,inset 0 0 0 1px white}
+.hero .scene:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,#f7fbff90 0%,#e0e8ff35 54%,transparent 80%);z-index:-1}
+.hero .scene .halo{width:80%;height:47%;border-color:#d9fbff;box-shadow:0 0 15px #49ddf6, inset 0 0 18px #7defff}
+.book{z-index:1;scale:.85;box-shadow:inset 0 0 0 2px white,0 5px 0 #b2c6f9,0 8px 0 white,0 13px 0 #9ba8eb,0 16px 0 #f5fbff,0 21px 0 #7877d8,0 38px 38px #2a43a154}
+.electra-dock{position:relative;isolation:isolate;margin:20px 0;padding:13px 18px 9px;min-height:206px;border:1px solid #fff;border-radius:30px;background:radial-gradient(ellipse at 50% 60%,#fffdfc 0%,#eaf7ff99 40%,#ebe7ffcc);box-shadow:0 15px 42px #6683b622,inset 0 0 0 1px #e0e8f7;overflow:hidden}
+.dock-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;position:relative;z-index:3}.dock-heading h2{font-size:1rem;margin:0}.dock-heading small{font-size:.8rem}
+.electra-geometry{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.75}
+.electra-ring{position:relative;height:147px;touch-action:pan-y;perspective:900px;perspective-origin:50% 48%;user-select:none;overflow:hidden;direction:ltr}
+.electra-ring:before,.electra-ring:after{content:"";position:absolute;inset:16% 3% 8%;border:1px solid #8ed4f6;border-radius:50%;transform:rotateX(64deg);box-shadow:0 0 19px #80e8fa7a;pointer-events:none}
+.electra-ring:after{inset:24% 8% 5%;border-color:#ab9af1;transform:rotateX(56deg)}
+.electra-tile{position:absolute;top:18px;left:50%;width:140px;height:116px;padding:9px 6px 8px;border-radius:22px;background:linear-gradient(145deg,#fffefefe,#f3f7ffcf 50%,#cfe5fae0);border:1px solid #fff;box-shadow:inset 0 1px 1px #fff,inset 0 -1px 2px #a3bcdf,0 10px 25px #5170b22b,0 2px 5px #54688320;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;font-size:.79rem;line-height:1.25;font-weight:700;transform-origin:center;transition:transform .35s cubic-bezier(.19,.82,.24,1),opacity .3s,box-shadow .2s;overflow:hidden;cursor:pointer;color:#26345e}
+.electra-tile[data-centered=true]{background:linear-gradient(145deg,#fff,#f2faff 44%,#d9e5ff);border:1px solid #88b8f6;box-shadow:0 0 0 3px #d3f2ffb8,0 13px 30px #4e78d64a,inset 0 1px 2px white}
+.electra-tile:hover{border-color:#65b6ff;box-shadow:0 12px 32px #538be550,inset 0 0 10px #fff}
+.electra-tile:active{filter:brightness(1.1)}
+.electra-tile svg{width:42px;height:42px;overflow:visible;filter:drop-shadow(0 3px 2px #5067c141);stroke:#3557bd;stroke-width:1.65;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.electra-tile svg rect,.electra-tile svg circle.icon-bg{fill:#d7eaff;stroke:#6887d4}
+.electra-ring.dragging .electra-tile{transition:none;cursor:grabbing}
+.dock-controls{display:flex;align-items:center;justify-content:center;gap:7px;position:relative;z-index:5;direction:ltr}
+.dock-arrow{border-radius:50%;width:37px;height:37px;min-height:37px;padding:0;display:grid;place-items:center;background:#fffdfc;color:#3e52b4;font-size:1.3rem}
+.dock-dots{display:flex;gap:5px;align-items:center}.dock-dot{padding:0;border-radius:50%;min-height:18px;width:18px;background:transparent;border:0;display:grid;place-items:center}.dock-dot:before{content:"";width:6px;height:6px;border-radius:50%;background:#8fa1c9}.dock-dot.active:before{width:13px;height:7px;border-radius:5px;background:#4861d6}
+.electra-dock[data-flat=true] .electra-ring{height:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;overflow:visible;padding:12px 0;perspective:none}
+.electra-dock[data-flat=true] .electra-tile{position:static;width:100%;height:95px;transform:none!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+.electra-dock[data-flat=true] .electra-geometry,.electra-dock[data-flat=true] .electra-ring:before,.electra-dock[data-flat=true] .electra-ring:after,.electra-dock[data-flat=true] .dock-controls{display:none}
+.exam,.panel,.login{background:linear-gradient(140deg,#fff,#f8fbffeb);border:1px solid #e0ebf6;border-radius:22px;box-shadow:0 9px 28px #355d8f12}
+.exam{border-inline-start:4px solid var(--accent);border-top:1px solid #dbe7f4;transition:box-shadow .25s,transform .25s}
+.exam:nth-child(even){border-top-color:#dbe7f4;border-inline-start-color:#00b8bd}
+.exam:hover{box-shadow:0 13px 33px #4265a52c}
+.days button{background:#ffffffd9;border-color:#d9e5f5;box-shadow:0 3px 12px #4b6e9510}
+.days button.active,.dock-dot.active{background:var(--grad);color:#fff}
+.dock-dot.active{background:transparent;box-shadow:none}
+.bar input{box-shadow:0 6px 17px #5b83a518}
+.login{box-shadow:0 18px 55px #415f9c28;margin-block:30px;max-width:540px;border:1px solid #fff}
+.electra-auth{display:grid;grid-template-columns:1fr 1fr;gap:clamp(18px,4vw,64px);align-items:center;min-height:68vh}
+.electra-auth .login{margin:0;width:100%;max-width:none}
+.electra-auth-art{min-height:420px;border-radius:34px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:32px;color:#142a50;border:1px solid white;box-shadow:0 24px 66px #425a9b35;background:linear-gradient(0deg,#f7fbffeF 0%,#f1f6ffa8 28%,#ffffff10 65%),url(academic-hall.webp) center/cover}
+.electra-auth-art h2{font-size:clamp(1.7rem,3vw,3rem);margin:0;line-height:1.05;letter-spacing:-.04em}.electra-auth-art p{font-size:1rem;margin-top:8px;max-width:24rem}
+body[data-role=faculty] .electra-auth-art{background-color:#eaf2ff}body[data-role=secretariat] .electra-auth-art{box-shadow:0 24px 66px #1ba49a26}body[data-role=admin] .electra-auth-art{box-shadow:0 24px 66px #7654b338}
+dialog:not(#lab)[open]{margin:auto;width:min(660px,94vw);height:auto;max-height:90dvh;border:1px solid #fff;box-shadow:0 0 0 1px #bfd2f1,0 20px 75px #283c924c,0 0 45px #91def74d;border-radius:28px;padding:28px;background:linear-gradient(140deg,#fffefef2,#f5faffeb 64%,#f2f4ffee);backdrop-filter:blur(18px);animation:electra-open .38s cubic-bezier(.19,.85,.18,1)}
+dialog:not(#lab)::backdrop{background:linear-gradient(110deg,#dce6f240,#e9e7fc66);backdrop-filter:blur(3px)}
+@keyframes electra-open{from{opacity:0;transform:perspective(850px) translateZ(-180px) scale(.86)}to{opacity:1;transform:none}}
+body.electra-layer .electra-dock{opacity:.72;filter:blur(1px)}body.electra-layer .hero{opacity:.8}
+.electra-counts{display:grid;grid-template-columns:repeat(4,minmax(62px,1fr));gap:8px;margin:18px 0;direction:ltr}
+.electra-count{aspect-ratio:1;display:grid;align-content:center;justify-items:center;border-radius:50%;border:3px solid var(--timer,#38d9ff);background:radial-gradient(#fff,#e5f5ff);box-shadow:0 0 15px color-mix(in srgb,var(--timer,#38d9ff) 45%,transparent),inset 0 0 10px #fff}
+.electra-count b{font-size:clamp(1.25rem,4vw,2rem);line-height:1.1;font-variant-numeric:tabular-nums}.electra-count small{font-size:.71rem}
+.electra-list{display:grid;gap:10px;margin:13px 0}.electra-list article{border:1px solid #dbe7f4;background:#ffffffa8;border-radius:16px;padding:12px;display:grid;gap:6px}
+.electra-focus{margin:12px 0;border:1px solid #d6e6fa;background:#f7fbff;border-radius:18px;padding:15px}.electra-focus strong{font-size:2.1rem;font-variant-numeric:tabular-nums}
+.electra-skip{position:absolute;top:5px;inset-inline-end:5px}
+.electra-intro{animation:electra-intro .6s ease both}@keyframes electra-intro{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(max-width:760px){header>div,main,footer>div{width:94%}main{padding-top:14px}.hero{grid-template-columns:1fr;min-height:0;gap:16px;padding:19px;border-radius:24px}.hero .scene{height:175px}.book{scale:.60}.hero h1{font-size:1.7rem}.electra-dock{margin:14px 0;padding:10px 8px 8px;border-radius:22px;min-height:192px}.dock-heading{padding-inline:5px}.dock-heading small{font-size:.69rem}.electra-ring{height:132px}.electra-tile{width:110px;height:100px;top:13px;border-radius:17px;font-size:.72rem}.electra-tile svg{width:36px;height:36px}.electra-auth{display:flex;flex-direction:column;gap:15px;min-height:0}.electra-auth-art{width:100%;min-height:190px;padding:18px;border-radius:22px}.electra-auth-art p{margin:4px 0;font-size:.88rem}.electra-auth .login{padding:20px}.electra-mark{font-size:.65rem}.brand{gap:6px}.brand small{font-size:.72rem}dialog:not(#lab)[open]{padding:19px;border-radius:22px;width:94vw}.electra-counts{gap:5px}.electra-count{border-width:2px}}
+@media(prefers-reduced-motion:reduce){.electra-intro,dialog:not(#lab)[open]{animation:none}.electra-tile{transition:none}}
+@media print{.electra-dock,.electra-auth-art{display:none!important}.hero .scene{display:none!important}.hero{background:#fff;box-shadow:none}}
+html:has(#trialPayload) .hero .scene,body:has(.trialNote) .hero .scene{background-image:radial-gradient(ellipse at center,#fff,#d7edff 60%,#d8d5ff)}
+.electra-admin-tabs{margin-block:16px 4px}.electra-admin-tabs button{font-size:.82rem;padding:6px 12px;min-height:38px}
+@media(max-width:760px){.dock-dots{gap:1px}.dock-dot{width:13px}.dock-arrow{width:34px;height:34px;min-height:34px}.electra-ring{direction:ltr}}
