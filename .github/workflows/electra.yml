@@ -1,0 +1,23 @@
+name: Electra interface
+on:
+  push:
+    branches: [feature/electra-spatial-interface]
+permissions:
+  contents: read
+jobs:
+  typography:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - run: |
+          npm install --prefix /tmp/ee-font --ignore-scripts @fontsource/tajawal@5 @fontsource-variable/plus-jakarta-sans@5
+          mkdir /tmp/type
+          cd /tmp/ee-font/node_modules
+          cp @fontsource/tajawal/files/tajawal-arabic-{400,700,800}-normal.woff2 /tmp/type
+          cp @fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2 /tmp/type
+          cp @fontsource/tajawal/LICENSE /tmp/type/Tajawal.txt
+          cp @fontsource-variable/plus-jakarta-sans/LICENSE /tmp/type/Plus-Jakarta-Sans.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: typography
+          path: /tmp/type/
