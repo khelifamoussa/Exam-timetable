@@ -19,71 +19,77 @@ jobs:
           mkdir -p /tmp/visual
           LIVE=yes node <<'JS'
           const {chromium}=require('/tmp/ee-test/node_modules/playwright-core')
-          const assert=require('node:assert')
+          const assert=require('node:assert/strict')
           ;(async()=>{
-           const live=process.env.LIVE==='yes',root=live?'https://khelifamoussa.github.io/Exam-timetable/':'http://127.0.0.1:8754/'
+           const root='https://khelifamoussa.github.io/Exam-timetable/'
            const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
            const errors=[]
-           for(let [width,height] of [[1366,768],[390,844],[360,800],[320,740],[768,1024],[1920,1080],[3840,2160]]){
-            const p=await b.newPage({viewport:{width,height},isMobile:width<800,hasTouch:width<800,deviceScaleFactor:1})
-            p.setDefaultTimeout(14000)
+           for(const [width,height] of [[1366,768],[390,844],[360,800],[320,740],[768,1024],[1920,1080],[3840,2160]]){
+            const p=await b.newPage({viewport:{width,height},isMobile:width<800,hasTouch:width<800})
+            p.setDefaultTimeout(13000)
             p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
-            if(!live)await p.route('https://**/*',r=>r.abort())
-            const shot=async name=>{
-             await p.evaluate(()=>document.fonts.ready)
-             await p.waitForTimeout(660)
-             await p.screenshot({path:'/tmp/visual/'+name+'-'+width+'.jpg',quality:94})
-             const stat=await p.evaluate(()=>({width:document.documentElement.scrollWidth,win:innerWidth,webgl:!!document.querySelector('.gpu'),fcp:Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime),overflow:[...document.querySelectorAll('body *')].filter(x=>x.offsetWidth&&x.scrollWidth>x.clientWidth+4&&x.matches('.introText,.barTop,.exam,.gateway,.login,.glassSheet,.actionsLine,header,.stageNav')).map(x=>x.className)}))
+            const shot=async(name,fullPage=false)=>{
+             await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(670)
+             await p.screenshot({path:'/tmp/visual/'+name+'-'+width+'.jpg',quality:94,fullPage})
+             const stat=await p.evaluate(()=>({width:document.documentElement.scrollWidth,win:innerWidth,webgl:!!document.querySelector('.gpu'),fcp:Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime)}))
              console.log('VIEW',name,width,JSON.stringify(stat))
              if(stat.width>width+1)errors.push('wide '+name+' '+width)
             }
-            for(const path of [1366,390].includes(width)?['','admin/','faculty/','secretariat/']:['']){
+            for(const path of [1366,390].includes(width)?['admin/','faculty/','secretariat/','']:['']){
              const r=await p.goto(root+path,{timeout:45000});assert.equal(r.status(),200)
-             if(!path&&live)await p.waitForFunction(()=>typeof online!=='undefined'&&online,null,{timeout:20000})
-             if(!path)console.log('LIVE SYNC',width,await p.locator('#sync').innerText(),await p.locator('.exam').count())
-             if(!path)console.log('COUNTS',await p.evaluate(()=>JSON.stringify({draft:window.januaryDraft?.length,current:pub.exams.length,filtered:filtered().length,selection:Boolean(filter),search:!!q,revision:pub.rev,day:selected,api:online})))
-             if(width===1366&&!path){
-              assert(await p.evaluate(async()=>{const el=document.querySelector('.launch');await sync();return online&&el===document.querySelector('.launch')}))
-              console.log('SYNC stable DOM without data changes')
+             if(path){
+              await p.waitForSelector('.gateway form')
+              if(width<800)await p.locator('.optics').tap()
+              await shot(path.slice(0,-1),width<800)
+              continue
              }
-             if(width<800){
-              if(width===390&&!path)await shot('opening')
-              await p.locator('.optics').tap()
-              await p.waitForSelector('.optics.gpu')
+             await p.waitForSelector('#identify')
+             await p.waitForFunction(()=>online,null,{timeout:20000})
+             assert.equal(await p.locator('.exam,#level,#schedule').count(),0)
+             assert(await p.locator('#draftTag').innerText().then(s=>s.includes('مسودة غير معتمدة')))
+             assert(await p.evaluate(()=>getComputedStyle(document.querySelector('.atrium')).backgroundImage.includes('orbit.webp')))
+             console.log('LIVE SYNC',width,'no schedules before identification')
+             await shot('student',width<800)
+             if(![1366,390].includes(width))continue
+             await p.click('[data-i=name]')
+             await shot('name',width<800)
+             await p.click('[data-i=reg]')
+             // All subsequent schedule calls are isolated. The input never leaves Playwright.
+             await p.route('**/functions/v1/ee-january-27',async r=>{
+              const a=r.request().postDataJSON()
+              if(a.action==='public')return r.fulfill({json:{result:{approved:false,rev:1,exams:[]},now:Date.now()}})
+              if(a.action!=='lookup')return r.abort()
+              const mine=[{id:'DEMO1',d:5,a:'08:00',b:'10:00',m:'Mathematical Analysis III',ar:'التحليل الرياضي',c:['L2']},{id:'DEMO2',d:6,a:'10:30',b:'12:30',m:'Fundamental Electronics I',ar:'الإلكترونيك الأساسي',c:['L2']}]
+              return r.fulfill({json:{result:{status:'ok',rev:1,approved:false,mine},now:Date.now()}})
+             })
+             await p.fill('#identify input','00001234')
+             await p.click('.enter');await p.waitForSelector('.exam')
+             assert.equal(await p.locator('.exam').count(),2)
+             assert.equal(await p.locator('.ownRoom').count(),0)
+             await shot('demo',true)
+             await p.click('.spatial[data-i=voice]')
+             await p.fill('#ask input','Electronics')
+             await p.uncheck('#ask input[type=checkbox]');await p.click('#ask .primary')
+             await p.locator('#answer:not(:empty)').waitFor()
+             await shot('voice')
+             await p.keyboard.press('Escape')
+             await p.click('.spatial[data-i=plan]');await p.click('#study .primary')
+             await p.keyboard.press('Escape')
+             if(width===1366){
+              await p.click('.spatial[data-i=timer]');await shot('countdown')
+              await p.keyboard.press('Escape')
              }
-             await shot(path?path.slice(0,-1):'student')
-             if(path){assert(await p.locator('.gateway form').count());continue}
-             assert.equal(await p.locator('.exam').count(),43)
-             assert(await p.locator('main').innerText().then(s=>s.includes('مسودة غير معتمدة')))
-             if([1366,390].includes(width)){
-              await p.selectOption('#level','M1')
-              await p.click('.spatial[data-i=voice]')
-              await p.fill('#ask input','وين نمتحن بايثون؟')
-              await p.uncheck('#ask input[type=checkbox]')
-              await p.click('#ask .primary')
-              await shot('voice')
-              assert(await p.locator('#answer').innerText().then(s=>s.includes('مسودة')))
-              await p.keyboard.press('Escape')
-              await p.click('.spatial[data-i=plan]')
-              await p.click('#study .primary')
-              await p.keyboard.press('Escape')
-              if(width===1366){
-               await p.click('.spatial[data-i=timer]');await shot('countdown')
-               await p.keyboard.press('Escape')
-              }
-              await p.click('.browse')
-              await shot('schedule');assert(await p.locator('.days button').evaluateAll(days=>days.every(day=>day.querySelector('span').getBoundingClientRect().bottom<=day.querySelector('b').getBoundingClientRect().top+1)))
-              await p.fill('#search','Python')
-              assert.equal(await p.locator('.exam').count(),1)
-              if(width===1366)await p.pdf({path:'/tmp/visual/print-M1.pdf',format:'A4'})
-              await p.click('[data-a=detail]');await shot('details')
-              await p.keyboard.press('Escape')
-              await p.click('[data-a=flat]');assert(await p.locator('body.still').count());await p.click('[data-a=flat]');assert(await p.locator('.gpu').count());await p.evaluate(()=>localStorage.removeItem('electra-motion'))
-             }
+             await p.fill('#search','Electronics')
+             assert.equal(await p.locator('.exam').count(),1)
+             await p.click('.next [data-a=detail]')
+             await shot('details')
+             await p.keyboard.press('Escape')
+             await p.click('header [data-a=logout]');await p.waitForSelector('#identify')
+             assert.equal(await p.locator('.exam').count(),0)
             }
             await p.close()
            }
-           if(live)for(const path of ['archive/2025-2026/','python-mastery-exam/']){
+           for(const path of ['archive/2025-2026/','python-mastery-exam/']){
             const p=await b.newPage(),r=await p.request.get(root+path);assert.equal(r.status(),200);console.log('PRESERVED',path,r.status());await p.close()
            }
            await b.close();assert.deepEqual(errors,[])
