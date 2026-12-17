@@ -284,7 +284,7 @@ jobs:
             for(const path of [1366,390].includes(width)?['','admin/','faculty/','secretariat/']:['']){
              const r=await p.goto(root+path,{timeout:35000});assert.equal(r.status(),200)
              if(!path&&live)await p.waitForFunction(()=>typeof online!=='undefined'&&online,null,{timeout:20000})
-             if(width<800){await p.locator('.optics').tap({position:{x:48,y:22}});await p.waitForSelector('.optics.gpu')}
+             if(width<800){await p.locator('.optics').tap();await p.waitForSelector('.optics.gpu')}
              await shot(path?path.slice(0,-1):'student')
              if(path){assert(await p.locator('.gateway form').count());continue}
              assert.equal(await p.locator('.exam').count(),43)
