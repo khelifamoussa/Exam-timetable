@@ -1,0 +1,235 @@
+/* The existing glass dialogs, staff workspaces and student dock share the same tokens. */
+:root{--ink:#182951;--muted:#495f7c;--accent:#5c42cd;--grad:linear-gradient(112deg,#4859e5,#7737d4);--glass:#ffffffd9;--outline:#d5e2f3}
+body,.studentPortal:not(.inside){background:radial-gradient(ellipse at 8% 8%,#def8ffb0,transparent 49%),radial-gradient(ellipse at 95% 40%,#efe6ffad,transparent 45%),#f7fbff}
+.studentPortal:not(.inside) .atrium{display:none}
+header{z-index:60;backdrop-filter:blur(18px);background:var(--glass);box-shadow:0 1px #e4ecfb}
+header>.campusBar,footer>.campusFoot,.studentPortal:not(.inside) main{width:min(92%,1390px);margin:auto}
+.campusBar,.campusBrand,.barActions,#campusLinks,.locale,.campusFoot,.campusFoot nav,.welcomeButtons,.welcomeButtons a,.term,.signal,.roomNews,.grade,.levelsBand>div{display:flex;align-items:center}
+.campusBar{justify-content:space-between;gap:18px;padding:16px 0}
+.campusBrand{gap:12px;line-height:1.37;color:var(--ink);flex:none}
+.campusBrand:hover,.welcomeButtons a:hover,#campusLinks a:hover{text-decoration:none}
+.campusBrand svg{flex:none;width:42px;height:48px}
+.campusBrand strong{font-size:1.04rem;font-weight:800}
+.campusBrand small{display:block;font-size:.78rem;color:var(--muted);font-weight:500}
+#campusLinks{gap:clamp(13px,1.6vw,29px)}
+#campusLinks a{font-weight:700;white-space:nowrap;color:#394968;font-size:.95rem;padding:11px 0;position:relative}
+#campusLinks a[aria-current],#campusLinks a:hover{color:#4433b9}
+#campusLinks a[aria-current]:after{content:"";position:absolute;bottom:0;inset-inline:10%;height:3px;background:linear-gradient(90deg,#00c3bf,#7554ee);border-radius:10px}
+.barActions,.locale,.campusFoot nav{gap:10px}
+.barActions button,.locale{min-height:44px;border-radius:14px;padding:8px 13px;font-size:.92rem}
+.locale{gap:5px;position:relative;padding:0 8px;border:1px solid var(--outline);background:white;display:flex}
+.locale select{font-size:.86rem;background:none;min-width:54px;padding:4px;border:0;height:42px}
+.barActions .signIn{white-space:nowrap}
+.miniMenu{display:none}
+.skip{position:fixed;inset-block-start:-70px;inset-inline-start:10px;background:white;padding:10px;z-index:400}
+.skip:focus{inset-block-start:10px}
+[hidden]{display:none!important}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #2178cd;outline-offset:3px}
+button,.welcomeButtons a,.grade{transition:transform .18s,box-shadow .22s,background .2s;touch-action:manipulation}
+button:active,.welcomeButtons a:active{transform:scale(.975)}
+[aria-busy=true] button[type=submit],[aria-busy=true].primary{cursor:progress}
+.loadingLine,.noResults,#publication,.adminStatus{text-align:center;color:#364878;font-size:.98rem;padding:13px 18px;border-radius:17px;background:#edf4ff}
+.adminStatus{margin:10px 0}
+#publication{width:min(92%,1240px);margin:16px auto 0}
+.studentPortal:not(.inside) main{display:block;flex:1;padding:0 0 34px}
+.studentPortal .welcome{display:grid;grid-template-columns:1.03fr 1fr;gap:2%;align-items:center;padding-block:clamp(28px,5vh,82px);position:relative;isolation:isolate}
+.introCopy{position:relative;z-index:1}
+.term,.signal{font-size:.92rem;gap:8px;font-weight:700;color:#076c74}
+.term span{color:#7064c3}
+.signal{display:inline-flex;gap:7px;color:#854208;font-size:.84rem;background:#fff4de;border:1px solid #f5d497;border-radius:999px;padding:4px 12px;white-space:nowrap}
+.signal:before{content:"";height:7px;width:7px;border-radius:50%;background:#e27a09}
+.signal.released{background:#e5fbf3;color:#12624e;border-color:#a9e6d7}
+.signal.released:before{background:#0b946e}
+.introCopy h1{font:800 clamp(2.65rem,4.25vw,4.12rem)/1.12 'Plus Jakarta Sans',sans-serif;letter-spacing:-.052em;margin:22px 0 18px;color:#1f315e;text-align:left;outline:none}
+:lang(ar) .introCopy h1{text-align:right}
+.introCopy h1 span{display:block;background:linear-gradient(115deg,#006d87,#3863df 52%,#7536c6);background-clip:text;-webkit-background-clip:text;color:transparent;padding-bottom:.09em}
+.introCopy p{font-size:clamp(1.08rem,1.4vw,1.3rem);font-weight:500;line-height:1.7;color:#415374;max-width:53ch}
+.welcomeButtons{gap:14px;flex-wrap:wrap;margin:24px 0 20px}
+.welcomeButtons a,.glassButton{border-radius:17px;min-height:54px;padding:12px 20px;gap:10px;font-size:1.04rem;font-weight:800;justify-content:center}
+.welcomeButtons a{color:white;background:var(--grad);box-shadow:0 10px 24px -9px #6043c99c}
+.glassButton{background:var(--glass);color:#4a3ea8;border:1px solid #b8bced;box-shadow:0 8px 24px -16px #5655b5}
+.welcomeButtons a:hover,.glassButton:hover,.grade:hover{transform:translateY(-3px);box-shadow:0 14px 28px -12px #7369bf60}
+.roomNews{gap:9px;color:#78420d;font-weight:600;font-size:.98rem;min-height:42px}
+.roomNews svg{color:#c2600d;flex:none}
+#countdownLine{font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent)}
+.labArt{position:relative;perspective:900px;touch-action:pan-y}
+.flux{transition:transform .58s ease-out;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transform-style:preserve-3d}
+.flux img{width:100%;height:auto;display:block;mask-image:radial-gradient(ellipse 68% 65% at center,black 58%,transparent 89%);user-select:none;pointer-events:none}
+.flux i{width:13px;height:13px;position:absolute;top:17%;left:9%;background:radial-gradient(circle at 32% 25%,#fff,#4ef4e1 40%,#0c91c6);border-radius:50%;box-shadow:0 0 21px #62ece2;animation:floatNode 4s ease-in-out infinite alternate}
+.flux i:nth-of-type(2){top:74%;left:94%;width:18px;height:18px;filter:hue-rotate(100deg);animation-delay:-1.6s}
+.flux i:nth-of-type(3){top:4%;left:64%;filter:hue-rotate(215deg);animation-delay:-3.1s}
+@keyframes floatNode{from{transform:translate3d(0,3px,20px)}to{transform:translate3d(10px,-12px,62px)}}
+@keyframes enterView{from{opacity:.1;transform:translateY(9px)}}
+.welcome,.schedulePage,.flight{animation:enterView .36s ease-out}
+.levelsBand h2{font-size:1.22rem;margin-bottom:14px}
+.levelsBand>div{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}
+.grade{justify-content:flex-start;text-align:start;gap:12px;padding:18px;border-radius:20px;background:linear-gradient(125deg,#fff,#ffffffac);color:var(--ink);border:1px solid #dae7f5;box-shadow:0 10px 20px -16px #36669852}
+.grade b{display:grid;place-items:center;width:46px;height:46px;flex:none;background:#d9f8f6;color:#086f75;border-radius:15px;font:800 1.12rem 'Plus Jakarta Sans'}
+.grade:nth-child(2) b{background:#e9eaff;color:#503eba}
+.grade:nth-child(3) b{background:#ffebd9;color:#93440c}
+.grade:nth-child(4) b{background:#e1efff;color:#1a59ab}
+.grade svg{margin-inline-start:auto;color:#526987}
+.campusFoot{justify-content:space-between;padding:14px 0;font-size:.88rem;gap:12px;color:#485e81;flex-wrap:wrap}
+.studentPortal footer{background:#ffffffbf;border-block-start:1px solid #e2ebf9}
+.campusFoot button{font-size:.88rem;min-height:40px}
+.campusFoot nav{gap:18px}
+.schedulePage{margin-top:28px;background:var(--glass);padding:clamp(16px,2vw,34px);border-radius:26px;box-shadow:0 14px 60px -35px #3850ad50;border:1px solid white}
+.schedulePage h1{font-size:clamp(1.65rem,2.1vw,2.2rem);margin:8px 0 0;outline:none}
+.schedulePage .roomNews{padding:8px 14px;border-radius:14px;background:#fff7e9;margin:16px 0}
+#criteria{display:grid;grid-template-columns:1.45fr repeat(3,1fr) auto;align-items:end;gap:12px}
+#criteria input,#criteria select,#criteria button{min-height:48px;width:100%;font-size:1rem}
+#criteria label{gap:4px;font-size:.95rem;font-weight:700}
+.matchLine{margin:22px 0 12px}
+.publicTable{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;min-width:0;overflow:hidden;border:1px solid var(--outline);border-radius:15px}
+.publicTable th,.publicTable td{position:static;white-space:normal;text-align:start;background:white;border:none;padding:11px 14px;font-size:.96rem;overflow-wrap:anywhere}
+.publicTable tr:nth-child(even) td{background:#f4f8ff}
+.publicTable tr:hover td{background:#e8fafa}
+.publicTable th{background:#e3ecff;color:#283d71;width:17%}
+.publicTable th:nth-child(3){width:32%}.publicTable th:nth-child(4){width:11%}.publicTable th:last-child{width:23%}
+.publicTable td:nth-child(2){color:#06666f;font-variant-numeric:tabular-nums;font-weight:700}
+.levelChip{display:inline-block;padding:2px 10px;background:#ece8ff;color:#43329f;border-radius:9px;font-size:.95rem;font-weight:800}
+.publicTable .moduleBtn{display:block;text-align:start;white-space:normal;overflow-wrap:anywhere;color:#3b41a0;border:none;min-height:42px;background:transparent;padding:0}
+.moduleBtn:hover{text-decoration:underline}
+#identify p{margin:0;color:var(--muted)}
+.studentPortal #identify{display:flex;flex-direction:column;gap:14px}
+#identify [name=reg]{letter-spacing:.03em}
+.studentPortal .myRecord>div{min-width:0}.studentPortal .myRecord{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;background:#ffffffa1;padding:13px;border-radius:16px;margin:14px 0}
+.myRecord bdi,.myRecord small{display:block;overflow-wrap:anywhere}
+.myRecord bdi{font-weight:700}
+.studentPortal .entry:before,.studentPortal .next:before{pointer-events:none}
+.referenceCompare{background:#fff;padding:12px;margin:14px 0;border-radius:14px;border:1px solid var(--outline)}
+.referenceCompare summary{font-weight:700;cursor:pointer}
+.still .flux{transform:none}
+@media(max-width:1180px){
+ .miniMenu{display:flex}
+ .campusBar{position:relative}
+ #campusLinks{display:none}
+ #campusLinks.expanded{position:absolute;display:flex;top:99%;inset-inline-end:0;flex-direction:column;align-items:stretch;background:#fff;padding:10px 18px;border:1px solid #e0e5f2;box-shadow:0 16px 36px -10px #54578d45;width:min(94vw,350px);border-radius:20px;gap:1px}
+ #campusLinks a[aria-current]:after{display:none}
+ #campusLinks a[aria-current]{background:#f2f3ff;border-radius:10px;padding-inline:10px}
+ .levelsBand>div{grid-template-columns:repeat(2,1fr)}
+ #criteria{grid-template-columns:repeat(2,1fr)}
+ #criteria button{grid-column:span 2}
+}
+@media(max-width:880px){
+ .studentPortal .welcome{grid-template-columns:1fr;text-align:center;padding:22px 0;gap:8px}
+ .introCopy{display:contents}
+ .introCopy .row,.welcomeButtons,.roomNews{justify-content:center}
+ .introCopy h1,:lang(ar) .introCopy h1{font-size:clamp(2rem,6.6vw,3.1rem);margin:6px 0;text-align:center}
+ .labArt{grid-row:3;width:min(76vw,350px);margin:auto}
+ .introCopy p{margin:0 auto;font-size:1.04rem}
+ .welcomeButtons{margin:8px 0;gap:9px}
+ .welcomeButtons a,.glassButton{font-size:.95rem;padding:11px 13px;min-height:48px}
+ .publicTable,.publicTable tbody{display:block;border:0}
+ .publicTable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}
+ .publicTable tr{display:grid;grid-template-columns:1fr 1fr;gap:7px;border:1px solid var(--outline);padding:13px;border-radius:16px;margin-bottom:10px}
+ .publicTable tr td,.publicTable tr:nth-child(even) td{padding:0;background:transparent;font-size:.91rem}
+ .publicTable td:nth-child(3){grid-column:1/-1;grid-row:1}
+ .publicTable td:nth-child(2),.publicTable td:last-child{text-align:end}
+ .campusFoot{justify-content:center}
+}
+@media(max-width:600px){
+ header>.campusBar,.studentPortal:not(.inside) main{width:94%}
+ .campusBar,.campusBrand,.barActions{gap:6px}
+ .campusBar{padding:10px 0}
+ .campusBrand{flex:1}
+ .campusBrand strong{font-size:.86rem}
+ .campusBrand small{font-size:.72rem}
+ .campusBrand svg{width:26px}
+ .term,.signal{font-size:.79rem}
+ .locale{width:44px;min-height:44px;justify-content:center}
+ .locale select{position:absolute;inset:0;min-width:0;opacity:0;width:100%}
+ .locale:focus-within{outline:2px solid #216bc5}
+ .barActions button{padding:7px 10px;font-size:.8rem}
+ .barActions button:not(.miniMenu) svg{display:none}
+ .grade{gap:9px;padding:11px;font-size:.86rem}
+ .grade b{width:35px;height:39px;font-size:.9rem;border-radius:11px}
+ .grade svg{display:none}
+ .levelsBand>div{gap:9px}
+ .levelsBand h2{text-align:center}
+ .welcomeButtons a svg:last-child{display:none}
+ .roomNews{font-size:.9rem}
+ .schedulePage{margin-top:12px}
+ .schedulePage .heading button{font-size:.8rem;padding:8px}
+ #criteria{gap:10px}
+ #criteria label:first-child{grid-column:1/-1}
+ #criteria button{grid-column:auto}
+ .campusFoot nav{gap:10px}
+ .studentPortal.inside .next{width:100%}
+}
+@media(max-width:410px){.campusBrand svg{display:none}.welcomeButtons{display:grid;grid-template-columns:1fr;width:100%}.labArt{width:64vw}.introCopy h1,:lang(ar) .introCopy h1{font-size:1.85rem}.introCopy p{font-size:.96rem}.campusBar .barActions .signIn{padding-inline:7px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.flux{transform:none!important}}
+@media print{
+ body,.studentPortal:not(.inside),.studentPortal:not(.inside) main,.schedulePage{width:100%;background:white;box-shadow:none;padding:0;margin:0}
+ .skip,#publication,.roomNews svg,#criteria,.welcome,.levelsBand{display:none!important}
+ .publicTable{display:table;table-layout:auto}.publicTable thead{display:table-header-group;position:static;clip-path:none;width:auto;height:auto}
+ .publicTable tbody{display:table-row-group}.publicTable tr{display:table-row;break-inside:avoid}
+ .publicTable td,.publicTable th,.publicTable tr td,.publicTable tr:nth-child(even) td{display:table-cell;font-size:9pt;padding:5px;border-bottom:1px solid #bec8d8}
+ .publicTable .moduleBtn{display:block!important;font-size:9pt;min-height:0;color:#111}
+ .matchLine{margin:6px}.signal{border:1px solid #aaa}
+}
+html[dir=rtl] .studentPortal:not(.inside) main{direction:rtl}
+/* Holographic lab. Separate planes retain the depth order on pointer tilt. */
+.studentPortal:not(.inside){background:radial-gradient(ellipse at 23% 37%,#fff 8%,transparent 43%),radial-gradient(ellipse at 5% 8%,#c9f9fb 0,transparent 48%),radial-gradient(ellipse at 96% 32%,#ede5ff 0,transparent 48%),#f6faff}
+.studentPortal.browsing{background:radial-gradient(ellipse at 20% 4%,#dbfaff,transparent 36%),#f6f7ff}
+.studentPortal.inside .atrium{background-image:url(./atrium-1600.webp)}
+.studentPortal:not(.inside) .pcb{display:block;opacity:.14;z-index:-1}
+.studentPortal .welcome{padding-block:clamp(24px,4vh,65px)}
+.labArt{perspective:1080px;position:relative;align-self:center;isolation:isolate}
+.flux{touch-action:pan-y;cursor:grab}
+.flux:active{cursor:grabbing}
+.flux img{position:relative;width:100%;aspect-ratio:1.25;object-fit:contain;mask-image:radial-gradient(ellipse 63% 62%,#000 72%,transparent 97%);transform:translateZ(0px)}
+.flux>div{position:absolute;inset:0;pointer-events:none}
+.flux .lattice{transform:translateZ(-110px) scale(1.12);background:radial-gradient(#48c0cd70 1px,transparent 1.3px) center/21px 21px;mask-image:radial-gradient(ellipse,#0008 48%,transparent 72%)}
+.flux .corona{inset:6%;border-radius:50%;transform:translateZ(-76px);box-shadow:0 0 52px 28px #82f5eb42,0 0 75px 16px #ae90ff59}
+.flux .trackRing{inset:9% 0 15%;border-radius:50%;border:1.5px solid #27eae6a3;border-right-color:#937ef987;border-left-color:#ffac49;box-shadow:0 0 10px #05bbff33;transform:translateZ(-30px) rotateZ(11deg) rotateX(56deg)}
+.flux .nearRing{inset:24% 2% 12%;transform:translateZ(28px) rotateZ(-15deg) rotateX(55deg);mask-image:linear-gradient(transparent 50%,black 95%);opacity:.68}
+.flux i{transform:translateZ(49px);top:24%;left:6%}
+.flux i:nth-of-type(2){transform:translateZ(72px);top:63%;left:92%}
+.flux i:nth-of-type(3){transform:translateZ(91px);top:10%;left:69%}
+@keyframes floatNode{from{translate:0 3px}to{translate:7px -9px}}
+.studioSwitch{width:fit-content;margin:5px auto 0;display:flex;position:relative;gap:3px;border:1px solid #cfebfa;background:#ffffffdc;border-radius:45px;padding:3px;box-shadow:0 5px 18px #15487914}
+.studioSwitch button,.windowSize{width:44px;height:42px;min-height:42px;border-radius:40px;padding:0;display:inline-grid;place-items:center;border:0;background:transparent;color:#435494}
+.studioSwitch button[aria-pressed=true]{background:var(--grad);color:#fff;box-shadow:0 3px 11px #5c47e038}
+.studioSwitch button[aria-pressed=false]:hover,.windowSize:hover{background:#e9f1ff}
+#countdownLine,#countdownLine>span,#countdownLine>div{display:flex;align-items:center;gap:10px}
+#countdownLine{margin-top:12px;flex-wrap:wrap;gap:18px}
+#countdownLine>span{font-size:.94rem;font-weight:700;color:#354879}
+#countdownLine>div{gap:8px;direction:ltr}
+#countdownLine>div>div{padding:5px 8px;text-align:center;min-width:56px;border-radius:12px;border:1px solid #d7e2fe;background:linear-gradient(145deg,#fff,#f4f8ff);box-shadow:0 7px 17px -12px #657cd9a1}
+#countdownLine b,#countdownLine small{display:block;line-height:1.28}
+#countdownLine b{font:800 1.23rem 'Plus Jakarta Sans';color:#5041bc;letter-spacing:.01em}
+#countdownLine>div>div:first-child b{color:#007780}
+#countdownLine small{font-size:.76rem;color:#495575;font-weight:600}
+.windowSize{background:#eff4ff;flex:none}
+dialog .close{flex:none}
+dialog[open].wide{width:min(92vw,1140px);max-width:96vw;max-height:94dvh}
+dialog.wide.layered{width:min(92vw,855px)}
+dialog.wide .glassSheet{max-height:93dvh}
+dialog.wide .phantom{opacity:.22}
+body:not(.still) :is(.glassSheet,.login,.exam,.grade,.pane.next).glint{background-image:radial-gradient(ellipse 220px 180px at var(--glint-x) var(--glint-y),#a2ecee40,transparent),linear-gradient(125deg,#fffffffc,#f5f6fff5)}
+body:not(.still) .glassSheet:focus-within .glassSeal{transform:translateY(-3px) rotateY(12deg);transition:transform .3s}
+body:not(.still) dialog[open] .windowSize:active{transform:scale(.9)}
+body:not(.still) .publicTable tbody{animation:enterView .22s ease-out}
+@media(max-width:880px){
+ #countdownLine{justify-content:center;gap:10px;margin:2px 0}
+ .studioSwitch{position:absolute;bottom:2%;inset-inline-end:-6%;flex-direction:column}
+ .labArt{width:min(75vw,334px);margin:2px auto 4px}
+ .studentPortal .welcome{padding:16px 0}
+ .studentPortal.inside .atrium{background-image:url(./atrium-800.webp);background-position:8% center}
+}
+@media(max-width:600px){
+ .labArt{width:min(65vw,285px)}
+ .studioSwitch{inset-inline-end:-18%}
+ .studioSwitch button{width:40px}
+ #countdownLine>span{width:100%;justify-content:center;font-size:.86rem}
+ #countdownLine>div>div{min-width:55px}
+ dialog.wide.layered,dialog.wide{width:98vw;max-width:98vw}
+ dialog.wide .glassSheet{min-height:90dvh;border-radius:18px}
+ .dialogHead{gap:6px}.dialogHead h2{font-size:1.04rem}
+ .dialogHead .windowSize{width:38px}
+ .studentPortal.inside .atrium{top:66px;background-position:0 50%;height:calc(var(--space) + 50px)}
+}
+@media(max-width:360px){.studioSwitch{inset-inline-end:-20%}.dialogHead .glassSeal{display:none}}
+@media print{.studioSwitch,#countdownLine{display:none!important}}
+.studentPortal:not(.inside){overflow-x:clip}

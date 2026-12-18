@@ -11,7 +11,7 @@ function loginMessage(s=''){
  const target=$('#loginMessage')
  if(!target)return note(s)
  target.hidden=!s
- target.textContent=s
+ target.textContent=lang===2&&s&&/[ء-ي]/.test(s)?(/اتصال/.test(s)?'Connection failed. Check your network and try again.':/محاولات/.test(s)?'Please wait and try again.':/رمز|تحقق|مصادقة/.test(s)?'Check the current authentication code and try again.':'Could not sign in. Check your email, password and access rights.'):s
 }
 const errorBox='<div id="loginMessage" role="alert" hidden style="border-radius:12px;padding:10px 14px;background:#fff1d3;color:#81380b"></div>'
 function qrSource(raw){
@@ -34,7 +34,7 @@ async function auth(path,p,token=authToken){
  return r.status===204?{}:r.json()
 }
 function login(){
- main.innerHTML=`<section class="login"><span class="tag">جانفي 2027</span><h1>إدارة الدورة</h1><p>للمالك ورئيس القسم. استخدم الحساب المرتبط بإدارة المنصة، وقد يكون بريدًا شخصيًا أو جامعيًا.</p>${form('signin','متابعة',input('email','البريد الإلكتروني المسجّل في المنصة','','required type="email" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false"')+input('password','كلمة مرور المنصة','','required type="password" dir="ltr" autocomplete="current-password"')+errorBox)}<details><summary>تهيئة حساب رئيس القسم</summary><p>التسجيل لا يمنح أي صلاحية. يربط المالك البريد بعد توثيقه ومراجعة الهوية.</p>${form('signup','طلب التوثيق',input('email','البريد','','required type="email" dir="ltr"')+input('password','كلمة مرور جديدة','','type="password" required minlength="12" autocomplete="new-password"'))}</details></section>`
+ main.innerHTML=`<section class="login"><span class="tag">${t('جانفي 2027','Janvier 2027','January 2027')}</span><h1>${t('إدارة الدورة','Administration','Administration')}</h1><p>${t('للمالك ورئيس القسم. استخدم الحساب المرتبط بإدارة المنصة، وقد يكون بريدًا شخصيًا أو جامعيًا.','Accès réservé au propriétaire et au chef de département.','For the owner and department head. Use your authorised account.')}</p>${form('signin',t('متابعة','Continuer','Continue'),input('email',t('البريد الإلكتروني المسجّل في المنصة','Courriel associé','Registered email'),'','required type="email" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false"')+input('password',t('كلمة مرور المنصة','Mot de passe','Password'),'','required type="password" dir="ltr" autocomplete="current-password"')+errorBox)}<details><summary>${t('تهيئة حساب رئيس القسم','Compte du chef de département','Department head setup')}</summary><p>${t('التسجيل لا يمنح أي صلاحية. يربط المالك البريد بعد توثيقه ومراجعة الهوية.','Accès après vérification et validation par le propriétaire.','Access requires identity verification and owner approval.')}</p>${form('signup',t('طلب التوثيق','Demander la vérification','Request verification'),input('email',t('البريد','Courriel','Email'),'','required type="email" dir="ltr"')+input('password',t('كلمة مرور جديدة','Nouveau mot de passe','New password'),'','type="password" required minlength="12" autocomplete="new-password"'))}</details></section>`
 }
 forms.signup=async f=>{await auth('signup',f,'');login();note('راجع بريدك الجامعي لإتمام التوثيق')}
 forms.signin=async(f,el)=>{
@@ -51,11 +51,11 @@ forms.signin=async(f,el)=>{
   const enrolled=fac||await auth('factors',{factor_type:'totp',friendly_name:'EE27-'+Date.now()})
   factor={id:enrolled.id}
   const qr=qrSource(enrolled.totp?.qr_code)
-  const setup=fac?'<p>افتح تطبيق المصادقة وأدخل رمز هذا الحساب قبل أن يتغيّر.</p>':`<p>افتح تطبيق المصادقة على هاتفك، واضغط على + ثم «مسح رمز QR». امسح الرمز الحالي مرة واحدة.</p>
+  const setup=lang===2?(fac?'<p>Enter the current code from your authenticator app.</p>':`<p>Scan the QR code with your authenticator app. Keep this screen and setup key private.</p>${qr?'<img id="setupQr" alt="Private authenticator QR" style="width:min(250px,100%);display:block;margin:auto">':''}<details ${qr?'':'open'}><summary>Manual setup</summary><p>Use this time-based setup key.</p><bdi>${esc(enrolled.totp.secret)}</bdi></details>`):fac?'<p>افتح تطبيق المصادقة وأدخل رمز هذا الحساب قبل أن يتغيّر.</p>':`<p>افتح تطبيق المصادقة على هاتفك، واضغط على + ثم «مسح رمز QR». امسح الرمز الحالي مرة واحدة.</p>
   ${qr?'<img id="setupQr" alt="رمز إعداد المصادقة الخاص بحسابك" style="display:block;background:white;padding:10px;margin:auto;width:min(250px,100%);height:auto">':''}
   <details ${qr?'':'open'}><summary>إعداد يدوي على الجهاز نفسه</summary><p>اختر «إدخال مفتاح الإعداد» في تطبيق المصادقة، ثم أدخل المفتاح التالي واختر النوع المستند إلى الوقت.</p><p dir="ltr" style="overflow-wrap:anywhere;user-select:all">${esc(enrolled.totp.secret)}</p></details>
   <small>لا تشارك الرمز أو المفتاح أو صورة هذه الصفحة. إذا بدأت الإعداد من جديد، استخدم المفتاح المعروض الآن فقط.</small>`
-  main.innerHTML=`<section class="login"><span class="tag">الخطوة 2 من 2</span><h2>${fac?'التحقق الثنائي':'ربط تطبيق المصادقة'}</h2>${setup}${form('verify','دخول إلى الإدارة',input('code','الرمز المكوّن من 6 أرقام من تطبيق المصادقة','','required dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="12"')+errorBox)}${btn('logout','العودة إلى صفحة الدخول','thin')}</section>`
+  main.innerHTML=`<section class="login"><span class="tag">${lang===2?'Step 2 of 2':'الخطوة 2 من 2'}</span><h2>${fac?(lang===2?'Two-step verification':'التحقق الثنائي'):(lang===2?'Connect authenticator':'ربط تطبيق المصادقة')}</h2>${setup}${form('verify',(lang===2?'Sign in':'دخول إلى الإدارة'),input('code',(lang===2?'Six-digit code':'الرمز المكوّن من 6 أرقام من تطبيق المصادقة'),'','required dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="12"')+errorBox)}${btn('logout',(lang===2?'Back to sign-in':'العودة إلى صفحة الدخول'),'thin')}</section>`
   const img=$('#setupQr')
   if(img){img.onerror=()=>{img.remove();$('.login details').open=true};img.src=qr}
   window.scrollTo(0,0)
@@ -75,11 +75,25 @@ forms.verify=async(f,el)=>{
 actions.logout=async()=>{try{await auth('logout?scope=local',{},jwt||authToken)}finally{location.replace('./')}}
 async function refresh(){A=await api('admin');S=structuredClone(A.value);dirty=false;shell(true);render()}
 function changed(){dirty=true;dlg.close();render()}
+function compareReference(){
+ if(!A.referenceExams)return ''
+ const reference=new Map(A.referenceExams.map(e=>[e.id,e]))
+ const current=new Map(S.exams.map(e=>[e.id,e]))
+ const describe=e=>e?date(e.d)+' · '+period(e)+' · '+esc(e.c.join(' / ')):'—'
+ const differences=[]
+ for(const id of new Set([...reference.keys(),...current.keys()])){
+  const x=reference.get(id),y=current.get(id)
+  if(x&&y&&x.m===y.m&&slot(x)===slot(y)&&[...x.c].sort().join()===[...y.c].sort().join())continue
+  differences.push(['<bdi>'+esc(x?.m||y.m)+'</bdi>',describe(x),describe(y)])
+ }
+ const title=t('مقارنة مسودة الإدارة بآخر ملف PDF','Comparer au PDF','Compare draft with latest PDF')
+ return differences.length?`<details class="referenceCompare"><summary>${title} · ${differences.length}</summary>${table([t('المقياس','Module','Module'),'PDF',t('مسودة الإدارة','Brouillon','Admin draft')],differences)}</details>`:''
+}
 function render(){
- main.innerHTML=`<div class="row spread"><div class="row"><h1>إدارة دورة جانفي</h1>${A.role==='owner'?btn('lab','تجربة المنصة','primary noprint'):''}</div><div class="row"><b class="tag warn">مسودة داخلية # ${A.rev} ${dirty?' • تغييرات محلية':''}</b><span class="tag">${A.live.approved?approved:draft}</span></div></div>
+ main.innerHTML=`<div class="row spread"><div class="row"><h1>إدارة دورة جانفي</h1>${A.role==='owner'?btn('lab','تجربة المنصة','primary noprint'):''}</div><div class="row"><b class="tag warn">مسودة داخلية # ${A.rev} ${dirty?' • تغييرات محلية':''}</b><span class="tag">${A.schedulePublished||A.live.approved?approved:draft}</span></div></div>
  <div class="row noprint">${Object.entries(tabs).map(([k,v])=>btn('tab',v,tab===k?'active':'',k)).join('')}</div>
- <section class="panel"><div class="row">${btn('student','＋ إضافة طالب','primary')}${btn('preview','فحص وإعادة التوزيع','light')}${btn('reload','إعادة التحميل')}${!dirty?btn('publish','اعتماد ونشر النسخة','light'):''}<small>${A.role==='owner'?'المالك':'رئيس القسم'} • تظهر نتائج آخر حفظ إلى حين إعادة الفحص.</small></div></section>
- <section id="tab">${panels[tab]()}</section>`
+ <section class="panel"><div class="row">${btn('student','＋ إضافة طالب','primary')}${btn('preview','فحص وإعادة التوزيع','light')}${btn('reload','إعادة التحميل')}${!dirty?btn('publish','نشر المسودة مع توزيع القاعات','light'):''}<small>${A.role==='owner'?'المالك':'رئيس القسم'} • تظهر نتائج آخر حفظ إلى حين إعادة الفحص.</small></div></section>
+ <section role="status" class="adminStatus">${A.live.approved?'برنامج منشور · توزيع القاعات منشور':A.schedulePublished?'برنامج PDF منشور · توزيع القاعات غير منشور':'برنامج قيد المراجعة · توزيع القاعات غير منشور'}${!A.live.approved&&A.referenceChanges?' · مسودة الإدارة تختلف عن جدول PDF، راجع المواعيد قبل الاعتماد.':''}</section>${compareReference()}<section id="tab">${panels[tab]()}</section>`
 }
 actions.tab=i=>{tab=i;render()}
 actions.reload=()=>{if(!dirty||confirm('تجاهل التعديلات المحلية؟'))return refresh()}
@@ -115,7 +129,7 @@ actions.copy=async()=>{await navigator.clipboard.writeText($('dialog input').val
 forms.policy=f=>{S.confirmed=!!f.ok;S.grace=f.rule==='grace';changed()}
 forms.head=async f=>{if(confirm('هل تحققت شخصيًا من ملكية بريد رئيس القسم؟ الربط ثابت.')){await api('head',f);await refresh()}}
 forms.restore=async f=>{if(confirm('استرجاع النسخة مع التحقق من القيود؟')){await api('restore',{rev:A.rev,version:+f.version});await refresh()}}
-actions.publish=async()=>{if(dirty||!S.confirmed||S.plan.gaps.length)throw Error('أكمل المطابقة والتأكيد واحفظ المسودة أولًا');if(confirm('اعتماد الجدول رسميًا وإتاحته للمستخدمين وتفعيل التذكيرات؟')){await api('publish',{rev:A.rev,live:A.live.rev,confirm:true});await refresh()}}
+actions.publish=async()=>{if(dirty||!S.confirmed||S.plan.gaps.length)throw Error('أكمل المطابقة والتأكيد واحفظ المسودة أولًا');if(A.referenceChanges&&!confirm('تختلف هذه النسخة عن مرجع PDF. هل راجعت كل الفروق وتريد متابعة اعتماد مسودة الإدارة؟'))return;if(confirm('هل تريد نشر مسودة الإدارة وتوزيع القاعات وإتاحة التعيينات الشخصية وتفعيل التذكيرات؟')){await api('publish',{rev:A.rev,live:A.live.rev,confirm:true});await refresh()}}
 const payload=()=>({...S,plan:undefined})
 actions.preview=async()=>{
  let v=await api('preview',{value:payload(),rev:A.rev})
