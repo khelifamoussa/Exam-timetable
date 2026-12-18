@@ -55,6 +55,6 @@ if(role!=='student'){
  summary.id='publication';summary.setAttribute('role','status');summary.textContent=pendingLabel
  $('header').after(summary)
  api('public').then(data=>{
-  summary.textContent=portalWords.schedule+' · '+(data.approved?publishedLabel:updatingLabel)+'  —  '+(data.approved?t('نُشر توزيع القاعات.','Salles publiées.','Rooms published.'):waitingRooms())
+  summary.textContent=portalWords.schedule+' · '+(data.status==='published'?publishedLabel:updatingLabel)+'  —  '+(data.approved?t('نُشر توزيع القاعات.','Salles publiées.','Rooms published.'):waitingRooms())
  }).catch(()=>summary.textContent=unavailableLabel)
 }

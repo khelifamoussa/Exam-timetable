@@ -32,7 +32,7 @@ const sandboxStore={getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v
         s=s.replace("if(!inLab){\ntoken=",read('tests/review-mode.js')+"\nif(!inLab){\ntoken=")
         s=s.replace("function stamp(){","function stamp(){if(gated)return 'PDF · 2027';")
     if name=='orbit.js':
-        s=s.replace("me.preview?btn('login'","false?btn('login'")
+        s=s.replace("me.preview&&me.approved?btn('login'","false?btn('login'")
     if name=='programme.js':
         s=re.sub('src="field-1100.webp" srcset="[^"]+"','src="'+data('field-1100.webp')+'"',s)
     s=s.replace('sessionStorage','sandboxStore').replace('localStorage','sandboxStore')

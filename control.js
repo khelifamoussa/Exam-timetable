@@ -90,10 +90,10 @@ function compareReference(){
  return differences.length?`<details class="referenceCompare"><summary>${title} · ${differences.length}</summary>${table([t('المقياس','Module','Module'),'PDF',t('مسودة الإدارة','Brouillon','Admin draft')],differences)}</details>`:''
 }
 function render(){
- main.innerHTML=`<div class="row spread"><div class="row"><h1>إدارة دورة جانفي</h1>${A.role==='owner'?btn('lab','تجربة المنصة','primary noprint'):''}</div><div class="row"><b class="tag warn">مسودة داخلية # ${A.rev} ${dirty?' • تغييرات محلية':''}</b><span class="tag">${A.live.approved?approved:draft}</span></div></div>
+ main.innerHTML=`<div class="row spread"><div class="row"><h1>إدارة دورة جانفي</h1>${A.role==='owner'?btn('lab','تجربة المنصة','primary noprint'):''}</div><div class="row"><b class="tag warn">مسودة داخلية # ${A.rev} ${dirty?' • تغييرات محلية':''}</b><span class="tag">${A.schedulePublished||A.live.approved?approved:draft}</span></div></div>
  <div class="row noprint">${Object.entries(tabs).map(([k,v])=>btn('tab',v,tab===k?'active':'',k)).join('')}</div>
- <section class="panel"><div class="row">${btn('student','＋ إضافة طالب','primary')}${btn('preview','فحص وإعادة التوزيع','light')}${btn('reload','إعادة التحميل')}${!dirty?btn('publish','اعتماد ونشر النسخة','light'):''}<small>${A.role==='owner'?'المالك':'رئيس القسم'} • تظهر نتائج آخر حفظ إلى حين إعادة الفحص.</small></div></section>
- <section role="status" class="adminStatus">${A.live.approved?'برنامج منشور · توزيع القاعات منشور':'برنامج قيد المراجعة · توزيع القاعات غير منشور'}${!A.live.approved&&A.referenceChanges?' · مسودة الإدارة تختلف عن جدول PDF، راجع المواعيد قبل الاعتماد.':''}</section>${compareReference()}<section id="tab">${panels[tab]()}</section>`
+ <section class="panel"><div class="row">${btn('student','＋ إضافة طالب','primary')}${btn('preview','فحص وإعادة التوزيع','light')}${btn('reload','إعادة التحميل')}${!dirty?btn('publish','نشر المسودة مع توزيع القاعات','light'):''}<small>${A.role==='owner'?'المالك':'رئيس القسم'} • تظهر نتائج آخر حفظ إلى حين إعادة الفحص.</small></div></section>
+ <section role="status" class="adminStatus">${A.live.approved?'برنامج منشور · توزيع القاعات منشور':A.schedulePublished?'برنامج PDF منشور · توزيع القاعات غير منشور':'برنامج قيد المراجعة · توزيع القاعات غير منشور'}${!A.live.approved&&A.referenceChanges?' · مسودة الإدارة تختلف عن جدول PDF، راجع المواعيد قبل الاعتماد.':''}</section>${compareReference()}<section id="tab">${panels[tab]()}</section>`
 }
 actions.tab=i=>{tab=i;render()}
 actions.reload=()=>{if(!dirty||confirm('تجاهل التعديلات المحلية؟'))return refresh()}
@@ -129,7 +129,7 @@ actions.copy=async()=>{await navigator.clipboard.writeText($('dialog input').val
 forms.policy=f=>{S.confirmed=!!f.ok;S.grace=f.rule==='grace';changed()}
 forms.head=async f=>{if(confirm('هل تحققت شخصيًا من ملكية بريد رئيس القسم؟ الربط ثابت.')){await api('head',f);await refresh()}}
 forms.restore=async f=>{if(confirm('استرجاع النسخة مع التحقق من القيود؟')){await api('restore',{rev:A.rev,version:+f.version});await refresh()}}
-actions.publish=async()=>{if(dirty||!S.confirmed||S.plan.gaps.length)throw Error('أكمل المطابقة والتأكيد واحفظ المسودة أولًا');if(A.referenceChanges&&!confirm('تختلف هذه النسخة عن مرجع PDF. هل راجعت كل الفروق وتريد متابعة اعتماد مسودة الإدارة؟'))return;if(confirm('اعتماد الجدول رسميًا وإتاحته للمستخدمين وتفعيل التذكيرات؟')){await api('publish',{rev:A.rev,live:A.live.rev,confirm:true});await refresh()}}
+actions.publish=async()=>{if(dirty||!S.confirmed||S.plan.gaps.length)throw Error('أكمل المطابقة والتأكيد واحفظ المسودة أولًا');if(A.referenceChanges&&!confirm('تختلف هذه النسخة عن مرجع PDF. هل راجعت كل الفروق وتريد متابعة اعتماد مسودة الإدارة؟'))return;if(confirm('هل تريد نشر مسودة الإدارة وتوزيع القاعات وإتاحة التعيينات الشخصية وتفعيل التذكيرات؟')){await api('publish',{rev:A.rev,live:A.live.rev,confirm:true});await refresh()}}
 const payload=()=>({...S,plan:undefined})
 actions.preview=async()=>{
  let v=await api('preview',{value:payload(),rev:A.rev})

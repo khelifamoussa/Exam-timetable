@@ -18,7 +18,7 @@ const programme=(()=>{
  let criteria={level:initial.split('-')[0],track:initial.split('-')[1]||'',day:/^\d{1,2}$/.test(param.get('day'))?param.get('day'):'',search:''}
  let fetchingInfo=null,catalog=null,meta=null,failed=false,lastRead=0,timer=0
  const root=()=>location.hash==='#schedule'?'schedule':location.hash==='#student'?'student':'home'
- const scheduled=()=>meta?.approved===true&&meta.status==='published'&&!failed
+ const scheduled=()=>meta?.status==='published'&&!failed
  const liveBadge=()=>`<span class="signal ${scheduled()?'released':''}">${failed?t('دون اتصال','Hors ligne','Offline'):!meta?pendingLabel:scheduled()?publishedLabel:meta.status==='postponed'?t('مؤجل','Reporté','Postponed'):updatingLabel}</span>`
  function notice(){
   const copy=failed?unavailableLabel:meta?.approved?t('توزيع القاعات متاح في فضاء الطالب بعد التحقق.','Consultez votre salle dans votre espace après vérification.','View your room in the student area after verification.'):meta?waitingRooms():pendingLabel

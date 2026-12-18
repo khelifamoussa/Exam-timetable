@@ -10,7 +10,8 @@ const dayNow=()=>Math.floor((now()-Date.parse('2027-01-01T00:00:00+01:00'))/8640
 const list=()=>me?me.mine:gated?[]:pub.exams
 const find=id=>list().find(e=>e.id===id)
 const status=()=>me||pub
-const state=()=>inLab?'<span class="tag warn">تجربة خاصة • مسودة غير معتمدة</span>':`<span class="tag ${status().approved?'good':'warn'}">${status().approved?approved:draft}</span>`
+const scheduleReady=()=>status().schedulePublished===true||status().approved===true
+const state=()=>inLab?'<span class="tag warn">تجربة خاصة • مسودة غير معتمدة</span>':`<span class="tag ${scheduleReady()?'good':'warn'}">${scheduleReady()?approved:draft}</span>`
 const rooms=e=>e.room?room(e.room):gated?'':(e.r||[]).filter(r=>!filter||!r[1]||r[1]===filter).map(([n])=>n).join(' · ')
 const labels=e=>e.c.join(' / ')
 const showName=e=>`<h3 dir="ltr">${esc(e.m)}</h3>${lang?'':`<div class="muted">${esc(e.ar)}</div>`}`
@@ -19,7 +20,7 @@ const filtered=()=>list().filter(e=>(me||!filter||e.c.includes(filter))&&matches
 const soon=es=>es.find(e=>time(e,'b')>now())||es[0]
 const leads=()=>[1440,120,30].filter(n=>sessionStorage.getItem(key+'lead'+n)!=='0')
 function countdown(e){
- if(gated&&(!me?.approved||time(e)<=now()))return ""
+ if(gated&&(!scheduleReady()||time(e)<=now()))return ""
  let sec=Math.ceil((time(e)-now())/1000)
  if(sec<=0)return time(e,'b')>now()?t('جارٍ الآن','En cours','In progress'):t('انتهى','Terminé','Ended')
  return (e.d===dayNow()?t('اليوم','Aujourd’hui','Today'):t('القادم','À venir','Upcoming'))+' · '+(sec>=86400?Math.floor(sec/86400)+t(' يوم ',' j ',' d '):'')+String(Math.floor(sec/3600)%24).padStart(2,'0')+':'+String(Math.floor(sec/60)%60).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')
@@ -104,7 +105,7 @@ function selectModule(k){
 }
 actions.tool=k=>{
  if(gated&&k==="rooms"&&!available())return roomGuide()
- if(gated&&k==='timer'&&(!me?.approved||!me.mine.some(x=>time(x)>now())))return modal(toolNames().timer,me?.approved?t('لا يوجد موعد قادم.','Aucun examen à venir.','No upcoming exam.'):t('يظهر العد التنازلي بعد اعتماد المواعيد.','Après validation.','Available after approval.'))
+ if(gated&&k==='timer'&&(!scheduleReady()||!me.mine.some(x=>time(x)>now())))return modal(toolNames().timer,scheduleReady()?t('لا يوجد موعد قادم.','Aucun examen à venir.','No upcoming exam.'):t('يظهر العد التنازلي بعد اعتماد المواعيد.','Après validation.','Available after approval.'))
  const title=toolNames()[k],es=filtered(),e=(selected?soon(es.filter(item=>item.d===selected)):null)||soon(es)
  if(k==='settings')return actions.prefs()
  if(k==='profile')return me?modal(title,`<h3>${esc(me.name)}</h3><p>${esc([me.reg,levels[me.c],me.track,me.group].filter(Boolean).join(' • '))}</p>${state()}`):actions.login()
@@ -160,7 +161,7 @@ Object.assign(actions,{
 })
 forms.request=async f=>{await api('request',{...f,rev:me.rev});dlg.close();note(t('سُجّل الطلب','Demande enregistrée','Request received'))}
 function say(v){if(!window.speechSynthesis)return note(v);actions.stop();let a=new SpeechSynthesisUtterance(v);a.lang=['ar-DZ','fr-FR','en-GB'][lang];speechSynthesis.speak(a)}
-function speech(e){return [inLab?'تجربة خاصة. مسودة غير معتمدة':status().approved?approved:draft,lang?e.m:e.ar,date(e.d),e.a,e.b,e.room?room(e.room):gated?roomHint():t('قاعات المستوى','Salles','Group rooms')+' '+rooms(e)].join('، ')}
+function speech(e){return [inLab?'تجربة خاصة. مسودة غير معتمدة':scheduleReady()?approved:draft,lang?e.m:e.ar,date(e.d),e.a,e.b,e.room?room(e.room):gated?roomHint():t('قاعات المستوى','Salles','Group rooms')+' '+rooms(e)].join('، ')}
 function access(){return `<p>${t('استخدم رمز التفعيل الفردي الذي تسلّمته من القسم بعد التحقق من هويتك. الرمز صالح مرة واحدة.','Utilisez votre code personnel à usage unique fourni par le département.','Use the one-time code issued by the department after identity verification.')}</p>`+form('activate',t('تفعيل حسابي','Activer','Activate'),(student?input('name',t('الاسم واللقب','Nom complet','Full name'),'','autocomplete="off"')+input('reg',t('رقم التسجيل','Matricule','Registration number'),'','inputmode="numeric" dir="ltr" autocomplete="off"')+`<div class="row">${btn('dictate',t('إملاء صوتي','Dicter','Dictate'),'light')}${btn('halt',lineIcon('stop',16)+t('إيقاف','Arrêter','Stop'))}${btn('erase',t('مسح','Effacer','Clear'))}<span id="mic"></span></div>`:'')+input('code',t('رمز التفعيل','Code','Activation code'),'','required type="password" autocomplete="one-time-code" dir="ltr"')+check('trusted',t('حفظ الجلسة على جهازي الشخصي','Appareil personnel','Remember on my personal device')))+`<small>${t('إلغاء الربط أو تغيير الجهاز يتطلب رمزًا جديدًا.','Un nouveau code est nécessaire après déconnexion.','Signing out requires a new code.')}</small>`}
 actions.login=()=>{
  if(gated&&!me)return actions.enterStudent()

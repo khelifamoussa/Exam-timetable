@@ -17,7 +17,7 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
    if(!r.request().url().includes('/functions/v1/ee-january-27'))return r.abort()
    const b=r.request().postDataJSON()
    const now=Date.parse('2026-12-18T09:00:00Z')
-   const meta={approved:released,rev:released?2:1,source:'pdf',status:released?'published':'updating',next:released?now+3000:null}
+   const meta={approved:released,rev:released?2:1,source:'pdf',status:'published',schedulePublished:true,next:released?now+3000:now+1800000}
    const result=b.action==='lookup'?(b.reg==='00001234'&&b.name==='Test User'?{...meta,status:'ok',reg:b.reg,name:b.name,c:'M1',mine:[exams[0]]}:{status:'unknown'}):b.action==='me'?{...meta,c:'M1',reg:'00001234',name:'Test User',mine:[{...exams[0],room:'TEST-ROOM'}]}:{...meta,exams:b.action==='catalog'?exams:[]}
    return r.fulfill({json:{result,now},headers:{'access-control-allow-origin':'*'}})
   })
@@ -33,7 +33,8 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
    await p.goto(url+'?lang='+language)
    await shot('home')
    assert.equal(await p.locator('html').getAttribute('dir'),language==='ar'?'rtl':'ltr')
-   assert(await p.locator('#countdownLine').isHidden())
+   await p.waitForSelector('#countdownLine')
+   assert((await p.innerText('.roomNews')).includes(language==='ar'?'لاحقًا':'later'))
    if(width<1000){
     await p.click('.miniMenu');await p.waitForSelector('#campusLinks.expanded')
     await p.keyboard.press('Escape');assert(await p.locator('#campusLinks').isHidden())
@@ -57,6 +58,8 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
    await p.fill('#identify input[name=reg]','٠٠٠٠١٢٣٤')
    await p.click('.enter');await p.waitForSelector('.myRecord')
    await shot('account')
+   assert.equal(await p.locator('main [data-a=login]').count(),0)
+   await p.waitForSelector('.next [data-count]')
    assert(!(await p.innerText('body')).includes('TEST-ROOM'))
    await p.fill('#search','nope');assert.equal(await p.locator('article.exam').count(),0)
    await p.fill('#search','Computing');await p.click('article [data-a=detail]')
