@@ -1,0 +1,88 @@
+name: EE published page verification
+on:
+  push:
+    branches: [feature/ee-spring-review-2027]
+    paths: ['.github/workflows/check-ee-published.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Check public schedule and blank student form
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --prefix /tmp/check playwright-core@1.56.1
+          mkdir -p /tmp/official
+          node <<'JS'
+          const {chromium}=require('/tmp/check/node_modules/playwright-core')
+          const assert=require('node:assert/strict')
+          const hash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex')
+          const url='https://khelifamoussa.github.io/Exam-timetable/'
+          ;(async()=>{
+           const b=await chromium.launch({channel:'chrome'})
+           const errors=[]
+           for(const [width,height,lang] of [[1366,900,'ar'],[390,844,'en'],[360,800,'ar']]){
+            const p=await b.newPage({viewport:{width,height},reducedMotion:'reduce',hasTouch:width<500})
+            p.setDefaultTimeout(12500)
+            p.on('pageerror',e=>errors.push(e.name))
+            const target=url+(lang==='en'?'?lang=en':'')
+            for(let i=0;i<24;i++){
+             const resp=await p.goto(target+(i?(lang==='en'?'&':'?')+'revision=64&check='+i:''),{waitUntil:'domcontentloaded'})
+             if(resp.ok()&&await p.locator('script[src*="depth.js?v=64"]').count())break
+             await p.waitForTimeout(5000)
+            }
+            await p.waitForSelector('.signal.released')
+            await p.waitForSelector('#countdownLine')
+            await p.waitForFunction(()=>document.querySelector('.flux img')?.naturalWidth>0)
+            assert.equal(await p.locator('.flux>*').count(),8)
+            assert((await p.innerText('.roomNews')).includes(lang==='ar'?'لاحقًا':'later'))
+            assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+            const shot=async page=>{await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:'/tmp/official/'+page+width+'.png'})}
+            await shot('home')
+            const catalog=p.waitForResponse(r=>r.request().method()==='POST'&&r.request().postDataJSON()?.action==='catalog')
+            await p.click('.welcomeButtons a')
+            const data=(await (await catalog).json()).result
+            assert(data.approved===false&&data.schedulePublished===true&&data.status==='published'&&data.source==='pdf')
+            assert.equal(data.exams.length,42)
+            assert(data.exams.every(x=>Object.keys(x).sort().join()==='a,ar,b,c,d,id,m'))
+            assert.equal(hash(data.exams.map(e=>[e.id,e.d,e.a,e.b,e.m,e.c])),'7170d0f9c329e3cdee33dff0a09be0526c77f85902aaac055dbaea683cac47d3')
+            await p.waitForSelector('.moduleBtn')
+            assert.equal(await p.locator('tbody tr').count(),42)
+            await p.fill('#criteria input','Python')
+            assert.equal(await p.locator('tbody tr').count(),2)
+            await shot('python')
+            console.log('PASS',width,'42 PDF entries verified, rooms withheld, 2 Python dates, countdown and gallery')
+            await p.click('.signIn')
+            await p.waitForSelector('#identify')
+            assert.equal(await p.locator('#identify input').count(),2)
+            assert.equal(await p.locator('form#signup').count(),0)
+            await shot('login')
+            if(width===1366){
+             await p.fill('#identify input[name=name]','EE Interface Check')
+             await p.fill('#identify input[name=reg]','0000000000000000000000000')
+             const lookup=p.waitForResponse(r=>r.request().method()==='POST'&&r.request().postDataJSON()?.action==='lookup')
+             await p.click('#identify .enter')
+             const result=(await (await lookup).json()).result
+             assert(result?.status==='unknown'&&Object.keys(result).length===1)
+             await p.waitForSelector('#feedback:not(:empty)')
+             console.log('PASS invalid synthetic pair rejected privately')
+             for(const path of ['admin/','faculty/','secretariat/']){
+              await p.goto(url+path)
+              await p.waitForSelector(path==='admin/'?'#signin':'#activate')
+              await p.waitForFunction(()=>document.querySelector('#publication')?.textContent.includes('لاحقًا'))
+              console.log('PASS',path)
+             }
+            }
+            await p.close()
+           }
+           assert.equal(errors.length,0)
+           await b.close()
+          })().catch(e=>{console.error(e.message.slice(0,350),e.stack.split('\n').filter(x=>x.includes('[stdin]')));process.exit(1)})
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-views
+          path: /tmp/official
+          retention-days: 5
