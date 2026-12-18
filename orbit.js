@@ -1,55 +1,72 @@
 'use strict'
-const roomHint=()=>me?.approved?t('فعّل حسابك برمز القسم لعرض قاعتك فقط.','Activez votre compte pour voir votre salle.','Activate your account to see your room.'):t('ستظهر قاعتك بعد اعتماد التوزيع وتفعيل حسابك.','Votre salle sera visible après validation et activation.','Your room will appear after approval and account activation.')
+const roomHint=()=>me?.approved?t('استخدم رمز القسم للاطلاع على قاعتك.','Activez votre compte pour voir votre salle.','Activate your account to view your room.'):waitingRooms()
 const roomGuide=()=>modal(t('قاعتي','Ma salle','My room'),state()+'<p>'+roomHint()+'</p>'+(token?'':btn('login',t('استخدام رمز القسم','Code du département','Use department code'),'primary')))
-let lookupMode='reg',polling=false
-const enterText=()=>t('عرض جدولي','Afficher mon planning','View my schedule')
-const regTitle=()=>t('رقم التسجيل','Matricule','Registration number')
-const nameTitle=()=>t('الاسم واللقب','Nom et prénom','Full name')
-function gate(){
- const reg=lookupMode==='reg'
- return `<section class="pane entry">
- <div class="row spread"><span class="session">${lineIcon('calendar',18)}${monthLabel}</span><span id="draftTag">${online?state():''}</span></div>
- <h1>${t('بوابة الاختبارات','Portail des examens','Exam portal')}</h1>
- <p>${t('اختر طريقة الدخول للاطّلاع على مواعيد اختباراتك.','Identifiez-vous pour consulter vos horaires.','Choose how to find your exam schedule.')}</p>
- <div class="methods">${['reg','name'].map(k=>btn('method',lineIcon(k==='reg'?'bookmark':'profile',18)+(k==='reg'?regTitle():nameTitle()),k===lookupMode?'chosen':'',k)).join('')}</div>
- <form id="identify" autocomplete="off">
- ${reg?input('reg',regTitle(),'','required dir="ltr" inputmode="numeric" maxlength="25" placeholder="••••••••••"'):input('first',t('الاسم','Prénom','First name'),'','required maxlength="72" dir="auto"')+input('last',t('اللقب','Nom','Last name'),'','required maxlength="72" dir="auto"')}
- <div id="feedback" role="alert"></div>
- <button class="primary enter">${enterText()}${lineIcon(lang?'right':'left')}</button></form>
- <div class="utility">${btn('help',t('مساعدة في الدخول','Aide','Sign-in help'),'thin')}${btn('login',t('لديّ رمز تفعيل','Code d’activation','Use activation code'),'thin')}</div>
- </section>`
+const signLabel=()=>t('عرض جدولي','Afficher mon planning','View my schedule')
+let attempt=0
+function identify(){
+ const message=t('أدخل الاسم واللقب كما في قائمة القسم، ورقم التسجيل كاملًا.','Saisissez le nom complet et le matricule figurant sur la liste.','Enter your full name as listed by the department and your complete registration number.')
+ modal(portalWords.student,`<form id="identify" autocomplete="off">
+  <p>${message}</p>
+  ${input('name',t('الاسم واللقب','Nom et prénom','Full name'),'','required maxlength="150" dir="auto" autocomplete="off"')}
+  ${input('reg',t('رقم التسجيل','Matricule','Registration number'),'','required maxlength="25" inputmode="numeric" dir="ltr" autocomplete="off"')}
+  <div class="row">${btn('dictate',lineIcon('mic',17)+t('إملاء صوتي','Dicter','Dictate'),'thin')}${btn('halt',lineIcon('stop',16)+t('إيقاف','Arrêter','Stop'),'thin')}<span id="mic"></span></div>
+  <div role="alert" id="feedback"></div>
+  <button class="primary enter">${signLabel()}${lineIcon(lang?'right':'left')}</button>
+ </form>`)
+ $('#identify input').focus({preventScroll:true})
 }
-actions.help=()=>modal(t('مساعدة في الدخول','Aide','Help'),'<p>'+t('أدخل رقم التسجيل كاملًا بما فيه الأصفار الأولى، أو اكتب اسمك ولقبك كما في قائمة القسم بالعربية أو بالحروف اللاتينية. إذا تشابهت الأسماء، استعمل رقم التسجيل.','Saisissez le matricule complet, zéros inclus, ou les nom et prénom de la liste en arabe ou en caractères latins. En cas d’homonymie, utilisez le matricule.','Enter your full registration number including leading zeros, or your first and last names as listed in Arabic or Latin script. For duplicate names, use the number.')+'</p><p>'+roomHint()+'</p>')
-actions.method=k=>{lookupMode=k;draw();$('#identify input').focus({preventScroll:true})}
+actions.enterStudent=()=>{
+ if(me||token){
+  if(dlg.open)dlg.close()
+  if(programme.root()!=='student')location.hash='student'
+  else if(!me)sync(true)
+  else window.scrollTo(0,0)
+ }else identify()
+}
 forms.identify=async(f,form)=>{
- const reg=lookupMode==='reg',query=reg?digits(f.reg).replace(/\s/g,''):[f.first.trim(),f.last.trim()].join(' ')
- const feedback=$('#feedback'),submit=$('.enter')
- if(reg?!/^\d{4,25}$/.test(query):(!f.first.trim()||!f.last.trim())){feedback.textContent=t('تحقق من البيانات المدخلة.','Vérifiez les champs.','Check the fields.');return}
- feedback.textContent='';submit.textContent=t('جارٍ التحقق…','Vérification…','Checking…')
+ if(form.getAttribute('aria-busy')==='true')return
+ const reg=digits(f.reg).replace(/\s/g,''),name=f.name.trim(),feedback=$('#feedback'),submit=$('.enter',form)
+ if(!/^\d{4,25}$/.test(reg)||!name){feedback.textContent=t('أدخل الاسم الكامل ورقم التسجيل بالأرقام.','Vérifiez vos deux champs.','Enter a full name and a numeric registration number.');return}
+ const id=++attempt
+ form.setAttribute('aria-busy','true');feedback.textContent='';submit.textContent=pendingLabel
  try{
-  const data=await api('lookup',{query})
-  if(!form.isConnected||token||dlg.open)return
-  if(data.status!=='ok'){
-   feedback.textContent=data.status==='pending'?t('قائمة الطلبة في انتظار التفعيل من القسم.','Liste en attente.','Student list pending.'):data.status==='ambiguous'?t('تشابه أسماء. استعمل رقم التسجيل.','Homonymes. Utilisez le matricule.','Multiple matches. Use your registration number.'):t('لم نجد تطابقًا. راجع بياناتك أو تواصل مع أمانة القسم.','Aucun résultat. Vérifiez vos données ou contactez le secrétariat.','No match. Check your details or contact the department.')
+  const data=await api('lookup',{name,reg})
+  if(!form.isConnected||!dlg.open||id!==attempt||token)return
+  if(data.status!=='ok'||data.reg!==reg||!data.name||!Object.hasOwn(levels,data.c)){
+   feedback.textContent=t('تعذّر التحقق. راجع تهجئة الاسم واللقب ورقم التسجيل، ثم أعد المحاولة.','Vérifiez le nom complet et le matricule.','Could not verify those details. Check your full name and registration number.')
    return
   }
-  online=true;filter='';q='';selected=0;view='list'
-  me={approved:data.approved,rev:data.rev,preview:true,mine:data.mine.map(({id,m,ar,a,b,d,c})=>({id,m,ar,a,b,d,c}))}
-  form.reset();draw();scrollTo(0,0);$('main h1').focus({preventScroll:true})
- }catch(e){feedback.textContent=e instanceof TypeError?t('تعذر الاتصال. أعد المحاولة.','Connexion impossible.','Connection failed.'):e.message}
- finally{submit.innerHTML=enterText()+lineIcon(lang?'right':'left')}
+  filter='';selected=0;view='list';q='';online=true
+  me={approved:data.approved===true,rev:data.rev,preview:true,name:data.name,reg:data.reg,c:data.c,track:data.track,mine:data.mine.map(({id,m,ar,a,b,d,c})=>({id,m,ar,a,b,d,c}))}
+  form.reset();dlg.close();history.replaceState(null,'','#student');draw()
+  scrollTo(0,0);$('main h1')?.focus({preventScroll:true})
+  note(t('تم التحقق من بياناتك.','Identité vérifiée.','Your details matched.'))
+ }catch(e){feedback.textContent=e.status===429?t('محاولات متكررة. أعد المحاولة بعد دقيقة.','Réessayez dans une minute.','Try again in a minute.'):unavailableLabel}
+ finally{form.removeAttribute('aria-busy');submit.textContent=signLabel()}
 }
-async function checkRevision(){
- if(polling)return
- polling=true
- try{
-  const data=await api('public')
-  if(token)return
-  pub={approved:data.approved,rev:data.rev,exams:[]};online=true
-  if($('#draftTag'))$('#draftTag').innerHTML=state()
-  if(me?.preview&&data.rev>me.rev){forget();note(t('تغير البرنامج. أعد الدخول للاطلاع على النسخة الجديدة.','Planning modifié. Reconnectez-vous.','Schedule changed. Sign in again.'))}
- }catch{online=false}
- finally{polling=false;if($('#sync'))$('#sync').textContent=stamp()}
+function checkRevision(){return programme.fetchInfo()}
+function openProgramme(){
+ if(dlg.open)dlg.close()
+ draw();scrollTo(0,0)
+ if(!me&&programme.root()==='student'&&!token)identify()
+ else $('main h1')?.focus({preventScroll:true})
+ programme.fetchInfo()
+}
+addEventListener('hashchange',openProgramme)
+function studentShell(){
+ const target=programme.root()
+ const personal=target==='student'&&!!me
+ document.body.classList.toggle('inside',personal)
+ document.body.classList.toggle('browsing',target==='schedule')
+ shell(!!me)
+ if(personal)return true
+ if(target==='schedule')programme.showSchedule()
+ else if(target==='student'&&token)main.innerHTML=`<div class="noResults" role="status">${online?pendingLabel:t('مزامنة الحساب','Synchronisation','Syncing account')} ${btn('retry',t('إعادة المحاولة','Réessayer','Retry'),'light')}</div>`
+ else programme.home()
+ return false
+}
+function identityInfo(){
+ return `<div class="myRecord">${[[t('الاسم واللقب','Nom complet','Full name'),me.name],[t('رقم التسجيل','Matricule','Registration number'),me.reg],[t('المستوى','Niveau','Level'),me.c.split('-')[0]],[t('التخصص','Spécialité','Specialisation'),me.track||levels[me.c]]].map(([l,v])=>`<div><small>${l}</small><bdi>${esc(v)}</bdi></div>`).join('')}</div>`
 }
 function orbitCard(e){
  return `<article class="exam"><div class="row spread"><strong>${date(e.d)}</strong><b class="tag">${period(e)}</b></div>${showName(e)}
@@ -57,22 +74,20 @@ function orbitCard(e){
  <div class="row noprint">${btn('detail',t('التفاصيل','Détails','Details'),'light',e.id)}${btn('speak',lineIcon('speaker',17)+t('استماع','Écouter','Listen'),'thin',e.id)}${btn('stop',lineIcon('stop',15)+t('إيقاف','Arrêter','Stop'),'thin')}</div></article>`
 }
 function drawOrbit(){
- shell(!!me)
- $('header [data-a=login]')?.remove()
- document.body.classList.toggle('inside',!!me)
- if(!me){main.innerHTML=token?`<section class="pane entry"><h1>${enterText()}</h1>${btn('retry',t('مزامنة حسابي','Synchroniser','Sync my account'),'primary')}</section>`:gate();return}
+ if(!studentShell())return
  const a=filtered(),dates=[...new Set(a.map(x=>x.d))],d=selected||soon(a)?.d
  const shown=a.filter(e=>view==='week'?e.d>=d&&e.d<d+7:!selected||e.d===selected)
- const first=soon(shown)
+ const first=shown.find(x=>time(x,'b')>now())||shown[0]
  main.innerHTML=`<div class="flight"><section class="pane next">
  <div class="row spread"><span class="session">${lineIcon('calendar')}${monthLabel}</span>${state()}</div>
  <h1 tabindex="-1">${t('جدول اختباراتي','Mes examens','My exams')}</h1>
- ${me.name?`<p>${esc(me.name)} · ${esc(levels[me.c])}</p>`:''}
+ ${identityInfo()}
  ${first?`<div class="row spread"><strong>${date(first.d)}</strong>${period(first)}</div>${showName(first)}<div class="row">${clockBox(first)}${btn('detail',t('التفاصيل','Détails','Details'),'thin',first.id)}</div>`:''}
  <div class="guidance">${lineIcon('pin')}${first?.room?btn('map',esc(room(first.room))+' · '+t('توجيه','Plan','Directions'),'light',first.id):first?roomHint():t('لا توجد مواعيد مطابقة.','Aucun résultat.','No matches.')}</div>
  <div class="row noprint">${btn('browse',t('عرض المواعيد','Voir les dates','See dates')+lineIcon('calendar',17),'primary')}${me.preview?btn('login',t('رمز التفعيل','Activation','Activate'),'light'):''}</div>
  </section></div>${dockBar()}<div class="pane roster">${selectionArea(a,shown,dates)}</div>`
  bindDock()
+ if(!me.approved)for(const el of all('[data-i=timer]'))el.setAttribute('aria-label',t('العد التنازلي بعد الاعتماد','Après validation','Countdown after approval'))
  const search=$('#search')
  search.oninput=()=>{q=search.value;selected=0;view='list';let pos=search.selectionStart;draw();$('#search').focus({preventScroll:true});$('#search').setSelectionRange(pos,pos)}
  $('.tools [data-a=print]').setAttribute('aria-label',t('طباعة','Imprimer','Print'))
@@ -81,15 +96,3 @@ function drawOrbit(){
 }
 actions.retry=()=>sync(true)
 
-document.addEventListener('pointermove',event=>{
- if(quiet||dlg.open||event.pointerType!=='mouse')return
- const x=event.clientX,y=event.clientY,scene=$('.atrium')
- scene.style.setProperty('--scene-x',(x/innerWidth-.5)*12+'px')
- scene.style.setProperty('--scene-y',(y/innerHeight-.5)*8+'px')
- const panel=event.target.closest('.next,.entry')
- if(panel){
-  const r=panel.getBoundingClientRect()
-  panel.style.setProperty('--glint-x',x-r.left+'px')
-  panel.style.setProperty('--glint-y',y-r.top+'px')
- }
-},{passive:true})

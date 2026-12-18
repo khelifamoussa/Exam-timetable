@@ -4,9 +4,9 @@ const service='https://yvxbqeavtdoerfbdjyvo.supabase.co',publishKey='sb_publisha
 const esc=x=>String(x??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]))
 const langs=['ar','fr','en'],param=new URL(location.href).searchParams
 let lang=Math.max(0,langs.indexOf(param.get('lang'))),t=(...v)=>v[lang]||v[0]
-const title={student:t('مفكرة الاختبارات','Calendrier des examens','Exam planner'),faculty:'حراساتي',admin:'إدارة الدورة',secretariat:'أمانة الاختبارات'}[role]
+const title={student:t('مفكرة الاختبارات','Calendrier des examens','Exam planner'),faculty:t('حراساتي','Surveillances','Invigilation'),admin:t('إدارة الدورة','Administration','Administration'),secretariat:t('أمانة الاختبارات','Secrétariat','Secretariat')}[role]
 const levels={'L2':'L2','L3':'L3','M1':t('ماستر 1 • كل التخصصات','M1 • Toutes spécialités','M1 • All tracks'),'M2-I':t('ماستر 2 • إلكتروتقني صناعي','M2 • Électrotechnique industrielle','M2 • Industrial Electrotechnics'),'M2-N':t('ماستر 2 • شبكات كهربائية','M2 • Réseaux électriques','M2 • Electrical Networks'),'M2-M':t('ماستر 2 • آلات كهربائية','M2 • Machines électriques','M2 • Electrical Machines')}
-const draft='مسودة غير معتمدة'+t('',' · Provisoire',' · Unapproved draft'),approved=t('برنامج معتمد','Approuvé','Approved')
+const draft=t('قيد التحديث','En révision','Updating'),approved=t('برنامج معتمد','Approuvé','Approved')
 const weekdayFormat=new Intl.DateTimeFormat(['ar-DZ','fr-FR','en-GB'][lang],{timeZone:'Africa/Algiers',weekday:'long'})
 const day=d=>weekdayFormat.format(Date.UTC(2027,0,d,12))
 const jan=t('جانفي','janvier','January'),date=d=>day(d)+' '+d+' '+jan
@@ -27,13 +27,22 @@ function note(msg){clearTimeout(noticeTimer);let a=$('aside');(dlg.open?dlg:docu
 function modal(h,x){document.body.append($('aside'));$('aside').hidden=true;dlg.innerHTML=`<div class="row spread"><h2>${esc(h)}</h2>${btn('close','×','close')}</div>${x}`;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 actions.close=()=>dlg.close()
 dlg.onclose=()=>{if(dlg.open)return;window.speechSynthesis?.cancel();stopMic();document.body.append($('aside'));$('aside').hidden=true;dlg.replaceChildren()}
-async function run(el,fn){if(el)el.disabled=true;try{await fn()}catch(e){note(e.message||'تعذر الاتصال')}finally{if(el)el.disabled=false}}
+async function run(el,fn){
+ if(el){el.disabled=true;el.setAttribute('aria-busy','true')}
+ try{await fn()}catch(e){note(e instanceof TypeError?t('تعذّر الاتصال. أعد المحاولة.','Connexion impossible.','Connection failed. Try again.'):e.message)}
+ finally{if(el){el.disabled=false;el.removeAttribute('aria-busy')}}
+}
 document.onclick=e=>{let el=e.target.closest('[data-a]');if(el&&actions[el.dataset.a])run(el,()=>actions[el.dataset.a](el.dataset.i,el))}
 document.onsubmit=e=>{e.preventDefault();let f=e.target;run(e.submitter,()=>forms[f.id](Object.fromEntries(new FormData(f)),f))}
 async function api(action,p={}){
- const start=Date.now(),res=await fetch(service+'/functions/v1/ee-january-27',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',...(jwt?{Authorization:'Bearer '+jwt}:{})},body:JSON.stringify({action,role,token,...p})})
+ const shared=['catalog','public','lookup'].includes(action)
+ const start=Date.now(),res=await fetch(service+'/functions/v1/ee-january-27',{method:'POST',cache:'no-store',...(['lookup','public','catalog','me'].includes(action)&&typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(14000)}:{}),headers:{'Content-Type':'application/json',...(!shared&&jwt?{Authorization:'Bearer '+jwt}:{})},body:JSON.stringify({action,role,...(!shared?{token}:{}),...p})})
  const r=await res.json()
- if(!res.ok||r.error)throw Error(r.error||'تعذّرت المزامنة')
+ if(!res.ok||r.error){
+  const error=Error(r.error||'تعذّرت المزامنة')
+  error.status=res.status
+  throw error
+ }
  synchronized=Date.now();clock=r.now-(start+synchronized)/2
  return r.result
 }

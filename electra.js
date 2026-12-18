@@ -67,7 +67,7 @@ const mountOptics=()=>{if(typeof reactor==='function')reactor($('.optics'))}
 function accountStage(){
  const el=$('main>.login')
  if(!el||$('.gateway')||!['admin','faculty','secretariat'].includes(role))return
- const [label,sub]=({admin:['بوابة الإدارة','إدارة البرنامج والقاعات والحراسات ومتابعة سير الاختبارات.'],faculty:['بوابة الأساتذة','اطّلع على حراساتك الشخصية واستدعائك بعد اعتماد البرنامج.'],secretariat:['بوابة الأمانة','تابع جاهزية القاعات والحضور واستلام الأوراق خلال مناوبتك.']})[role]
+ const [label,sub]=lang===2?({admin:['Administration','Manage the exam timetable, rooms and invigilation.'],faculty:['Faculty area','Check your duties and download your assignment after approval.'],secretariat:['Secretariat','Follow attendance and exam paper collection during your shift.']})[role]:lang===1?({admin:['Administration','Gérez les examens, les salles et les surveillances.'],faculty:['Espace enseignant','Consultez vos surveillances après validation.'],secretariat:['Secrétariat','Suivez les présences et la collecte des copies.']})[role]:({admin:['بوابة الإدارة','إدارة البرنامج والقاعات والحراسات ومتابعة سير الاختبارات.'],faculty:['بوابة الأساتذة','اطّلع على حراساتك الشخصية واستدعائك بعد اعتماد البرنامج.'],secretariat:['بوابة الأمانة','تابع جاهزية القاعات والحضور واستلام الأوراق خلال مناوبتك.']})[role]
  const box=document.createElement('div')
  box.className='gateway'
  box.innerHTML=`<section class="gateInfo"><div class="capLabel">ELECTRA 3D &nbsp; / &nbsp; ${role.toUpperCase()}</div><h2>${label}</h2><p>${sub}</p>${glassStage(role)}</section>`
