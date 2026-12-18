@@ -14,7 +14,7 @@ const publishedLabel=t('منشور','Publié','Published')
 const updatingLabel=t('قيد التحديث','En révision','Updating')
 const pendingLabel=t('جارٍ التحقق…','Vérification…','Checking…')
 const unavailableLabel=t('تعذّر الاتصال. تحقّق من الشبكة وأعد المحاولة.','Connexion impossible. Réessayez.','Connection failed. Check your network and try again.')
-const campusLocation=k=>base+(['faculty','admin','secretariat'].includes(k)?k+'/':'')+(lang?'?lang='+langs[lang]:'')+(['schedule','student','home'].includes(k)?'#'+k:'')
+const campusLocation=k=>role==='student'&&['home','schedule','student'].includes(k)?'#'+k:base+(['faculty','admin','secretariat'].includes(k)?k+'/':'')+(lang?'?lang='+langs[lang]:'')+(['schedule','student','home'].includes(k)?'#'+k:'')
 function campusHeader(signed){
  const n=portalWords,root=role==='student',current=root?location.hash.slice(1)||'home':role
  const nav=['home','schedule','student','faculty','admin'].map(k=>`<a href="${campusLocation(k)}" ${k===current?'aria-current="page"':''} ${root&&k==='student'?'data-a="enterStudent"':''}>${n[k]}</a>`).join('')

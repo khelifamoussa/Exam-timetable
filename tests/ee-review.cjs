@@ -6,7 +6,7 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
  const browser=await chromium.launch({channel:'chrome'})
  const errors=[]
  for(const [width,height,language] of [[1366,860,'ar'],[360,800,'ar'],[390,844,'en'],[1440,900,'en'],[768,990,'ar'],[1210,830,'en']]){
-  const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',hasTouch:width<800})
+  const p=await browser.newPage({viewport:{width,height},reducedMotion:width===390?'no-preference':'reduce',hasTouch:width<800})
   const tag=language+width
   const err=e=>{errors.push(tag+' '+e);console.log('ERR',tag,String(e).slice(0,450))}
   p.setDefaultTimeout(3200)
@@ -68,9 +68,21 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
    released=true
    await p.goto(url+'?lang='+language)
    await p.waitForSelector('#countdownLine')
+   if(width===1366)await p.waitForSelector('#countdownLine',{state:'hidden',timeout:4500})
    await p.evaluate(()=>sessionStorage.setItem('ee27-student','test'))
    await p.reload()
    await p.waitForSelector('.ownRoom')
+   if(width===1366){
+    await p.goto(url+'?lang=en#schedule')
+    await p.waitForSelector('.moduleBtn')
+    await p.route('**/functions/v1/ee-january-27',r=>r.abort())
+    await p.reload()
+    await p.waitForSelector('[data-a=refreshFeed]')
+    await p.unroute('**/functions/v1/ee-january-27')
+    await p.click('[data-a=refreshFeed]')
+    await p.waitForSelector('.moduleBtn')
+    console.log('PASS offline retry and countdown expiry')
+   }
    console.log('PASS',tag,'approved countdown & token')
   }catch(e){err(e.stack);await shot('fail')}
   for(const role of ['admin','faculty','secretariat']){
@@ -83,6 +95,28 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
   }
   await p.close()
  }
+ const offline=await browser.newPage({viewport:{width:390,height:860}})
+ offline.setDefaultTimeout(3500)
+ offline.on('pageerror',e=>{errors.push(e.message);console.log('ERR',e.message)})
+ offline.on('request',r=>{if(/^https?:/.test(r.url())){errors.push('network');console.log('ERR unexpected network')}})
+ const fs=require('node:fs')
+ fs.writeFileSync('/tmp/sample.json',JSON.stringify(exams))
+ require('node:child_process').execFileSync('python3',['tests/build-review.py','/tmp/sample.json','/tmp/preview.html'])
+ await offline.goto('file:///tmp/preview.html')
+ await offline.click('.welcomeButtons a')
+ await offline.waitForSelector('.moduleBtn')
+ assert.equal(await offline.locator('.moduleBtn').count(),4)
+ await offline.click('.signIn')
+ assert(await offline.locator('input[name=name]').isDisabled())
+ await offline.click('button.enter')
+ await offline.waitForSelector('.myRecord')
+ await offline.click('button[data-a=logout]')
+ await offline.waitForSelector('.welcome')
+ await offline.selectOption('#language','en')
+ await offline.waitForSelector('html[dir=ltr] .welcome')
+ assert(await offline.locator('.labArt img').evaluate(el=>el.naturalWidth>0))
+ console.log('PASS offline export, disabled credentials, language, assets, no network')
+ await offline.close()
  await browser.close()
  if(errors.length)process.exitCode=1
 })().catch(e=>{console.log('ERR',String(e));process.exit(1)})

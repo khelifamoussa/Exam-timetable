@@ -14,7 +14,7 @@ const programme=(()=>{
  const reset=t('مسح الفلاتر','Réinitialiser','Clear filters'),allLabel=t('الكل','Tous','All')
  const loading=t('جارٍ تحميل البرنامج…','Chargement du calendrier…','Loading schedule…')
  const retry=t('إعادة المحاولة','Réessayer','Try again')
- const initial=Object.hasOwn(levels,param.get('level'))?param.get('level'):''
+ const initial=param.has('level')&&Object.hasOwn(levels,param.get('level'))?param.get('level'):''
  let criteria={level:initial.split('-')[0],track:initial.split('-')[1]||'',day:/^\d{1,2}$/.test(param.get('day'))?param.get('day'):'',search:''}
  let fetchingInfo=null,catalog=null,meta=null,failed=false,lastRead=0,timer=0
  const root=()=>location.hash==='#schedule'?'schedule':location.hash==='#student'?'student':'home'
@@ -101,7 +101,8 @@ const programme=(()=>{
   }
   target.removeAttribute('aria-busy')
   const {level,track,day:dd,search}=criteria
-  const rows=catalog.filter(e=>(!dd||dd==e.d)&&e.c.some(c=>(!level||c.split('-')[0]===level)&&(!track||c==='M1'||c==='M2-'+track))&&fold(e.m+' '+e.ar).includes(fold(search)))
+  const query=fold(search)
+  const rows=catalog.filter(e=>(!dd||dd==e.d)&&e.c.some(c=>(!level||c.split('-')[0]===level)&&(!track||c==='M1'||c==='M2-'+track))&&fold(e.m+' '+e.ar).includes(query))
   msg.textContent=t('عدد الاختبارات','Examens','Exams')+'  ·  '+rows.length
   print.disabled=!rows.length
   if(!rows.length){
@@ -109,7 +110,7 @@ const programme=(()=>{
    return
   }
   const columns=[t('التاريخ','Date','Date'),t('التوقيت','Horaire','Time'),moduleLabel,levelsLabel,field]
-  target.innerHTML=`<table class="publicTable"><thead><tr>${columns.map(h=>'<th scope="col">'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(e=>{
+  target.innerHTML=`<table class="publicTable" aria-label="${n.schedule}"><thead><tr>${columns.map(h=>'<th scope="col">'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(e=>{
    const code=e.c[0].split('-')[0]
    const trackName=code==='M2'?e.c.map(x=>tracks[x.split('-')[1]]).join(' · '):code==='M1'?t('كل التخصصات','Toutes spécialités','All specialisations'):'—'
    return `<tr><td>${date(e.d)}</td><td>${period(e)}</td><td>${btn('moduleInfo',`<bdi dir="ltr">${esc(e.m)}</bdi>`,'moduleBtn',e.id)}</td><td><bdi class="levelChip">${esc(code)}</bdi></td><td>${esc(trackName)}</td></tr>`
@@ -141,12 +142,12 @@ const programme=(()=>{
    try{
     const info=await api(detail?'catalog':'public')
     if(!['published','updating','postponed'].includes(info.status))throw Error('version')
-    if(meta&&meta.rev!==info.rev){catalog=null;dlg.close();actions.stop()}
+    if(meta&&(meta.rev!==info.rev||meta.status!==info.status)){catalog=null;dlg.close();actions.stop()}
     if(detail)catalog=info.exams.map(({id,d,a,b,c,m,ar})=>({id,d,a,b,c,m,ar}))
     meta=info;lastRead=Date.now()
     if(me?.preview&&me.rev!==info.rev){forget();note(t('تغيّر الجدول. أعد الدخول.','Reconnectez-vous.','The schedule changed. Sign in again.'))}
-    if(!token)online=true
-   }catch{failed=true;catalog=null;meta=null;if(!token)online=false}
+    if(!token){online=true;if(me?.preview&&$('#sync'))$('#sync').textContent=stamp()}
+   }catch{failed=true;catalog=null;meta=null;if(!token){online=false;if(me?.preview&&$('#sync'))$('#sync').textContent=stamp()}}
    finally{fetchingInfo=null;refresh()}
   })()
   return fetchingInfo

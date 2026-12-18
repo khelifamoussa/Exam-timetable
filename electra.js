@@ -76,7 +76,7 @@ function accountStage(){
 const portalMount=new MutationObserver(()=>{accountStage()})
 if(role!=='student')portalMount.observe(main,{childList:true})
 function setDepth(off){
- quiet=off;document.body.classList.toggle('still',off)
+ quiet=off||motionPref.matches;off=quiet;document.body.classList.toggle('still',off)
  try{localStorage.setItem('electra-motion',off?'off':'on')}catch{}
  mountOptics()
  const b=$('[data-a="flat"]');if(b)b.textContent=off?'3D':'2D'
@@ -182,7 +182,7 @@ document.addEventListener('click',e=>{
  if(!b)return
  const a=b.dataset.a
  if(!dlg.open){
-  originIcon=({login:'profile',prefs:'settings',detail:'day',roll:'day',plan:'plan',speak:'voice',pdf:'export',flat:'settings'})[a]||b.dataset.i||a
+  originIcon=({enterStudent:'profile',login:'profile',prefs:'settings',detail:'day',roll:'day',plan:'plan',speak:'voice',pdf:'export',flat:'settings'})[a]||b.dataset.i||a
   if(b.classList.contains('spatial')){
    const rect=b.getBoundingClientRect()
    shiftFrom={x:rect.left+rect.width/2,y:rect.top+rect.height/2}

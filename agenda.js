@@ -36,6 +36,7 @@ function countdownRings(e){
 function updateRings(){
  for(const d of all('[data-rings]')){
   const e=find(d.dataset.rings);if(!e)continue
+  if(gated&&time(e)<=now()){d.remove();continue}
   const seconds=Math.ceil((time(e)-now())/1000),left=Math.max(0,seconds),num=[Math.floor(left/86400),Math.floor(left/3600)%24,Math.floor(left/60)%60,left%60]
   const color=seconds<=0?(time(e,'b')>now()?'#00ac83':'#8b9eb5'):seconds<1800?'#eb5973':seconds<7200?'#fa7839':seconds<86400?'#e99d1a':seconds<259200?'#8057f5':'#1fc6ef'
   d.style.setProperty('--urgency',color)
@@ -59,12 +60,12 @@ function renderHero(first,d,flip){
  ${!me?level:available()?'':`<p>${t('القاعة في انتظار الاعتماد','Affectation en attente','Awaiting approval')}</p>`}
  ${active&&first?`<div class="focusLine"><strong dir="ltr">${esc(first.m)}</strong><div>${date(first.d)} · ${period(first)} ${first.room?' · '+esc(room(first.room)):''}</div></div>`:''}
  ${first?`<div class="zeroHour"><strong>${lineIcon('clock',17)} ${marker}</strong>${countdownRings(first)}</div>`:''}
- ${me?`<div class="row">${available()?btn('alerts',t('التنبيهات','Alertes','Alerts'),'light')+(faculty?btn('pdf',inLab?'معاينة الاستدعاء':'الاستدعاء PDF','primary'):btn('voice',lineIcon('mic')+t('اسأل بالصوت','Parler','Voice'),'primary')):''}</div>`:''}
+ ${me?`<div class="row">${available()?btn('alerts',t('التنبيهات','Alertes','Alerts'),'light')+(faculty?btn('pdf',inLab?'معاينة الاستدعاء':t('الاستدعاء PDF','Convocation PDF','Assignment PDF'),'primary'):btn('voice',lineIcon('mic')+t('اسأل بالصوت','Parler','Voice'),'primary')):''}</div>`:''}
  </div>
  <div class="sceneHero">${glassStage('day',leaf)}<div class="stageNav">${btn('nextDate',lineIcon(lang?'left':'right',17),'prevDate','-1')}${btn('flat',quiet?'3D':'2D','modes')}${btn('nextDate',lineIcon(lang?'right':'left',17),'nextDate','1')}</div></div></section>`
 }
 function selectionArea(a,shown,dates){
- return `<section id="schedule"><div class="scheduleTitle"><div class="row"><h2>${me&&faculty?'برنامج الحراسات':t('برنامج الاختبارات','Calendrier','Exam schedule')}</h2><span class="amount">${shown.length}</span></div>
+ return `<section id="schedule"><div class="scheduleTitle"><div class="row"><h2>${me&&faculty?t('برنامج الحراسات','Surveillance','Invigilation schedule'):t('برنامج الاختبارات','Calendrier','Exam schedule')}</h2><span class="amount">${shown.length}</span></div>
  <div class="row tools"><label class="searchBox">${lineIcon('search',19)}<input aria-label="${t('بحث','Recherche','Search')}" id="search" type="search" placeholder="${t('ابحث عن مقياس أو قاعة…','Module ou salle…','Find a module or room…')}" value="${esc(q)}"></label>
  ${!me?btn('share',lineIcon('share'),'iconBtn'):''}${inLab?'':btn('print',lineIcon('print'),'iconBtn')}</div></div>
  <div class="row spread scheduleTabs"><div class="row">${btn('day',t('الكل','Tout','All'),'list'===view&&!selected?'active':'',0)}${btn('today',t('اليوم','Aujourd’hui','Today'))}${btn('week',t('أسبوع','Semaine','Week'),view==='week'?'active':'')}${inLab&&student?btn('plan',t('خطة المراجعة','Révisions','Study plan'),'light'):''}</div><small>${t('توقيت الجزائر','Heure d’Alger','Algiers time')} · <span id="sync">${stamp()}</span></small></div>
@@ -151,13 +152,13 @@ Object.assign(actions,{
  detail:id=>{let e=find(id);modal(date(e.d),`<div class="stack">${state()}${showName(e)}<h2>${period(e)}</h2>${clockBox(e)}
  ${e.room?`<strong class="room">${esc(room(e.room))}</strong>`:(gated?roomHint():`<p>${t('القاعات حسب المستوى • القاعة الشخصية في انتظار التحقق والاعتماد','Salles du niveau • attribution personnelle après validation','Group rooms • personal allocation requires verification and approval')}<br><bdi>${esc(rooms(e))}</bdi></p>`)}
  <div class="row">${btn('speak',lineIcon('speaker',17)+t('اسمع الموعد','Écouter','Listen'),'primary',id)}${btn('stop',lineIcon('stop',15)+t('إيقاف','Arrêter','Stop'))}</div>
- ${available()?btn('map',t('أين قاعتي؟','Ma salle','Find my room'),'light',id)+btn('ics',inLab?'معاينة التقويم':t('أضف إلى تقويمي','Calendrier','Add to calendar'),'',id)+(faculty?form('request',inLab?'تجربة تسجيل التعذّر': 'إبلاغ الإدارة بالتعذر',input('exam','',id,'type="hidden"')+area('reason','السبب','','required maxlength="300"')):''):''}</div>`)},
+ ${available()?btn('map',t('أين قاعتي؟','Ma salle','Find my room'),'light',id)+btn('ics',inLab?'معاينة التقويم':t('أضف إلى تقويمي','Calendrier','Add to calendar'),'',id)+(faculty?form('request',inLab?'تجربة تسجيل التعذّر': t('إبلاغ الإدارة بالتعذر','Signaler une indisponibilité','Report unavailability'),input('exam','',id,'type="hidden"')+area('reason',t('السبب','Motif','Reason'),'','required maxlength="300"')):''):''}</div>`)},
  map:async id=>{let r=find(id).room,m=await api('map',{room:r});modal(room(r),`<p>${esc(m.text)}</p>${m.url?`<div class="map"><img src="${esc(m.url)}" alt="مخطط القاعة"><i class="pin" style="left:${+m.x}%;top:${+m.y}%"></i></div><a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">تكبير المخطط</a>`:''}`)},
  ics:id=>{const e=find(id),stamp=x=>new Date(x).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),clean=x=>x.replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/[\r\n]+/g,'\\n')
  download(id+'.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//UKMO//EE27//AR','BEGIN:VEVENT','UID:'+role+'-'+id+'@ee.ukmo','SEQUENCE:'+me.rev,'DTSTAMP:'+stamp(now()),'DTSTART:'+stamp(time(e)),'DTEND:'+stamp(time(e,'b')),'SUMMARY:'+clean(e.m),'LOCATION:'+clean(room(e.room)),...leads().flatMap(n=>['BEGIN:VALARM','TRIGGER:-PT'+n+'M','ACTION:DISPLAY','DESCRIPTION:Exam','END:VALARM']),'END:VEVENT','END:VCALENDAR',''].join('\r\n'),'text/calendar')},
  pdf:async()=>{let f=await api('document',{rev:me.rev});download('Convocation-'+me.rev+'.pdf',Uint8Array.from(atob(f.pdf),c=>c.charCodeAt(0)),'application/pdf')}
 })
-forms.request=async f=>{await api('request',{...f,rev:me.rev});dlg.close();note('سُجّل الطلب')}
+forms.request=async f=>{await api('request',{...f,rev:me.rev});dlg.close();note(t('سُجّل الطلب','Demande enregistrée','Request received'))}
 function say(v){if(!window.speechSynthesis)return note(v);actions.stop();let a=new SpeechSynthesisUtterance(v);a.lang=['ar-DZ','fr-FR','en-GB'][lang];speechSynthesis.speak(a)}
 function speech(e){return [inLab?'تجربة خاصة. مسودة غير معتمدة':status().approved?approved:draft,lang?e.m:e.ar,date(e.d),e.a,e.b,e.room?room(e.room):gated?roomHint():t('قاعات المستوى','Salles','Group rooms')+' '+rooms(e)].join('، ')}
 function access(){return `<p>${t('استخدم رمز التفعيل الفردي الذي تسلّمته من القسم بعد التحقق من هويتك. الرمز صالح مرة واحدة.','Utilisez votre code personnel à usage unique fourni par le département.','Use the one-time code issued by the department after identity verification.')}</p>`+form('activate',t('تفعيل حسابي','Activer','Activate'),(student?input('name',t('الاسم واللقب','Nom complet','Full name'),'','autocomplete="off"')+input('reg',t('رقم التسجيل','Matricule','Registration number'),'','inputmode="numeric" dir="ltr" autocomplete="off"')+`<div class="row">${btn('dictate',t('إملاء صوتي','Dicter','Dictate'),'light')}${btn('halt',lineIcon('stop',16)+t('إيقاف','Arrêter','Stop'))}${btn('erase',t('مسح','Effacer','Clear'))}<span id="mic"></span></div>`:'')+input('code',t('رمز التفعيل','Code','Activation code'),'','required type="password" autocomplete="one-time-code" dir="ltr"')+check('trusted',t('حفظ الجلسة على جهازي الشخصي','Appareil personnel','Remember on my personal device')))+`<small>${t('إلغاء الربط أو تغيير الجهاز يتطلب رمزًا جديدًا.','Un nouveau code est nécessaire après déconnexion.','Signing out requires a new code.')}</small>`}
@@ -194,7 +195,8 @@ actions.logout=async()=>{if(gated&&!token){forget();scrollTo(0,0);return}if(!con
 forms.activate=async f=>{
  let reg=digits(f.reg||'').replace(/\s/g,''),name=f.name?.trim()||''
  if(student&&(!reg||!name||!/^\d+$/.test(reg)))throw Error('تحقّق من الاسم أو رقم التسجيل')
- token=(await api('activate',{code:f.code.trim().toLowerCase(),name,reg})).token
+ try{token=(await api('activate',{code:f.code.trim().toLowerCase(),name,reg})).token}
+ catch(e){if(lang&&e.status)throw Error(e.status===429?t('','Réessayez dans une minute.','Try again in a minute.'):t('','Vérifiez votre code personnel.','Could not verify the activation code. Check it and try again.'));throw e}
  ;(f.trusted?localStorage:sessionStorage).setItem(key,token);dlg.close();filter='';q='';selected=0;await sync(true)
 }
 let fetching=false
@@ -221,12 +223,12 @@ async function sync(force=false){
   }else pub=data
   online=true
   if(changed&&!sent&&!initialSync&&dlg.open&&pub.rev>0&&$('#answer, .timerDial, .miniList, [data-count]',dlg)){dlg.close();actions.stop()}
-  if(newer){dlg.close();actions.stop();note('تم تحديث الجدول')}
+  if(newer){dlg.close();actions.stop();note(t('تم تحديث الجدول','Calendrier actualisé','Schedule updated'))}
   if(changed||force){const typing=document.activeElement?.id==='search';draw();if(typing)$('#search')?.focus({preventScroll:true})}
  }catch(e){
   if(sent!==token)return
   if(token&&e.message.includes('التحقق')){forget();note(e.message)}
-  else{online=false;if(force){draw();note(t('تعذرت المزامنة. تحقّق من الاتصال.','Hors ligne','Offline'))}}
+  else{online=false;if(gated&&sent&&me?.approved){me=null;dlg.close();draw()}if(force){draw();note(t('تعذرت المزامنة. تحقّق من الاتصال.','Hors ligne','Offline'))}}
  }finally{fetching=false;if($('#sync'))$('#sync').textContent=stamp()}
 }
 actions.alerts=()=>modal(t('مركز التنبيهات','Rappels','Alerts'),form('subscribe',t('تفعيل إشعارات الجهاز','Activer','Enable notifications'),[1440,120,30].map((n,j)=>check('l'+n,['24 h','2 h','30 min'][j],leads().includes(n))).join('')+check('voice',t('تنبيه صوتي والصفحة مفتوحة','Audio sur cette page','Speak while open'),!!sessionStorage.getItem(key+'voice'))+`<small>${t('تظهر رسالة عامة لحماية الخصوصية. يعتمد الوصول على دعم المتصفح وإذن الجهاز.','Selon le navigateur et vos autorisations.','Delivery depends on browser support and permission.')}</small>`)+btn('off',t('إيقاف التنبيهات','Désactiver','Disable'),'danger')+me.mine.filter(e=>time(e)>now()).slice(0,3).map(e=>`<p>${esc(e.m)} · ${date(e.d)} · ${period(e)} · ${esc(room(e.room))}</p>`).join(''))
@@ -244,7 +246,7 @@ forms.subscribe=async f=>{
 }
 actions.off=async()=>{sessionStorage.removeItem(key+'voice');actions.stop();await api('unsubscribe',{rev:me.rev});dlg.close();note('✓')}
 function tick(){
- all('[data-count]').forEach(b=>{let e=find(b.dataset.count);if(e)b.textContent=countdown(e)})
+ all('[data-count]').forEach(b=>{let e=find(b.dataset.count);if(e){b.textContent=countdown(e);b.hidden=!b.textContent}})
  if(!online||!me?.approved||!sessionStorage.getItem(key+'voice')||Date.now()-synchronized>45000)return
  let messages=[]
  for(let e of me.mine)for(let n of leads()){

@@ -88,15 +88,17 @@ button:active,.welcomeButtons a:active{transform:scale(.975)}
 .publicTable th:nth-child(3){width:32%}.publicTable th:nth-child(4){width:11%}.publicTable th:last-child{width:23%}
 .publicTable td:nth-child(2){color:#06666f;font-variant-numeric:tabular-nums;font-weight:700}
 .levelChip{display:inline-block;padding:2px 10px;background:#ece8ff;color:#43329f;border-radius:9px;font-size:.95rem;font-weight:800}
-.moduleBtn{display:block;text-align:inherit;white-space:normal;overflow-wrap:anywhere;color:#3b41a0;border:none;min-height:42px;background:transparent;padding:0}
+.publicTable .moduleBtn{display:block;text-align:start;white-space:normal;overflow-wrap:anywhere;color:#3b41a0;border:none;min-height:42px;background:transparent;padding:0}
 .moduleBtn:hover{text-decoration:underline}
 #identify p{margin:0;color:var(--muted)}
 .studentPortal #identify{display:flex;flex-direction:column;gap:14px}
 #identify [name=reg]{letter-spacing:.03em}
-.studentPortal .myRecord{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;background:#ffffffa1;padding:13px;border-radius:16px;margin:14px 0}
+.studentPortal .myRecord>div{min-width:0}.studentPortal .myRecord{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;background:#ffffffa1;padding:13px;border-radius:16px;margin:14px 0}
 .myRecord bdi,.myRecord small{display:block;overflow-wrap:anywhere}
 .myRecord bdi{font-weight:700}
 .studentPortal .entry:before,.studentPortal .next:before{pointer-events:none}
+.referenceCompare{background:#fff;padding:12px;margin:14px 0;border-radius:14px;border:1px solid var(--outline)}
+.referenceCompare summary{font-weight:700;cursor:pointer}
 .still .flux{transform:none}
 @media(max-width:1180px){
  .miniMenu{display:flex}

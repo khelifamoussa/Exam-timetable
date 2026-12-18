@@ -4,6 +4,7 @@ const roomGuide=()=>modal(t('قاعتي','Ma salle','My room'),state()+'<p>'+roo
 const signLabel=()=>t('عرض جدولي','Afficher mon planning','View my schedule')
 let attempt=0
 function identify(){
+ originIcon='profile'
  const message=t('أدخل الاسم واللقب كما في قائمة القسم، ورقم التسجيل كاملًا.','Saisissez le nom complet et le matricule figurant sur la liste.','Enter your full name as listed by the department and your complete registration number.')
  modal(portalWords.student,`<form id="identify" autocomplete="off">
   <p>${message}</p>
