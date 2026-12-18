@@ -7,6 +7,9 @@ def data(name,mime='image/webp'):
     return 'data:'+mime+';base64,'+base64.b64encode((root/name).read_bytes()).decode()
 def style(m):
     css=read(m[1]).replace('./orbit.webp',data('orbit.webp'))
+    for size in (800,1600):
+        asset=f'atrium-{size}.webp'
+        css=css.replace('./'+asset,data(asset))
     return '<style>'+css+'</style>'
 def safe_schedule(path):
     exams=json.loads(Path(path).read_text())
@@ -34,7 +37,9 @@ const sandboxStore={getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v
     if name=='orbit.js':
         s=s.replace("me.preview&&me.approved?btn('login'","false?btn('login'")
     if name=='programme.js':
-        s=re.sub('src="field-1100.webp" srcset="[^"]+"','src="'+data('field-1100.webp')+'"',s)
+        s=re.sub('src="motor-1100.webp" srcset="[^"]+"','src="'+data('motor-1100.webp')+'"',s)
+    if name=='depth.js':
+        s=s.replace("large:'field-1100.webp',small:'field-600.webp 600w, field-1100.webp 1100w'","large:'"+data('field-1100.webp')+"',small:''").replace("if(img.srcset!==next.small)","if(img.src!==next.large)")
     s=s.replace('sessionStorage','sandboxStore').replace('localStorage','sandboxStore')
     return '<script>'+s.replace('</script',r'<\/script')+'</script>'
 html=read('index.html')

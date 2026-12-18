@@ -32,23 +32,17 @@ const programme=(()=>{
    <p>${t('تابع مواعيد اختبارات قسم الهندسة الكهربائية، وابحث عن مقاييسك أو افتح جدولك الشخصي.','Consultez les examens du département de génie électrique et retrouvez votre planning personnel.','Find your modules and check your personal exam times at the Department of Electrical Engineering.')}</p>
    <div class="welcomeButtons"><a class="primary" href="#schedule">${lineIcon('calendar')}${viewLabel}${lineIcon(lang?'right':'left',17)}</a>${btn('enterStudent',lineIcon('profile')+n.student,'glassButton')}</div>
    <div data-notice>${notice()}</div><div id="countdownLine" hidden></div></div>
-   <div class="labArt" aria-hidden="true"><div class="flux"><img width="1100" height="880" fetchpriority="high" src="field-1100.webp" srcset="field-600.webp 600w, field-1100.webp 1100w" sizes="(max-width:800px) 84vw, 48vw" alt=""><i></i><i></i><i></i></div></div>
+   <div class="labArt"><div class="flux" aria-hidden="true">
+    <div class="lattice"></div><div class="corona"></div>
+    <div class="trackRing farRing"></div>
+    <img width="1100" height="880" fetchpriority="high" src="motor-1100.webp" srcset="motor-600.webp 600w, motor-1100.webp 1100w" sizes="(max-width:800px) 84vw, 48vw" alt="">
+    <div class="trackRing nearRing"></div><i></i><i></i><i></i>
+   </div></div>
   </section>
   <section class="levelsBand"><h2>${t('البرنامج حسب المستوى','Par niveau','Browse by level')}</h2>
    <div>${Object.entries(podium).map(([code,label])=>btn('grade',`<b dir="ltr">${code}</b><span>${label}</span>${lineIcon(lang?'right':'left',19)}`,'grade',code)).join('')}</div>
   </section>`
-  const art=$('.labArt'),flux=$('.flux')
-  let frame=0
-  function move(e){
-   if(quiet||frame)return
-   frame=requestAnimationFrame(()=>{
-    const r=art.getBoundingClientRect();frame=0
-    flux.style.setProperty('--rx',((e.clientY-r.top)/r.height-.5)*-10+'deg')
-    flux.style.setProperty('--ry',((e.clientX-r.left)/r.width-.5)*13+'deg')
-   })
-  }
-  art.onpointermove=art.onpointerdown=move
-  art.onpointerleave=art.onpointerup=()=>{cancelAnimationFrame(frame);frame=0;flux.removeAttribute('style')}
+  depthStudio.attach($('.labArt'))
   count()
  }
  function count(){
@@ -58,7 +52,12 @@ const programme=(()=>{
   const target=meta?.next,seconds=Math.ceil((target-now())/1000)
   el.hidden=!scheduled()||document.hidden||!Number.isFinite(seconds)||seconds<=0
   if(el.hidden)return
-  el.textContent=t('حتى الاختبار القادم','Prochain examen','Next exam in')+'  ·  '+Math.floor(seconds/86400)+t(' يوم ',' j ',' d ')+[Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60].map(x=>String(x).padStart(2,'0')).join(':')
+  if(!el.firstElementChild){
+   const labels=t(['يوم','ساعة','دقيقة','ثانية'],['Jours','Heures','Min','Sec'],['Days','Hours','Min','Sec'])
+   el.innerHTML=`<span>${lineIcon('clock',18)}${t('حتى الاختبار القادم','Prochain examen','Next exam in')}</span><div dir="ltr" role="timer">${labels.map(u=>'<div><b></b><small>'+u+'</small></div>').join('')}</div>`
+  }
+  const units=[Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60]
+  all('b',el).forEach((el,i)=>{const v=String(units[i]).padStart(2,'0');if(el.textContent!==v)el.textContent=v})
   timer=setTimeout(count,1000)
  }
  function dayOptions(){

@@ -169,3 +169,66 @@ button:active,.welcomeButtons a:active{transform:scale(.975)}
  .matchLine{margin:6px}.signal{border:1px solid #aaa}
 }
 html[dir=rtl] .studentPortal:not(.inside) main{direction:rtl}
+/* Holographic lab. Separate planes retain the depth order on pointer tilt. */
+.studentPortal:not(.inside){background:radial-gradient(ellipse at 23% 37%,#fff 8%,transparent 43%),radial-gradient(ellipse at 5% 8%,#c9f9fb 0,transparent 48%),radial-gradient(ellipse at 96% 32%,#ede5ff 0,transparent 48%),#f6faff}
+.studentPortal.browsing{background:radial-gradient(ellipse at 20% 4%,#dbfaff,transparent 36%),#f6f7ff}
+.studentPortal.inside .atrium{background-image:url(./atrium-1600.webp)}
+.studentPortal:not(.inside) .pcb{display:block;opacity:.14;z-index:-1}
+.studentPortal .welcome{padding-block:clamp(24px,4vh,65px)}
+.labArt{perspective:1080px;position:relative;align-self:center;isolation:isolate}
+.flux{touch-action:pan-y;cursor:grab}
+.flux:active{cursor:grabbing}
+.flux img{position:relative;width:100%;aspect-ratio:1.25;object-fit:contain;mask-image:radial-gradient(ellipse 63% 62%,#000 72%,transparent 97%);transform:translateZ(0px)}
+.flux>div{position:absolute;inset:0;pointer-events:none}
+.flux .lattice{transform:translateZ(-110px) scale(1.21);background:radial-gradient(#48c0cd70 1px,transparent 1.3px) center/21px 21px;mask-image:radial-gradient(ellipse,#0008 48%,transparent 72%)}
+.flux .corona{inset:6%;border-radius:50%;transform:translateZ(-76px);box-shadow:0 0 52px 28px #82f5eb42,0 0 75px 16px #ae90ff59}
+.flux .trackRing{inset:9% 0 15%;border-radius:50%;border:1.5px solid #27eae6a3;border-right-color:#937ef987;border-left-color:#ffac49;box-shadow:0 0 10px #05bbff33;transform:translateZ(-30px) rotateZ(11deg) rotateX(56deg)}
+.flux .nearRing{inset:24% 2% 12%;transform:translateZ(28px) rotateZ(-15deg) rotateX(55deg);mask-image:linear-gradient(transparent 50%,black 95%);opacity:.68}
+.flux i{transform:translateZ(49px);top:24%;left:6%}
+.flux i:nth-of-type(2){transform:translateZ(72px);top:63%;left:92%}
+.flux i:nth-of-type(3){transform:translateZ(91px);top:10%;left:69%}
+@keyframes floatNode{from{translate:0 3px}to{translate:7px -9px}}
+.studioSwitch{width:fit-content;margin:5px auto 0;display:flex;position:relative;gap:3px;border:1px solid #cfebfa;background:#ffffffdc;border-radius:45px;padding:3px;box-shadow:0 5px 18px #15487914}
+.studioSwitch button,.windowSize{width:44px;height:42px;min-height:42px;border-radius:40px;padding:0;display:inline-grid;place-items:center;border:0;background:transparent;color:#435494}
+.studioSwitch button[aria-pressed=true]{background:var(--grad);color:#fff;box-shadow:0 3px 11px #5c47e038}
+.studioSwitch button[aria-pressed=false]:hover,.windowSize:hover{background:#e9f1ff}
+#countdownLine,#countdownLine>span,#countdownLine>div{display:flex;align-items:center;gap:10px}
+#countdownLine{margin-top:12px;flex-wrap:wrap;gap:18px}
+#countdownLine>span{font-size:.94rem;font-weight:700;color:#354879}
+#countdownLine>div{gap:8px;direction:ltr}
+#countdownLine>div>div{padding:5px 8px;text-align:center;min-width:56px;border-radius:12px;border:1px solid #d7e2fe;background:linear-gradient(145deg,#fff,#f4f8ff);box-shadow:0 7px 17px -12px #657cd9a1}
+#countdownLine b,#countdownLine small{display:block;line-height:1.28}
+#countdownLine b{font:800 1.23rem 'Plus Jakarta Sans';color:#5041bc;letter-spacing:.01em}
+#countdownLine>div>div:first-child b{color:#007780}
+#countdownLine small{font-size:.76rem;color:#495575;font-weight:600}
+.windowSize{background:#eff4ff;flex:none}
+dialog .close{flex:none}
+dialog[open].wide{width:min(92vw,1140px);max-width:96vw;max-height:94dvh}
+dialog.wide.layered{width:min(92vw,855px)}
+dialog.wide .glassSheet{max-height:93dvh}
+dialog.wide .phantom{opacity:.22}
+body:not(.still) :is(.glassSheet,.login,.exam,.grade,.pane.next).glint{background-image:radial-gradient(ellipse 220px 180px at var(--glint-x) var(--glint-y),#a2ecee40,transparent),linear-gradient(125deg,#fffffffc,#f5f6fff5)}
+body:not(.still) .glassSheet:focus-within .glassSeal{transform:translateY(-3px) rotateY(12deg);transition:transform .3s}
+body:not(.still) dialog[open] .windowSize:active{transform:scale(.9)}
+body:not(.still) .publicTable tbody{animation:enterView .22s ease-out}
+@media(max-width:880px){
+ #countdownLine{justify-content:center;gap:10px;margin:2px 0}
+ .studioSwitch{position:absolute;bottom:2%;inset-inline-end:-6%;flex-direction:column}
+ .labArt{width:min(75vw,334px);margin:2px auto 4px}
+ .studentPortal .welcome{padding:16px 0}
+ .studentPortal.inside .atrium{background-image:url(./atrium-800.webp);background-position:8% center}
+}
+@media(max-width:600px){
+ .labArt{width:min(65vw,285px)}
+ .studioSwitch{inset-inline-end:-18%}
+ .studioSwitch button{width:40px}
+ #countdownLine>span{width:100%;justify-content:center;font-size:.86rem}
+ #countdownLine>div>div{min-width:55px}
+ dialog.wide.layered,dialog.wide{width:98vw;max-width:98vw}
+ dialog.wide .glassSheet{min-height:90dvh;border-radius:18px}
+ .dialogHead{gap:6px}.dialogHead h2{font-size:1.04rem}
+ .dialogHead .windowSize{width:38px}
+ .studentPortal.inside .atrium{background-position:4% 33%;height:calc(var(--space) + 150px)}
+}
+@media(max-width:360px){.studioSwitch{inset-inline-end:-20%}.dialogHead .glassSeal{display:none}}
+@media print{.studioSwitch,#countdownLine{display:none!important}}
