@@ -180,7 +180,7 @@ html[dir=rtl] .studentPortal:not(.inside) main{direction:rtl}
 .flux:active{cursor:grabbing}
 .flux img{position:relative;width:100%;aspect-ratio:1.25;object-fit:contain;mask-image:radial-gradient(ellipse 63% 62%,#000 72%,transparent 97%);transform:translateZ(0px)}
 .flux>div{position:absolute;inset:0;pointer-events:none}
-.flux .lattice{transform:translateZ(-110px) scale(1.21);background:radial-gradient(#48c0cd70 1px,transparent 1.3px) center/21px 21px;mask-image:radial-gradient(ellipse,#0008 48%,transparent 72%)}
+.flux .lattice{transform:translateZ(-110px) scale(1.12);background:radial-gradient(#48c0cd70 1px,transparent 1.3px) center/21px 21px;mask-image:radial-gradient(ellipse,#0008 48%,transparent 72%)}
 .flux .corona{inset:6%;border-radius:50%;transform:translateZ(-76px);box-shadow:0 0 52px 28px #82f5eb42,0 0 75px 16px #ae90ff59}
 .flux .trackRing{inset:9% 0 15%;border-radius:50%;border:1.5px solid #27eae6a3;border-right-color:#937ef987;border-left-color:#ffac49;box-shadow:0 0 10px #05bbff33;transform:translateZ(-30px) rotateZ(11deg) rotateX(56deg)}
 .flux .nearRing{inset:24% 2% 12%;transform:translateZ(28px) rotateZ(-15deg) rotateX(55deg);mask-image:linear-gradient(transparent 50%,black 95%);opacity:.68}
@@ -228,7 +228,8 @@ body:not(.still) .publicTable tbody{animation:enterView .22s ease-out}
  dialog.wide .glassSheet{min-height:90dvh;border-radius:18px}
  .dialogHead{gap:6px}.dialogHead h2{font-size:1.04rem}
  .dialogHead .windowSize{width:38px}
- .studentPortal.inside .atrium{background-position:4% 33%;height:calc(var(--space) + 150px)}
+ .studentPortal.inside .atrium{top:66px;background-position:0 50%;height:calc(var(--space) + 50px)}
 }
 @media(max-width:360px){.studioSwitch{inset-inline-end:-20%}.dialogHead .glassSeal{display:none}}
 @media print{.studioSwitch,#countdownLine{display:none!important}}
+.studentPortal:not(.inside){overflow-x:clip}
