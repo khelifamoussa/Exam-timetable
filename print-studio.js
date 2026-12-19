@@ -34,7 +34,7 @@ const paperStudio=(()=>{
    if(rooms)cols.push(t('القاعة','Salle','Room'))
    const subtitle=!roleStudent?t('الحراسة','Surveillance','Invigilation')+' · '+names[code]:names[code]+(data.personal&&fields[me?.c]?' · '+fields[me.c]:code==='M1'?' · '+common:'')
    const rowSize=rows.length<10?Math.min(20,156/rows.length):Math.min(14,156/rows.length)
-   return `<section class="pressPage grade${code} ${rows.length>=14?'dense':''}" style="--line:${rowSize}mm">
+   return `<section class="pressPage grade${code} ${'M2'===code&&rows.length>=10?'dense':''}" style="--line:${rowSize}mm">
     <div class="pressBrand">${eMark}<div><b>${n.uni}</b><span>${n.school}</span><strong>${n.department}</strong></div><div class="academic">${t('السنة الجامعية','Année universitaire','Academic year')}<bdi>2026 / 2027</bdi></div></div>
     <div class="pressBanner"><div><small>${monthLabel}</small><strong>${title}</strong><span>${esc(subtitle)}</span></div>${wave}<b dir="ltr">${code}</b></div>
     <div class="pressMeta"><b>${data.personal?t('جدولي الشخصي','Mon planning','Personal schedule'):n.schedule} · ${rows.length}</b><span>${esc(data.status)} · ${t('توقيت الجزائر','Heure d’Alger','Algiers time')}</span></div>

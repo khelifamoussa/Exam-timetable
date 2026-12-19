@@ -18,6 +18,7 @@ dialog:has(.pressFrame) .dialogHead{margin:0 0 9px}
 .pressBrand,.pressBanner,.pressMeta,.pressFoot,.pressDays{display:flex;align-items:center;justify-content:space-between}
 .pressBrand{height:26mm;gap:4mm}
 .pressBrand svg{width:14mm;height:16mm}
+.pressBrand svg path:first-of-type{fill:#157bdd}
 .pressBrand>div:first-of-type{flex:1}
 .pressBrand b,.pressBrand span,.pressBrand strong,.academic bdi,.pressBanner strong,.pressBanner small{display:block}
 .pressBrand b{font-size:15pt}.pressBrand strong{color:#006f73}
