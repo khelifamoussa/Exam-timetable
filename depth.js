@@ -47,29 +47,32 @@ const depthStudio=(()=>{
  }
  document.addEventListener('pointermove',light,{passive:true})
  document.addEventListener('pointerdown',light,{passive:true})
- const sceneNames=[t('المحرّك الكهربائي','Moteur électrique','Electric motor'),t('مفكرة الاختبارات','Calendrier','Exam calendar')]
+ const sceneNames=[t('مراجعة ليلية','Révisions nocturnes','Late-night study'),t('مفكرة الاختبارات','Calendrier','Exam calendar'),t('المحرّك الكهربائي','Moteur électrique','Electric motor')]
  let sceneIndex=0
  function attach(art){
   const plane=$('.flux',art),img=$('img',plane)
   const large=img.src,small=img.srcset
-  const source=[{large,small},{large:'field-1100.webp',small:'field-600.webp 600w, field-1100.webp 1100w'}]
+  const source=[{large,small},{large:'field-1100.webp',small:'field-600.webp 600w, field-1100.webp 1100w'},{large:'motor-1100.webp',small:'motor-600.webp 600w, motor-1100.webp 1100w'}]
   const nav=document.createElement('div')
   nav.className='studioSwitch'
   nav.setAttribute('role','group')
   nav.setAttribute('aria-label',t('تغيير المشهد','Changer de scène','Change scene'))
-  nav.innerHTML=sceneNames.map((n,i)=>`<button type="button" title="${n}" aria-label="${n}" data-scene="${i}">${lineIcon(i?'calendar':'motor',18)}</button>`).join('')
+  nav.innerHTML=sceneNames.map((n,i)=>`<button type="button" title="${n}" aria-label="${n}" data-scene="${i}">${lineIcon(['clock','calendar','motor'][i],18)}</button>`).join('')
   art.append(nav)
   const pick=(i,effect=true)=>{
    sceneIndex=i
    const next=source[i]
-   if(img.srcset!==next.small){img.srcset=next.small;img.src=next.large}
+   art.dataset.scene=i
+   plane.removeAttribute('aria-hidden')
+   img.alt=i===0?t('مكتب مراجعة في الواحدة والنصف ليلًا، كراس وحاسوب وهاتف بجانب نافذة تطل على شارع مضاء','Bureau de révision à 01 h 30 près d’une fenêtre sur une avenue éclairée','Study desk at 1:30 AM with a notebook, laptop and phone overlooking a lamp-lit street'):sceneNames[i]
+   if(img.srcset!==next.small||!img.srcset&&img.src!==next.large){img.srcset=next.small;img.src=next.large}
    for(const button of all('button',nav))button.setAttribute('aria-pressed',String(+button.dataset.scene===i))
    if(effect&&!quiet)img.animate([{opacity:.25,transform:'translateZ(-40px) rotateY(-18deg)'},{opacity:1,transform:'none'}],{duration:420,easing:'cubic-bezier(.2,.72,.2,1)'})
   }
   nav.onclick=e=>{const button=e.target.closest('[data-scene]');if(button)pick(+button.dataset.scene)}
   nav.onkeydown=e=>{
    if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return
-   e.preventDefault();pick(1-sceneIndex);nav.children[sceneIndex].focus()
+   e.preventDefault();pick((sceneIndex+(e.key==='ArrowRight'?1:2))%3);nav.children[sceneIndex].focus()
   }
   pick(sceneIndex,false)
   let frame=0,drag=null
@@ -85,9 +88,10 @@ const depthStudio=(()=>{
   const reset=()=>{cancelAnimationFrame(frame);frame=0;plane.removeAttribute('style');drag=null}
   plane.onpointermove=move
   plane.onpointerdown=e=>{drag=e.clientX;plane.setPointerCapture(e.pointerId);move(e)}
-  plane.onpointerup=e=>{if(drag!==null&&Math.abs(drag-e.clientX)>42)pick(1-sceneIndex);reset()}
+  plane.onpointerup=e=>{if(drag!==null&&Math.abs(drag-e.clientX)>42)pick((sceneIndex+(drag>e.clientX?1:2))%3);reset()}
   plane.onpointercancel=plane.onpointerleave=reset
  }
+ paths.export='M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5'
  paths.motor='M13 2 4 14h7l-1 8 10-13h-8l1-7Z'
  return {attach}
 })()

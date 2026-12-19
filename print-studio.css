@@ -1,0 +1,60 @@
+/* A4 sheets are built from a snapshot of the visible results, never a page capture. */
+#prepress[hidden],#printBook{display:none}
+dialog.layered:has(.pressFrame){width:min(92vw,775px)}
+dialog.layered.wide:has(.pressFrame){width:min(96vw,920px)}
+dialog:has(.pressFrame) .phantom{display:none}
+dialog:has(.pressFrame) .glassSheet{background:#edf4fd;max-height:94dvh;padding:16px}
+dialog:has(.pressFrame) .dialogHead{margin:0 0 9px}
+.pressTools,.pressNav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;margin:0}
+.pressTools small{font-weight:650;color:#40516e}
+.pressNav{padding:8px 0;position:sticky;top:-17px;z-index:2;background:#edf4fd}
+.pressNav button{font-size:.88rem;min-height:40px;padding:6px 10px}
+.pressFrame{margin:auto;width:100%;overflow:hidden}
+.pressPage,.pressPage *{font-family:"Times New Roman",Times,"Liberation Serif",serif!important;letter-spacing:normal;line-height:1.16;box-sizing:border-box}
+.pressPage{--p:#067975;--tint:#e2f9f6;position:relative;margin:0 auto;width:210mm;max-width:none;background:white;height:296mm;padding:10mm 11mm;break-inside:avoid;page-break-inside:avoid;break-after:page;color:#142b4d;font-size:12pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.pressPage:last-child{break-after:auto}
+.pressPage.gradeL3{--p:#345bc5;--tint:#edf2ff}.pressPage.gradeM1{--p:#6540aa;--tint:#f1ecff}.pressPage.gradeM2{--p:#00608b;--tint:#e5f6ff}
+.pressPage:before{content:"";height:1.5mm;display:block;background:linear-gradient(90deg,#057777 20%,#14bcc6 20% 40%,#506be3 40% 60%,#9353d8 60% 80%,#ed9334 80%)}
+.pressBrand,.pressBanner,.pressMeta,.pressFoot,.pressDays{display:flex;align-items:center;justify-content:space-between}
+.pressBrand{height:26mm;gap:4mm}
+.pressBrand svg{width:14mm;height:16mm}
+.pressBrand>div:first-of-type{flex:1}
+.pressBrand b,.pressBrand span,.pressBrand strong,.academic bdi,.pressBanner strong,.pressBanner small{display:block}
+.pressBrand b{font-size:15pt}.pressBrand strong{color:#006f73}
+.academic{text-align:end;font-weight:600;font-size:10pt}
+.academic bdi{font-size:17pt}
+.pressBanner{background:var(--tint);height:35mm;padding:4mm 6mm;border-radius:4mm;position:relative}
+.pressBanner>div{flex:1}
+.pressBanner b{background:var(--p);color:white;padding:5mm;font-size:31pt;border-radius:4mm;z-index:1}
+.pressBanner small,.pressBanner span{font-weight:700;color:var(--p);font-size:13pt}
+.pressBanner strong{font-size:21pt;line-height:1.5}
+.pressBanner .wavePrint{position:absolute;inset-inline-end:25mm;width:35mm;opacity:.44;color:var(--p)}
+.pressMeta{height:13mm;font-weight:600;font-size:11pt;color:#35506f}
+.pressPage table{table-layout:fixed;width:100%;min-width:0;border-collapse:collapse;border:0;margin:0;padding:0;box-shadow:none}
+.pressPage table th,.pressPage table td{white-space:normal;overflow-wrap:anywhere;position:static;padding:1.4mm 2mm;text-align:start;border:.22mm solid #cfdfef;font-size:12pt;color:#173354;background:white}
+.pressPage table th{background:var(--p);color:white;height:9mm;font-size:11pt;border-color:var(--p)}
+.pressPage table td{height:var(--line);font-weight:600}
+.pressPage table tr td:nth-child(2){text-align:center;white-space:nowrap;color:#193c64}
+.pressPage table tr td:first-child{color:var(--p);border-inline-start:1mm solid #e28741}
+.pressPage table tr:nth-child(odd) td{background:var(--tint)}
+.pressPage.dense table td{font-size:10pt;line-height:1.06;padding:.26mm 1.2mm;font-weight:500}
+.pressPage.dense table tr td:nth-child(4){font-size:9.5pt;color:var(--p);font-weight:bold}
+.pressDays{margin-top:6mm;gap:2mm;color:#475b79}
+.pressDays span{text-align:center;padding:1mm 2.5mm;border-radius:1mm}
+.pressDays .on{background:var(--p);color:white;font-weight:bold}
+.pressFoot{border-top:.6mm solid var(--p);padding-top:3mm;color:var(--p);font-size:11pt;position:absolute;inset-inline:11mm;bottom:17mm}
+.pressNote{position:absolute;bottom:10mm;inset-inline:11mm;font-size:10.5pt;color:#3b526d}
+@media screen and (max-width:550px){.pressTools button{width:100%;min-height:44px}.pressTools small{margin:auto}.pressNav button{font-size:.82rem}dialog:has(.pressFrame) .glassSheet{padding:12px}.pressNav{top:-12px}}
+@media print{
+ @page examSheet{size:A4 portrait;margin:0}
+ html:has(#printBook),body:has(#printBook){padding:0!important;margin:0!important;display:block!important;min-height:0!important;height:auto!important;width:auto!important;background:white!important;overflow:visible!important}
+ body:has(#printBook)>:not(#printBook){display:none!important}
+ #printBook{display:block!important;page:examSheet;margin:0;padding:0}
+ #printBook .pressPage{page:examSheet}
+ #printBook table{display:table}
+ #printBook .pressPage thead{display:table-header-group}
+ #printBook .pressPage tr{break-inside:avoid}
+ .paper,.paper *{font-family:"Times New Roman",Times,serif!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .paper th{color:white;background:#126a95}.paper tr:nth-child(even) td{background:#eaf5ff}
+ .paper table{width:100%;border-collapse:collapse}.paper th,.paper td{padding:7pt;border:1px solid #bacedf}
+}

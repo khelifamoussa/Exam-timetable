@@ -16,7 +16,7 @@ const programme=(()=>{
  const retry=t('إعادة المحاولة','Réessayer','Try again')
  const initial=param.has('level')&&Object.hasOwn(levels,param.get('level'))?param.get('level'):''
  let criteria={level:initial.split('-')[0],track:initial.split('-')[1]||'',day:/^\d{1,2}$/.test(param.get('day'))?param.get('day'):'',search:''}
- let fetchingInfo=null,catalog=null,meta=null,failed=false,lastRead=0,timer=0
+ let visibleRows=[],fetchingInfo=null,catalog=null,meta=null,failed=false,lastRead=0,timer=0
  const root=()=>location.hash==='#schedule'?'schedule':location.hash==='#student'?'student':'home'
  const scheduled=()=>meta?.status==='published'&&!failed
  const liveBadge=()=>`<span class="signal ${scheduled()?'released':''}">${failed?t('دون اتصال','Hors ligne','Offline'):!meta?pendingLabel:scheduled()?publishedLabel:meta.status==='postponed'?t('مؤجل','Reporté','Postponed'):updatingLabel}</span>`
@@ -28,14 +28,14 @@ const programme=(()=>{
  function home(){
   main.innerHTML=`<section class="welcome">
    <div class="introCopy"><div class="row">${lead()}<span data-state>${liveBadge()}</span></div>
-   <h1 dir="ltr" tabindex="-1">First-Semester <span>Examination Schedule</span></h1>
+   <h1 dir="ltr" tabindex="-1">First-Semester <span>Examination <em>Schedule</em></span></h1>
    <p>${t('تابع مواعيد اختبارات قسم الهندسة الكهربائية، وابحث عن مقاييسك أو افتح جدولك الشخصي.','Consultez les examens du département de génie électrique et retrouvez votre planning personnel.','Find your modules and check your personal exam times at the Department of Electrical Engineering.')}</p>
    <div class="welcomeButtons"><a class="primary" href="#schedule">${lineIcon('calendar')}${viewLabel}${lineIcon(lang?'right':'left',17)}</a>${btn('enterStudent',lineIcon('profile')+n.student,'glassButton')}</div>
    <div data-notice>${notice()}</div><div id="countdownLine" hidden></div></div>
    <div class="labArt"><div class="flux" aria-hidden="true">
     <div class="lattice"></div><div class="corona"></div>
     <div class="trackRing farRing"></div>
-    <img width="1100" height="880" fetchpriority="high" src="motor-1100.webp" srcset="motor-600.webp 600w, motor-1100.webp 1100w" sizes="(max-width:800px) 84vw, 48vw" alt="">
+    <img width="1280" height="960" fetchpriority="high" src="study-1280.webp" srcset="study-640.webp 640w, study-1280.webp 1280w" sizes="(max-width:800px) 84vw, 48vw" alt="">
     <div class="trackRing nearRing"></div><i></i><i></i><i></i>
    </div></div>
   </section>
@@ -68,7 +68,7 @@ const programme=(()=>{
  function showSchedule(){
   main.innerHTML=`<section class="schedulePage">
   <div class="row spread heading"><div>${lead()}<h1 tabindex="-1">${n.schedule}</h1></div>
-  <div class="row"><span data-state>${liveBadge()}</span>${btn('print',lineIcon('print',17)+t('طباعة / حفظ PDF','Imprimer / PDF','Print / PDF'),'light')}</div></div>
+  <div class="row"><span data-state>${liveBadge()}</span>${btn('print',lineIcon('print',17)+t('معاينة وطباعة','Aperçu et impression','Print preview'),'primary')}<a id="allPDF" class="paperLink" hidden href="EE-Exams-January-2027.pdf" download>${lineIcon('export',17)}${t('البرنامج الكامل PDF','PDF complet','Full PDF')}</a></div></div>
   <div data-notice>${notice()}</div>
   <form id="criteria"><label>${moduleLabel}<input type="search" name="search" dir="auto" value="${esc(criteria.search)}" placeholder="${t('ابحث عن مقياس…','Rechercher…','Search modules…')}"></label>
    ${dropdown('level',levelsLabel,podium)}${dropdown('track',field,tracks)}
@@ -86,11 +86,12 @@ const programme=(()=>{
    if(k==='track'&&criteria.track&&/L/.test(criteria.level))criteria.level=f.elements.level.value=''
    paint()
   }
-  paint()
+  paint();verifyDownload()
  }
  function paint(){
   if(!$('#listing'))return
   const target=$('#listing'),msg=$('#matches'),print=$('.heading [data-a=print]')
+  visibleRows=[]
   print.disabled=true
   if(!catalog||failed){
    msg.textContent=failed?unavailableLabel:loading
@@ -102,6 +103,7 @@ const programme=(()=>{
   const {level,track,day:dd,search}=criteria
   const query=fold(search)
   const rows=catalog.filter(e=>(!dd||dd==e.d)&&e.c.some(c=>(!level||c.split('-')[0]===level)&&(!track||c==='M1'||c==='M2-'+track))&&fold(e.m+' '+e.ar).includes(query))
+  visibleRows=rows
   msg.textContent=t('عدد الاختبارات','Examens','Exams')+'  ·  '+rows.length
   print.disabled=!rows.length
   if(!rows.length){
@@ -130,7 +132,17 @@ const programme=(()=>{
   for(const x of all('[data-state]'))x.innerHTML=liveBadge()
   for(const x of all('[data-notice]'))x.innerHTML=notice()
   if($('#criteria')){$('#criteria select[name=day]').innerHTML=dayOptions();paint()}
+  verifyDownload()
   count()
+ }
+ // A different published revision must never be served with the old PDF.
+ async function verifyDownload(){
+  const link=$('#allPDF'),source=catalog
+  if(!link)return
+  if(!scheduled()||source?.length!==42||!window.crypto?.subtle){link.hidden=true;return}
+  const rows=source.map(e=>[e.id,e.d,e.a,e.b,e.m,e.c])
+  const raw=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(rows)))
+  if(source===catalog&&link.isConnected)link.hidden=Array.from(new Uint8Array(raw),b=>b.toString(16).padStart(2,'0')).join('')!=='7170d0f9c329e3cdee33dff0a09be0526c77f85902aaac055dbaea683cac47d3'
  }
  async function fetchInfo(force=false){
   const detail=root()==='schedule'
@@ -152,5 +164,5 @@ const programme=(()=>{
   return fetchingInfo
  }
  actions.refreshFeed=()=>{failed=false;catalog=null;meta=null;refresh();return fetchInfo(true)}
- return {root,home,showSchedule,fetchInfo,count}
+ return {root,home,showSchedule,fetchInfo,count,forPaper:()=>({rows:failed?[]:visibleRows,plans:!!meta?.approved,status:scheduled()?publishedLabel:updatingLabel})}
 })()
