@@ -1,6 +1,6 @@
 'use strict'
-const roomHint=()=>me?.approved?t('استخدم رمز القسم للاطلاع على قاعتك.','Activez votre compte pour voir votre salle.','Activate your account to view your room.'):waitingRooms()
-const roomGuide=()=>modal(t('قاعتي','Ma salle','My room'),state()+'<p>'+roomHint()+'</p>'+(!me?.approved||token?'':btn('login',t('استخدام رمز القسم','Code du département','Use department code'),'primary')))
+const roomHint=()=>me?.approved?t('راجع القاعة المخصصة لكل مقياس.','Vérifiez votre salle.','Check your room for each exam.'):waitingRooms()
+const roomGuide=()=>me?.approved?actions.seats():modal(t('قاعتي','Ma salle','My room'),state()+'<p>'+roomHint()+'</p>'+(!me?.approved||token?'':btn('login',t('استخدام رمز القسم','Code du département','Use department code'),'primary')))
 const signLabel=()=>t('عرض جدولي','Afficher mon planning','View my schedule')
 let attempt=0
 function identify(){
@@ -17,7 +17,7 @@ function identify(){
  const form=$('#identify')
  const visual=document.createElement('div')
  visual.className='academy';visual.setAttribute('aria-hidden','true')
- visual.innerHTML='<img src="study-640.webp" alt=""><div class="beam"></div>'
+ visual.innerHTML='<img src="revision-820.webp" alt=""><div class="beam"></div>'
  $('.glassSheet').append(visual)
  form.oninput=()=>{
   const first=form.elements.name.value.trim().length>1
@@ -50,8 +50,8 @@ forms.identify=async(f,form)=>{
    return
   }
   filter='';selected=0;view='list';q='';online=true
-  me={schedulePublished:data.schedulePublished===true,approved:data.approved===true,rev:data.rev,preview:true,name:data.name,reg:data.reg,c:data.c,track:data.track,mine:data.mine.map(({id,m,ar,a,b,d,c})=>({id,m,ar,a,b,d,c}))}
-  form.reset();dlg.close();history.replaceState(null,'','#student');draw()
+  me={schedulePublished:data.schedulePublished===true,approved:data.approved===true,rev:data.rev,preview:true,name:data.name,reg:data.reg,c:data.c,track:data.track,mine:data.mine.map(({id,m,ar,a,b,d,c,room})=>({id,m,ar,a,b,d,c,...(data.approved===true&&room?{room}:{})}))}
+  studyGuide.continueLogin();form.reset();dlg.close();history.replaceState(null,'','#student');draw()
   scrollTo(0,0);$('main h1')?.focus({preventScroll:true})
   note(t('تم التحقق من بياناتك.','Identité vérifiée.','Your details matched.'))
  }catch(e){feedback.textContent=e.status===429?t('محاولات متكررة. أعد المحاولة بعد دقيقة.','Réessayez dans une minute.','Try again in a minute.'):unavailableLabel}
@@ -97,8 +97,8 @@ function drawOrbit(){
  <h1 tabindex="-1">${t('جدول اختباراتي','Mes examens','My exams')}</h1>
  ${identityInfo()}
  ${first?`<div class="row spread"><strong>${date(first.d)}</strong>${period(first)}</div>${showName(first)}<div class="row">${clockBox(first)}${btn('detail',t('التفاصيل','Détails','Details'),'thin',first.id)}</div>`:''}
- <div class="guidance">${lineIcon('pin')}${first?.room?btn('map',esc(room(first.room))+' · '+t('توجيه','Plan','Directions'),'light',first.id):first?roomHint():t('لا توجد مواعيد مطابقة.','Aucun résultat.','No matches.')}</div>
- <div class="row noprint">${btn('browse',t('عرض المواعيد','Voir les dates','See dates')+lineIcon('calendar',17),'primary')}${btn('print',lineIcon('print',17)+t('طباعة الجدول','Imprimer','Print schedule'),'light')}${me.preview&&me.approved?btn('login',t('رمز التفعيل','Activation','Activate'),'light'):''}</div>
+ <div class="guidance">${lineIcon('pin')}${first?.room?me.preview?btn('seats',esc(room(first.room)),'light'):btn('map',esc(room(first.room))+' · '+t('توجيه','Plan','Directions'),'light',first.id):first?roomHint():t('لا توجد مواعيد مطابقة.','Aucun résultat.','No matches.')}</div>
+ <div class="row noprint">${btn('browse',t('عرض المواعيد','Voir les dates','See dates')+lineIcon('calendar',17),'primary')}${btn('print',lineIcon('print',17)+t('طباعة الجدول','Imprimer','Print schedule'),'light')}${btn('seats',portalWords.rooms,'light')}${btn('studyGuide',portalWords.guide,'light')}</div>
  </section></div>${dockBar()}<div class="pane roster">${selectionArea(a,shown,dates)}</div>`
  bindDock();networkView.bind(shown,first)
  if(!scheduleReady())for(const el of all('[data-i=timer]'))el.setAttribute('aria-label',t('العد التنازلي بعد الاعتماد','Après validation','Countdown after approval'))

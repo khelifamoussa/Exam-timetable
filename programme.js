@@ -26,24 +26,27 @@ const programme=(()=>{
  }
  const lead=()=>`<span class="term">${lineIcon('calendar',18)} ${monthLabel} <span>·</span> <bdi>2026 / 2027</bdi></span>`
  function home(){
-  main.innerHTML=`<section class="welcome">
-   <div class="introCopy"><div class="row">${lead()}<span data-state>${liveBadge()}</span></div>
-   <h1 dir="ltr" tabindex="-1">First-Semester <span>Examination <em>Schedule</em></span></h1>
-   <p>${t('تابع مواعيد اختبارات قسم الهندسة الكهربائية، وابحث عن مقاييسك أو افتح جدولك الشخصي.','Consultez les examens du département de génie électrique et retrouvez votre planning personnel.','Find your modules and check your personal exam times at the Department of Electrical Engineering.')}</p>
-   <div class="welcomeButtons"><a class="primary" href="#schedule">${lineIcon('calendar')}${viewLabel}${lineIcon(lang?'right':'left',17)}</a>${btn('enterStudent',lineIcon('profile')+n.student,'glassButton')}</div>
-   <div data-notice>${notice()}</div><div id="countdownLine" hidden></div></div>
-   <div class="labArt"><div class="flux" aria-hidden="true">
-    <div class="lattice"></div><div class="corona"></div>
-    <div class="trackRing farRing"></div>
-    <img width="1280" height="960" fetchpriority="high" src="study-1280.webp" srcset="study-640.webp 640w, study-1280.webp 1280w" sizes="(max-width:800px) 84vw, 48vw" alt="">
-    <div class="trackRing nearRing"></div><i></i><i></i><i></i>
-   </div></div>
+  showSchedule()
+  const schedule=$('.schedulePage')
+  schedule.classList.add('inlineSchedule')
+  schedule.querySelector('[data-notice]').remove()
+  schedule.querySelector('.term').remove()
+  schedule.querySelector('h1').outerHTML=`<h2>${lineIcon('calendar',26)} ${n.schedule}</h2>`
+  main.insertAdjacentHTML('afterbegin',`<section class="revisionHero">
+   <div class="labArt"><div class="flux"><img width="1600" height="800" fetchpriority="high" src="revision-1600.webp" srcset="revision-820.webp 820w, revision-1600.webp 1600w" sizes="(max-width:800px) 100vw, 60vw" alt=""></div></div>
+   <div class="revisionTitle"><h1 lang="ar" dir="rtl" tabindex="-1">اختبارات السداسي الأول <bdi>2026/2027</bdi></h1><p dir="ltr" lang="en">First-Semester Examinations 2026/2027</p>
+   <small>${t('راجع مواعيدك، وتحقّق من قاعتك، واستعدّ ليوم الاختبار.','Consultez vos dates, votre salle et le guide des examens.','Check your dates, find your room and prepare for exam day.')}</small></div>
+   <div class="revisionActions">
+    <a href="#schedule">${lineIcon('calendar',23)} ${viewLabel} ${lineIcon(lang?'right':'left')}</a>
+    ${btn('seats',lineIcon('pin',23)+t('معرفة توزيع القاعات','Trouver ma salle','Find my exam room')+lineIcon(lang?'right':'left'))}
+    ${btn('studyGuide',lineIcon('book',23)+n.guide+lineIcon(lang?'right':'left'))}
+    ${btn('enterStudent',lineIcon('profile',23)+t('الدخول إلى فضاء الطالب','Accès étudiant','Enter student area')+lineIcon(lang?'right':'left'))}
+   </div>
+   <svg class="traces" viewBox="0 0 130 370" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.3"><path d="M0 54l66 66v42M0 85l53 53v35M0 120l40 40v30M0 30l85 85v47M0 293l54-54v-37M0 258l39-39v-24M0 328l69-69v-57M0 346h32l10-26 15 46 15-64 13 45h40"/><rect x="26" y="156" width="69" height="62" rx="12" fill="white"/><rect x="33" y="163" width="55" height="48" rx="8" fill="currentColor" opacity=".25"/></g><text x="60" y="196" fill="currentColor" text-anchor="middle" style="font:bold 26px Arial">AI</text></svg>
   </section>
-  <section class="levelsBand"><h2>${t('البرنامج حسب المستوى','Par niveau','Browse by level')}</h2>
-   <div>${Object.entries(podium).map(([code,label])=>btn('grade',`<b dir="ltr">${code}</b><span>${label}</span>${lineIcon(lang?'right':'left',19)}`,'grade',code)).join('')}</div>
-  </section>`
-  depthStudio.attach($('.labArt'))
-  count()
+  <div class="alertsLine"><div data-notice role="status">${notice()}</div><div id="countdownLine" hidden></div></div>`)
+  main.insertAdjacentHTML('beforeend',`<section class="levelsBand"><h2>${t('البرنامج حسب المستوى','Par niveau','Browse by level')}</h2><div>${Object.entries(podium).map(([code,label])=>btn('grade',`<b dir="ltr">${code}</b><span>${label}</span>${lineIcon(lang?'right':'left',19)}`,'grade',code)).join('')}</div></section>`)
+  depthStudio.attach($('.labArt'));count()
  }
  function count(){
   clearTimeout(timer)
@@ -78,6 +81,7 @@ const programme=(()=>{
    <div id="listing"></div>
   </section>`
   const f=$('#criteria')
+  $('#listing').onclick=e=>{const tr=e.target.closest('tr[data-exam]');if(tr&&!e.target.closest('button'))actions.moduleInfo(tr.dataset.exam)}
   f.onsubmit=e=>{e.preventDefault();e.stopPropagation();return false}
   f.oninput=e=>{
    const k=e.target.name
@@ -102,7 +106,7 @@ const programme=(()=>{
   target.removeAttribute('aria-busy')
   const {level,track,day:dd,search}=criteria
   const query=fold(search)
-  const rows=catalog.filter(e=>(!dd||dd==e.d)&&e.c.some(c=>(!level||c.split('-')[0]===level)&&(!track||c==='M1'||c==='M2-'+track))&&fold(e.m+' '+e.ar).includes(query))
+  const rows=catalog.filter(e=>(!dd||dd==e.d)&&e.c.some(c=>(!level||c.split('-')[0]===level)&&(!track||c==='M1'||c==='M2-'+track))&&fold(e.m+' '+e.ar+' '+e.c.map(c=>levels[c]).join(' ')).includes(query))
   visibleRows=rows
   msg.textContent=t('عدد الاختبارات','Examens','Exams')+'  ·  '+rows.length
   print.disabled=!rows.length
@@ -110,16 +114,17 @@ const programme=(()=>{
    target.innerHTML=`<div class="noResults">${catalog.length?t('لا توجد نتائج مطابقة. غيّر الفلاتر أو امسحها.','Aucun résultat. Modifiez les filtres.','No matches. Change or clear the filters.'):t('لا يوجد برنامج متاح حاليًا.','Calendrier indisponible.','No schedule is available yet.')}</div>`
    return
   }
-  const columns=[t('التاريخ','Date','Date'),t('التوقيت','Horaire','Time'),moduleLabel,levelsLabel,field]
+  const columns=[levelsLabel,field,moduleLabel,t('التاريخ','Date','Date'),t('التوقيت','Horaire','Time'),t('الحالة','Statut','Status')]
   target.innerHTML=`<table class="publicTable" aria-label="${n.schedule}"><thead><tr>${columns.map(h=>'<th scope="col">'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(e=>{
    const code=e.c[0].split('-')[0]
    const trackName=code==='M2'?e.c.map(x=>tracks[x.split('-')[1]]).join(' · '):code==='M1'?t('كل التخصصات','Toutes spécialités','All specialisations'):'—'
-   return `<tr><td>${date(e.d)}</td><td>${period(e)}</td><td>${btn('moduleInfo',`<bdi dir="ltr">${esc(e.m)}</bdi>`,'moduleBtn',e.id)}</td><td><bdi class="levelChip">${esc(code)}</bdi></td><td>${esc(trackName)}</td></tr>`
+   return `<tr data-exam="${esc(e.id)}"><td><bdi class="levelChip">${esc(code)}</bdi> ${podium[code]}</td><td>${esc(trackName==='—'?t('الهندسة الكهربائية','Génie électrique','Electrical Engineering'):trackName)}</td><td>${btn('moduleInfo',`<bdi dir="ltr">${esc(e.m)}</bdi>`,'moduleBtn',e.id)}</td><td>${date(e.d)}</td><td>${period(e)}</td><td>${liveBadge()}</td></tr>`
   }).join('')}</tbody></table>`
  }
  actions.moduleInfo=id=>{
   const e=catalog?.find(e=>e.id===id)
   if(!e)return
+  for(const r of all('[data-exam]'))r.classList.toggle('selected',r.dataset.exam===id)
   modal(date(e.d),`<div class="stack">${liveBadge()}${showName(e)}<strong>${period(e)} · ${when}</strong>${esc(e.c.map(c=>c.startsWith('M2')?levels[c]:podium[c]).join(' / '))}${notice()}${btn('enterStudent',n.student,'primary')}</div>`)
  }
  actions.grade=level=>{criteria={level,track:'',day:'',search:''};location.hash='schedule'}
@@ -139,14 +144,14 @@ const programme=(()=>{
  async function verifyDownload(){
   const link=$('#allPDF'),source=catalog
   if(!link)return
-  if(!scheduled()||source?.length!==42||!window.crypto?.subtle){link.hidden=true;return}
+  if(!scheduled()&&!meta?.review||source?.length!==42||!window.crypto?.subtle){link.hidden=true;return}
   const rows=source.map(e=>[e.id,e.d,e.a,e.b,e.m,e.c])
   const raw=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(rows)))
-  if(source===catalog&&link.isConnected)link.hidden=Array.from(new Uint8Array(raw),b=>b.toString(16).padStart(2,'0')).join('')!=='7170d0f9c329e3cdee33dff0a09be0526c77f85902aaac055dbaea683cac47d3'
+  if(source===catalog&&link.isConnected)link.hidden=Array.from(new Uint8Array(raw),b=>b.toString(16).padStart(2,'0')).join('')!=='f42011817f2404ea510e1b3fa9cc300d27cad31b590cccde5f1e120607dadac7'
  }
  async function fetchInfo(force=false){
-  const detail=root()==='schedule'
-  if(fetchingInfo){await fetchingInfo;if(detail&&!catalog&&!failed&&root()==='schedule')return fetchInfo();return}
+  const detail=root()!=='student'
+  if(fetchingInfo){await fetchingInfo;if(detail&&!catalog&&!failed&&root()!=='student')return fetchInfo();return}
   if(!force&&meta&&!failed&&Date.now()-lastRead<60000&&(!detail||catalog))return
   failed=false
   fetchingInfo=(async()=>{
@@ -164,5 +169,5 @@ const programme=(()=>{
   return fetchingInfo
  }
  actions.refreshFeed=()=>{failed=false;catalog=null;meta=null;refresh();return fetchInfo(true)}
- return {root,home,showSchedule,fetchInfo,count,forPaper:()=>({rows:failed?[]:visibleRows,plans:!!meta?.approved,status:scheduled()?publishedLabel:updatingLabel})}
+ return {notice,approved:()=>meta?.approved===true&&!failed,root,home,showSchedule,fetchInfo,count,forPaper:()=>({rows:failed?[]:visibleRows,plans:!!meta?.approved,status:scheduled()?publishedLabel:updatingLabel})}
 })()

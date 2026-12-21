@@ -64,7 +64,7 @@ const depthStudio=(()=>{
    const next=source[i]
    art.dataset.scene=i
    plane.removeAttribute('aria-hidden')
-   img.alt=i===0?t('مكتب مراجعة في الواحدة والنصف ليلًا، كراس وحاسوب وهاتف بجانب نافذة تطل على شارع مضاء','Bureau de révision à 01 h 30 près d’une fenêtre sur une avenue éclairée','Study desk at 1:30 AM with a notebook, laptop and phone overlooking a lamp-lit street'):sceneNames[i]
+   img.alt=i===0?t('طالب يراجع في الواحدة والنصف ليلًا، كراس وحاسوب وهاتف بجانب نافذة تطل على شارع مضاء','Bureau de révision à 01 h 30 près d’une fenêtre sur une avenue éclairée','Study desk at 1:30 AM with a notebook, laptop and phone overlooking a lamp-lit street'):sceneNames[i]
    if(img.srcset!==next.small||!img.srcset&&img.src!==next.large){img.srcset=next.small;img.src=next.large}
    for(const button of all('button',nav))button.setAttribute('aria-pressed',String(+button.dataset.scene===i))
    if(effect&&!quiet)img.animate([{opacity:.25,transform:'translateZ(-40px) rotateY(-18deg)'},{opacity:1,transform:'none'}],{duration:420,easing:'cubic-bezier(.2,.72,.2,1)'})

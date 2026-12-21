@@ -1,0 +1,104 @@
+@media screen{
+body.studentPortal{--ink:#123b48;--grad:linear-gradient(110deg,#008c8a,#007779);--accent:#006e78}
+.studentPortal:not(.inside){background:radial-gradient(ellipse at 26% 40%,#f9efff99,transparent 47%),linear-gradient(#fffdf9,#f5fbfb 920px)}
+header>.campusBar,.studentPortal:not(.inside) main{width:min(96%,1536px)}
+.studentPortal:not(.inside) main{padding:14px 0 40px}
+.studentPortal header{border-image:linear-gradient(90deg,#9beae6,#00a8a0,#f2c991,#9672d6) 1;border-bottom:3px solid}
+.campusBar{padding:11px 0;gap:12px}
+.campusBrand svg{width:60px;height:58px}
+.campusBrand strong{display:block;font-size:clamp(1rem,1.43vw,1.45rem);color:#102f42}
+.campusBrand small{display:inline;font-size:clamp(.77rem,1vw,.95rem)}
+.campusBrand small+small:before{content:"   |   ";white-space:pre}
+#campusLinks{gap:clamp(6px,1vw,16px)}
+#campusLinks a{display:flex;align-items:center;gap:7px;font-size:clamp(.85rem,1.05vw,1.05rem);padding:11px;color:#392b50}
+#campusLinks a:hover,#campusLinks a[aria-current]{background:#cef2ed;color:#005b63;border-radius:12px}
+#campusLinks a[aria-current]:after{display:none}
+.revisionHero{position:relative;isolation:isolate;overflow:hidden;border-radius:26px;background:radial-gradient(at 2% 70%,#eee0ff,transparent 24%),linear-gradient(125deg,#e0fafa 0%,#fffefa 19%,#fff6eb 56%);display:flex;flex-direction:column;direction:ltr;justify-content:center;min-height:clamp(395px,29vw,495px);padding:24px 0;box-shadow:0 12px 24px -21px #6c426a96}
+.revisionHero .labArt{position:absolute;inset:0 0 0 auto;width:60%;height:100%;margin:0;z-index:-1;overflow:hidden;mask-image:linear-gradient(to right,transparent 0%,black 19%)}
+.revisionHero .flux{position:absolute;inset:0;border:none;border-radius:0;box-shadow:none;transition:transform .3s ease-out;background:transparent;transform:rotateX(calc(var(--rx,0deg)*.23)) rotateY(calc(var(--ry,0deg)*.25)) scale(1.025)}
+.revisionHero .labArt .flux img{width:100%;height:100%;border-radius:0;object-position:90% 12%;transform:none;animation:none}
+.revisionHero .labArt[data-scene="0"] img{object-fit:cover}
+.revisionHero .studioSwitch{inset:auto 16px 14px auto;transform:none;direction:rtl;flex-direction:row;margin:0;box-shadow:0 4px 20px #22194357}
+.revisionHero .studioSwitch button{width:39px;height:37px;min-height:37px}
+.revisionTitle,.revisionActions{width:49%;text-align:center;padding-left:3.4%}
+.revisionTitle h1{font-weight:800;color:#083d48;font-size:clamp(1.7rem,2.55vw,2.58rem);line-height:1.45;margin:0;outline:none}
+.revisionTitle h1 bdi{font-family:"Times New Roman",serif}
+.revisionTitle p{margin:2px auto 5px;color:#542c71;font:600 clamp(1.13rem,1.7vw,1.7rem)/1.22 "Times New Roman",serif}
+.revisionTitle small{font-size:clamp(.84rem,1vw,1rem);color:#4a5261;direction:rtl;display:block;margin:9px 0 13px}
+.revisionActions{display:grid;gap:10px;justify-items:center;direction:rtl}
+html:not([dir=rtl]) .revisionActions,html:not([dir=rtl]) .revisionTitle small{direction:ltr}
+.revisionActions>*{--tone:#006d7e;--bg:#e4f6f8;display:flex;align-items:center;gap:12px;width:65%;min-width:300px;min-height:48px;padding:9px 20px;background:linear-gradient(135deg,white,var(--bg));color:var(--tone);border:1.5px solid color-mix(in srgb,var(--tone),white 38%);border-radius:14px;box-shadow:0 5px 12px #34294f1a;font-size:clamp(1rem,1.33vw,1.23rem);font-weight:800;transition:transform .2s,box-shadow .2s}
+.revisionActions svg:last-child{margin-inline-start:auto}
+.revisionActions>a{background:linear-gradient(120deg,#00797a,#008d8b);box-shadow:0 5px 16px #00aaa544;color:white}
+.revisionActions button:nth-child(2){--tone:#702fa0;--bg:#f7edff}
+.revisionActions button:nth-child(3){--tone:#954608;--bg:#fff1d3}
+.revisionActions>*:hover{box-shadow:0 8px 19px #3a28782e;transform:translateY(-2px);text-decoration:none}
+.revisionActions>*:active{transform:scale(.98)}
+.traces{width:10%;position:absolute;left:0;bottom:0;color:#35a8bf;opacity:.57;pointer-events:none;z-index:-1}
+.alertsLine{display:flex;gap:20px;align-items:center;justify-content:center;flex-wrap:wrap;padding:15px 0}
+.alertsLine:before,.alertsLine:after{content:"";flex:1;height:2px;background:linear-gradient(90deg,transparent,#56cfc3,#e7c199)}
+.alertsLine:after{transform:scaleX(-1)}
+.alertsLine .roomNews{padding:8px 24px;border-radius:48px;background:#fff2d8;color:#793400;border:1px solid #f4d399;font-size:1rem;justify-content:center;text-align:center;margin:0}
+.alertsLine #countdownLine{margin:0;padding:0;border:none;gap:12px;font-size:.88rem}
+.alertsLine #countdownLine>div>div{padding:1px 6px;min-width:45px}
+.alertsLine #countdownLine b{font-size:1rem}
+.schedulePage{border:1px solid #c6e5e1;border-radius:23px;padding:22px;background:linear-gradient(117deg,#fffcff,#effdfb 75%,#f7f1ff);box-shadow:0 9px 27px #16455712}
+.schedulePage h2{display:flex;gap:10px;align-items:center;font-size:1.48rem;margin:0;color:#073944}
+.schedulePage .heading{margin-bottom:14px}
+.schedulePage .heading .row{gap:7px}
+.schedulePage .heading .primary,.paperLink{min-height:42px;padding:7px 13px;font-size:.94rem}
+#criteria{gap:10px}
+#criteria label{color:#174951;font-size:.87rem}
+#criteria input,#criteria select,#criteria button{min-height:44px;border-radius:13px;border-color:#c2dfde;padding-block:7px;font-size:.97rem}
+.matchLine{margin:12px 0 10px}
+.publicTable,.publicTable *{font-family:"Times New Roman",Times,"Liberation Serif",serif!important}
+.publicTable th,.publicTable td,.publicTable td:nth-child(2){font-size:1.06rem;text-align:center;color:#23364a;padding:8px}
+.publicTable th,.publicTable th:nth-child(4){width:15%;background:#c7eeeb;color:#014f53;font-size:1.12rem}
+.publicTable th:nth-child(3){width:27%}.publicTable th:nth-child(2){width:16%}.publicTable th:last-child{width:12%}
+.publicTable td:nth-child(2){font-weight:400}
+.publicTable td:nth-child(5){font-weight:bold;color:#005959}
+.publicTable .moduleBtn{width:100%;color:#202b46;justify-content:center;margin:auto;text-align:center}
+.publicTable tbody tr{cursor:pointer}
+.publicTable tr:nth-child(even) td{background:#f2f9fa}
+.publicTable tr.selected td,.publicTable tr:hover td{background:#fff4d8}
+.publicTable .signal{font-size:.94rem}
+.guideSteps details{border-bottom:1px solid #cbe4e1;padding:12px 4px}
+.guideSteps summary{cursor:pointer;font-weight:700;color:#075961;min-height:43px;line-height:43px}
+.guideSteps b{margin-inline-end:8px;color:#67439b}
+.guideSteps p{margin:0 16px 8px;line-height:1.8}
+.roomFilter{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+#myRooms{overflow:auto;margin-top:14px}
+#myRooms table{font-family:"Times New Roman",serif;min-width:360px;width:100%}
+.academy img{object-position:75% 50%}
+@media(max-width:1280px){#campusLinks a{padding:10px 5px}.campusBrand small{display:block}.campusBrand small+small:before{content:""}}
+@media(max-width:1024px){.traces,.alertsLine:before,.alertsLine:after{display:none}.alertsLine{gap:9px}.revisionTitle h1{font-size:1.58rem}.revisionActions>*{width:79%}}
+@media(max-width:880px){
+.revisionHero{padding:0 0 18px;gap:10px;align-items:center;border-radius:18px}
+.revisionTitle,.revisionActions{width:100%;padding:0 8px}
+.revisionHero .labArt{width:100%;height:auto;position:relative;inset:auto;aspect-ratio:2;mask-image:none;grid-row:auto}
+.revisionHero .studioSwitch{right:8px;bottom:6px;padding:2px}
+.revisionHero .studioSwitch button{width:36px;min-height:34px;height:34px}
+.revisionTitle h1{font-size:clamp(1.18rem,4.6vw,1.95rem)}
+.revisionTitle p{font-size:clamp(.98rem,3.9vw,1.4rem)}
+.revisionTitle small{margin:3px 0}
+.revisionActions{gap:7px}
+.revisionActions>*{width:min(94%,430px);min-width:0;font-size:1rem;min-height:44px;padding:6px 12px}
+.schedulePage{padding:14px 10px}
+.publicTable tr td,.publicTable tr:nth-child(even) td{display:flex;align-items:center;text-align:start;line-height:1.32;gap:5px}
+.publicTable tbody tr{background:#fffe;grid-template-columns:1fr 1fr;gap:8px}
+.publicTable tbody tr.selected{background:#fff4d8}
+.publicTable tr td:nth-child(3){grid-column:1/-1;justify-content:start}
+.publicTable tr td:nth-child(3) button{text-align:start;min-height:32px}
+.publicTable tr td:nth-child(5){grid-row:4;grid-column:1}
+.publicTable tr td:nth-child(6){grid-row:4;grid-column:2;justify-content:end}
+.publicTable tr td:nth-child(4){grid-column:span 2}
+.publicTable tr td:first-child bdi{display:none}
+.alertsLine .roomNews{font-size:.9rem;padding:8px 12px}
+.schedulePage h2{font-size:1.25rem}
+.alertsLine #countdownLine{gap:6px}
+.campusBar .campusBrand svg{display:block;width:38px}
+#criteria button{grid-column:1/-1}
+}
+@media(max-width:540px){.campusBrand strong{font-size:.86rem}.campusBrand small{font-size:.72rem}.barActions .light{padding:6px}.barActions .light svg{display:none}.campusBar{gap:5px}.campusBar .campusBrand svg{width:32px}.schedulePage .heading .row{justify-content:flex-start}.schedulePage .heading .primary,.paperLink{font-size:.8rem;padding:7px}.revisionTitle h1{font-size:clamp(1rem,5.1vw,1.35rem)}}
+}
+@media print{.revisionHero,.alertsLine,.guideSteps,.levelsBand{display:none!important}}

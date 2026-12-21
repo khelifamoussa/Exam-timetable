@@ -1,0 +1,25 @@
+name: EE interface checks
+on:
+  push:
+    branches: [feature/ee-attendance-review-21]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          mkdir -p /tmp/shots
+          npm install --no-audit --no-fund --ignore-scripts --prefix /tmp/ee playwright-core@1.56.1
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/srv.log 2>&1 &
+          NODE_PATH=/tmp/ee/node_modules node tests/preview.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review
+          path: /tmp/shots
+          retention-days: 1

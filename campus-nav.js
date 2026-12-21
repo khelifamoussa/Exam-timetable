@@ -1,7 +1,9 @@
 'use strict'
 // Shared navigation. Keep the existing portal paths and language parameter.
+paths.book='M12 6Q6 3 2 5v14q5-2 10 1 5-3 10-1V5q-4-2-10 1v14'
+paths.home='M2 11 12 2l10 9M5 9v12h5v-7h4v7h5V9'
 const portalWords={
- home:t('الرئيسية','Accueil','Home'),schedule:t('برنامج الاختبارات','Calendrier','Exam schedule'),
+ guide:t('إرشادات الطالب','Guide','Student guide'),rooms:t('توزيع القاعات','Salles','Rooms'),home:t('الرئيسية','Accueil','Home'),schedule:t('برنامج الاختبارات','Calendrier','Exam schedule'),
  student:t('فضاء الطالب','Étudiant','Student area'),faculty:t('فضاء الأستاذ','Enseignant','Faculty'),
  secretariat:t('الأمانة','Secrétariat','Secretariat'),admin:t('الإدارة','Administration','Administration'),
  department:t('قسم الهندسة الكهربائية','Département de génie électrique','Department of Electrical Engineering'),
@@ -17,17 +19,17 @@ const unavailableLabel=t('تعذّر الاتصال. تحقّق من الشبك�
 const campusLocation=k=>role==='student'&&['home','schedule','student'].includes(k)?'#'+k:base+(['faculty','admin','secretariat'].includes(k)?k+'/':'')+(lang?'?lang='+langs[lang]:'')+(['schedule','student','home'].includes(k)?'#'+k:'')
 function campusHeader(signed){
  const n=portalWords,root=role==='student',current=root?location.hash.slice(1)||'home':role
- const nav=['home','schedule','student','faculty','admin'].map(k=>`<a href="${campusLocation(k)}" ${k===current?'aria-current="page"':''} ${root&&k==='student'?'data-a="enterStudent"':''}>${n[k]}</a>`).join('')
+ const nav=root?['home','schedule','rooms','guide','student'].map((k,i)=>`<a href="${i<2?campusLocation(k):'#'+k}" ${i>=2?'data-a="'+['seats','studyGuide','enterStudent'][i-2]+'"':''} ${k===current?'aria-current="page"':''}>${lineIcon(['home','calendar','pin','book','profile'][i])}${n[k]}</a>`).join(''):['home','schedule','student','faculty','admin'].map(k=>`<a href="${campusLocation(k)}" ${k===current?'aria-current="page"':''} ${root&&k==='student'?'data-a="enterStudent"':''}>${n[k]}</a>`).join('')
  $('header').innerHTML=`<div class="campusBar">
- <a class="campusBrand" href="${campusLocation('home')}">${eMark}<span><strong>${n.department}</strong><small>${n.uni}</small><small>${n.school}</small></span></a>
+ <a class="campusBrand" href="${campusLocation('home')}">${root?'<svg viewBox="0 0 70 65" aria-hidden="true"><path fill="#009e9b" d="M10 12 36 2l27 10-27 10zM21 19v8q15 7 30 0v-8l-15 6zM58 14h3v13h-3z"/><path d="M18 27C-10 49 7 68 39 57M54 30C85 10 60 61 22 61" fill="none" stroke="#684592" stroke-width="3"/><path fill="#ed9d26" d="M33 33h12L34 43h7L23 59l7-13h-6z"/></svg>':eMark}<span><strong>${n.uni}</strong><small>${n.school}</small><small>${n.department}</small></span></a>
  <nav id="campusLinks" aria-label="${t('التنقل','Menu','Navigation')}">${nav}</nav>
  <div class="barActions"><label class="locale">${lineIcon('globe',17)}<select id="language" aria-label="Language / اللغة">${options({ar:'عربي',en:'EN',fr:'FR'},langs[lang])}</select></label>
- ${signed?btn('logout',lineIcon('exit',18)+n.out,'light'):root?btn('enterStudent',lineIcon('profile',17)+n.login,'primary signIn'):''}
+ ${signed?btn('logout',lineIcon('exit',18)+n.out,'light'):''}
  <button type="button" class="miniMenu" data-a="menu" aria-controls="campusLinks" aria-expanded="false" aria-label="${t('القائمة','Menu','Menu')}"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6H21M3 12H21M3 18H21"/></svg></button></div></div>`
  $('#language').onchange=e=>{
   const u=new URL(location.href);u.searchParams.set('lang',e.target.value);location.assign(u)
  }
- $('footer').innerHTML=`<div class="campusFoot"><span>${n.uni} · <bdi>2026 / 2027</bdi></span><nav><a href="${campusLocation('secretariat')}">${n.secretariat}</a><a href="${base}archive/2025-2026/">${t('الأرشيف','Archives','Archive')} <bdi>2025 / 26</bdi></a>${btn('prefs',lineIcon('settings',16)+t('العرض','Affichage','Display'),'thin')}</nav></div>`
+ $('footer').innerHTML=`<div class="campusFoot"><span>${n.uni} · <bdi>2026 / 2027</bdi></span><nav><a href="${campusLocation('faculty')}">${n.faculty}</a><a href="${campusLocation('secretariat')}">${n.secretariat}</a><a href="${base}archive/2025-2026/">${t('الأرشيف','Archives','Archive')} <bdi>2025 / 26</bdi></a>${btn('prefs',lineIcon('settings',16)+t('العرض','Affichage','Display'),'thin')}</nav></div>`
 }
 shell=campusHeader
 actions.menu=()=>{
