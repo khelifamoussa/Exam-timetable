@@ -1,0 +1,62 @@
+#registers{--grad:linear-gradient(105deg,#006c74,#156697);padding:clamp(12px,2.2vw,30px);background:linear-gradient(120deg,#fff,#edfcfd);border:1px solid #c6e7eb;border-radius:24px;margin-block:18px;color:#103754}
+#registers h2{font-size:clamp(1.18rem,2vw,1.65rem);margin:6px 0;line-height:1.32}
+#registers[aria-busy=true]{opacity:.65;cursor:progress}
+.regCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(305px,100%),1fr));gap:14px;margin-top:20px}
+.regCards article{border:1px solid #badddf;background:white;border-radius:18px;padding:18px;display:flex;gap:10px;flex-direction:column}
+.regCards article>.primary{margin-top:auto}
+.registerTitle h2{font-family:'Times New Roman',serif;overflow-wrap:anywhere}
+.registerTitle span{font-weight:700;color:#016c68}
+.regTimes{margin-top:7px;color:#4f477c;font-weight:600}
+.regStats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.regStats span,.attendanceFlag{padding:5px 12px;border-radius:10px;background:#e3efff;color:#244a71;font-weight:700}
+.regStats span:nth-child(3),.attendanceFlag{background:#ffecd9;color:#8a3b0b}
+.regStats span:nth-child(2),.attendanceFlag.yes{background:#d1f6ee;color:#005748}
+.regStats span:last-child{color:#603e92;background:#f0e7fc}
+.regSearch{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:12px}
+.rollRow{display:grid;grid-template-columns:1.4fr auto 1.25fr 1.6fr;gap:14px;align-items:center;padding:14px 10px;border-bottom:1px solid #c6e3ec;background:white}
+.rollRow:nth-child(even){background:#f5f9ff}
+.rollRow bdi,.rollRow small{display:block;text-align:inherit}
+.rollRow div,.regMemo p{overflow-wrap:anywhere}
+.rollRow .row{justify-content:flex-end}
+.rollRow p{margin:5px 0;line-height:1.4}
+#registers button{min-height:44px;white-space:normal}
+#registers button.light{color:#035963;background:#e2f4f7}
+.verifyID{display:flex;align-items:center;gap:8px;padding:15px 0}
+.verifyID input{width:21px;height:21px}
+@media(max-width:920px){.rollRow{grid-template-columns:1fr auto;gap:4px}.rollRow>div:nth-child(n+3){grid-column:1/-1}.rollRow .row{justify-content:flex-start}.rollRow button{font-size:.84rem}}
+#minuteBook{display:none}
+@media print{
+ @page officialRoll{size:A4 portrait;margin:0}
+ body:has(#registers) #registers,body:has(#minuteBook)>:not(#minuteBook){display:none!important}
+ html:has(#minuteBook),body:has(#minuteBook){display:block!important;margin:0!important;padding:0!important;background:#fff!important;width:auto!important;height:auto!important}
+ #minuteBook{display:block!important;page:officialRoll}
+ #minuteBook,#minuteBook *{box-sizing:border-box;font-family:"Times New Roman",Times,"Liberation Serif",serif!important;print-color-adjust:exact;-webkit-print-color-adjust:exact;line-height:1.23;letter-spacing:normal}
+ .regSheet{page:officialRoll;break-after:page;min-height:295mm;width:210mm;padding:10mm 12mm;display:flex;flex-direction:column;font-size:11pt;color:#102e48}
+ .regSheet:last-child{break-after:auto}
+ .regStripe{background:linear-gradient(90deg,#732d9b,#008581 55%,#f39939);height:1.6mm}
+ .regSheet .regBrand,.regRef,.regBanner{display:flex;align-items:center;justify-content:space-between;gap:4mm;padding:4mm 0}
+ .regSheet .regBrand strong{font-size:14pt;color:#064962}
+ .regSheet .regBanner{padding:4mm 5mm;border-radius:3mm;color:#07595c;background:#def5f2;font-size:11pt}
+ .regBanner strong{font-size:18pt}
+ .regBanner bdi{font-size:14pt;font-weight:bold}
+ .regBanner>div:last-child{flex:none}
+ .regMeta{padding:4mm 0;display:grid;grid-template-columns:38% 62%;row-gap:2mm}
+ .counts{border-top:.25mm solid #add5de;padding:2mm 0;color:#463376}
+ .regSheet table{display:table!important;width:100%!important;min-width:0!important;border-collapse:collapse;table-layout:fixed;overflow:visible;margin-top:2mm;box-shadow:none}
+ .regSheet th,.regSheet td{padding:1.1mm .8mm;text-align:center;font-size:10pt;border:.22mm solid #c4d5dc;height:10.6mm;color:#14344f;white-space:normal;overflow-wrap:anywhere;position:static}
+ .regSheet th{background:#086d74;color:#fff;font-weight:bold;height:9mm;font-size:11pt}
+ .regSheet tr:nth-child(even) td{background:#edf7fc}
+ .regSheet td.checked{color:#00664b;font-weight:bold}
+ .regSheet td.missing{color:#a13914;font-weight:bold}
+ .regSheet td:nth-child(2){text-align:start;font-weight:bold}
+ .regSheet tr{break-inside:avoid}
+ .regMemo{border:.35mm solid #c4d7e8;border-radius:3mm;padding:5mm;break-inside:avoid}
+ .regMemo h2{color:#773b16;font-size:15pt}
+ .regMemo p{line-height:1.6!important}
+ .facts{font-size:12pt;white-space:pre-line;max-height:none}
+ .regEnd{margin-top:auto;padding-top:3mm}
+ .regEnd p{margin:1mm 0}
+ .regEnd .regBrand{border-top:.4mm solid #067e83;padding-bottom:14mm}
+ .regEnd .regBrand strong{font-size:11pt}
+ .regRef{padding:2mm 0 0;border-top:.2mm solid #c1d6e4;color:#375772;font-size:9pt}
+}

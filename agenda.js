@@ -132,6 +132,10 @@ function draw(flip=false){
  const shown=a.filter(e=>view==='week'?e.d>=d&&e.d<d+7:!selected||e.d===selected)
  main.innerHTML=`<div class="paper">جامعة قاصدي مرباح ورقلة • كلية العلوم التطبيقية • الهندسة الكهربائية • ${esc(levels[filter])}</div>${renderHero(first,d,flip)}
  ${me&&!available()?'<p class="panel">'+t('لم تُعتمد التعيينات الشخصية بعد.','Affectations non validées.','Personal assignments are pending approval.')+'</p>':(inLab?'':dockBar())+selectionArea(a,shown,dates)}`
+ if(faculty&&me&&!inLab&&available()){
+  main.insertAdjacentHTML('afterbegin','<section id="registers" class="panel noprint"></section>')
+  if(typeof registers!=='undefined')registers.mount()
+ }
  bindWorkspace(a,d,dates)
 }
 

@@ -64,7 +64,74 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
   }catch(e){err(e.stack);await shot('fail')}
   await p.close()
  }
- // STAFF
+ for(const width of [1366,390]){
+ const now=Date.parse('2027-01-06T08:05:00+01:00')
+ const exam=exams[0]
+ let snapshot=null
+ for(const role of ['faculty','admin']){
+ const p=await browser.newPage({viewport:{width,height:920},reducedMotion:'reduce'})
+ p.setDefaultTimeout(4500)
+ const shot=async name=>{await p.waitForTimeout(300);await p.screenshot({path:'/tmp/shots/'+role+width+name+'.png'});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))}
+ p.on('pageerror',e=>{errors.push(e.message);console.log('ERR',e.stack.slice(0,240))})
+ p.on('dialog',d=>d.accept())
+ await p.route('**/*',r=>{
+  if(r.request().url().startsWith(url))return r.continue()
+  if(!r.request().url().includes('/functions/v1/ee-january-27'))return r.abort()
+  const b=r.request().postDataJSON()
+  const data={approved:true,schedulePublished:true,rev:2,role,name:'Sample facilitator',mine:[{...exam,room:'LAB'}]}
+  let result=data
+  if(b.action==='admin')result={role:'owner',rev:2,value:{plan:{gaps:[]}},live:{approved:true}}
+  if(b.action==='roll')result=snapshot||{pending:true,canStart:true}
+  if(b.action==='beginRoll'){
+   snapshot={revision:2,version:1,exam,room:'LAB',start:now,end:now+7200000,lead:'Review Teacher',staff:['Review Teacher'],total:28,absent:28,present:0,incidents:0,closed:false,printable:false,rows:Array.from({length:28},(_,i)=>({id:'id'+i,reg:'000000'+i,name:'Synthetic Student '+(i+1),present:false,note:''}))}
+   result=snapshot
+  }
+  if(['markRoll','noteRoll'].includes(b.action)){
+   const row=snapshot.rows.find(x=>x.id===b.student)
+   if(b.action==='markRoll'){row.present=true;row.by=snapshot.lead;row.when=now;snapshot.present++;snapshot.absent--}
+   else{row.note=b.note;row.kind=b.kind;row.author=snapshot.lead;row.noted=now;snapshot.incidents++}
+   snapshot.version++;result=snapshot
+  }
+  if(b.action==='registers')result=[snapshot]
+  if(['inspectRoll','minutes'].includes(b.action))result=snapshot
+  if(b.action==='incidentSheet')result={...snapshot,rows:[snapshot.rows[0]]}
+  return r.fulfill({json:{result,now:role==='admin'?now+4000000:now},headers:{'access-control-allow-origin':'*'}})
+ })
+ try{
+ await p.goto(url+role+'/?lang=ar#'+(role==='admin'?'minutes':'attendance'))
+ if(role==='faculty'){
+ await p.waitForSelector('#activate')
+ await p.evaluate(async()=>{token='local-fixture';await sync(true)})
+ await p.click('[data-a=chooseRoll]');await p.click('[data-a=beginRoll]')
+ await p.click('[data-a=cardCheck]');await p.check('input[name=card]');await p.click('#markStudent button')
+ await p.waitForSelector('.attendanceFlag.yes')
+ await p.click('[data-a=noteStudent]');await p.selectOption('[name=kind]','suspected')
+ await p.fill('[name=note]','ملاحظة تجريبية لا تخص أي طالب حقيقي')
+ await p.click('#saveNote button')
+ await p.waitForSelector('.rollRow strong')
+ await shot('roll')
+ assert.equal(snapshot.present,1);assert.equal(snapshot.incidents,1)
+ }else{
+ await p.waitForSelector('#signin')
+ snapshot.printable=true
+ await p.evaluate(async()=>{jwt='local-fixture';await refresh()})
+ await p.click('[data-a=chooseRoll]');await p.waitForSelector('[data-a=printRegister]')
+ await shot('review')
+ await p.evaluate(()=>{window.print=()=>{}})
+ for(const action of ['printRegister','incidentPrint']){
+ await p.click('[data-a='+action+']')
+ await p.waitForSelector('#minuteBook',{state:'attached'})
+ assert.equal(await p.locator('.regSheet').count(),action==='printRegister'?3:1)
+ await p.pdf({path:'/tmp/shots/'+action+width+'.pdf',preferCSSPageSize:true,printBackground:true})
+ await p.evaluate(()=>window.dispatchEvent(new Event('afterprint')))
+ }
+ }
+ console.log('PASS',role,width,'staff UI, simulated session')
+ }catch(e){errors.push(e.message);console.log('ERR',role,width,e.stack.slice(0,500));await p.screenshot({path:'/tmp/shots/'+role+width+'err.png'})}
+ await p.close()
+ }
+ }
+
  await browser.close()
  if(errors.length)process.exitCode=1
 })().catch(e=>{console.log('ERR',e.stack);process.exit(1)})

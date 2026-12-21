@@ -1,6 +1,6 @@
-let A,S,tab='summary',authToken='',factor,dirty=false,proposal=null
+let A,S,tab=location.hash==='#minutes'?'minutes':'summary',authToken='',factor,dirty=false,proposal=null
 const studentLevels={...levels,'ING-2':'مهندس سنة ثانية • خارج الدورة'}
-const tabs={summary:'نظرة عامة',exams:'المقاييس',rooms:'القاعات',students:'الطلبة',duties:'الحراسات',shifts:'الأمانة',live:'المتابعة',docs:'الاستدعاءات',account:'الحسابات والسجل'}
+const tabs={minutes:lang?'Attendance':'محاضر الحضور',summary:'نظرة عامة',exams:'المقاييس',rooms:'القاعات',students:'الطلبة',duties:'الحراسات',shifts:'الأمانة',live:'المتابعة',docs:'الاستدعاءات',account:'الحسابات والسجل'}
 const table=(head,rows)=>`<div class="scroll"><table><thead><tr>${head.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`
 const toObj=(a,fn)=>Object.fromEntries(a.map(fn)),ex=id=>S.exams.find(e=>e.id===id),staff=id=>S.staff.find(u=>u.id===id),roomOptions=()=>toObj(Object.keys(S.caps),r=>[r,room(r)])
 const examOptions=()=>toObj(S.exams,e=>[e.id,e.d+' • '+e.m])
@@ -94,6 +94,7 @@ function render(){
  <div class="row noprint">${Object.entries(tabs).map(([k,v])=>btn('tab',v,tab===k?'active':'',k)).join('')}</div>
  <section class="panel"><div class="row">${btn('student','＋ إضافة طالب','primary')}${btn('preview','فحص وإعادة التوزيع','light')}${btn('reload','إعادة التحميل')}${!dirty?btn('publish','نشر المسودة مع توزيع القاعات','light'):''}<small>${A.role==='owner'?'المالك':'رئيس القسم'} • تظهر نتائج آخر حفظ إلى حين إعادة الفحص.</small></div></section>
  <section role="status" class="adminStatus">${A.live.approved?'برنامج منشور · توزيع القاعات منشور':A.schedulePublished?'برنامج PDF منشور · توزيع القاعات غير منشور':'برنامج قيد المراجعة · توزيع القاعات غير منشور'}${!A.live.approved&&A.referenceChanges?' · مسودة الإدارة تختلف عن جدول PDF، راجع المواعيد قبل الاعتماد.':''}</section>${compareReference()}<section id="tab">${panels[tab]()}</section>`
+ if(tab==='minutes')registers.mount()
 }
 actions.tab=i=>{tab=i;render()}
 actions.reload=()=>{if(!dirty||confirm('تجاهل التعديلات المحلية؟'))return refresh()}
@@ -105,6 +106,7 @@ function roomLoad(label,capacity){
  return `<span class="usageLine ${peak>capacity?'over':''}"><meter min="0" max="100" low="75" high="95" optimum="60" value="${Math.min(100,pct)}" aria-label="أقصى إشغال"></meter><bdi>${pct}%</bdi></span>`
 }
 const panels={
+ minutes:()=>'<section id="registers" class="panel" aria-live="polite"></section>',
  summary:()=>`<div class="grid">${[['المقاييس',S.exams.length],['الفترات',slots().length],['طلبة الدورة',S.students.filter(p=>p.c!=='ING-2').length],['مهندسون خارج الدورة',S.students.filter(p=>p.c==='ING-2').length],['إشغالات القاعات',S.exams.reduce((n,e)=>n+e.r.length,0)],['الحراسات',S.plan.duties.length],['مقاييس تحتاج مطابقة',S.plan.gaps.length]].map(([h,n],i)=>`<article class="exam statTile"><span class="glassSeal">${jewel(['plan','timer','profile','settings','rooms','faculty','alerts'][i])}</span><span>${h}<h2>${n}</h2></span></article>`).join('')}</div>
  <div class="panel"><h2>شروط الاعتماد</h2><p>الفرق بين المتوقع والمسجّل يظهر أسفل الصفحة لكل مقياس بعد الحفظ. لا يدخل طلبة شعبة المهندسين في هذه الدورة. سعة المدرج D تقديرية حتى تأكيدها.</p>
  ${form('policy','تطبيق على المسودة',sel('rule','عدد الحراس للقاعة من 21 إلى 25 طالبًا',{'strict':'حارسان • حارس لكل 20 أو جزء منها',grace:'حارس واحد حتى 25 ثم حارسان حتى 40'},S.grace?'grace':'strict')+check('ok','راجعت السعات وتوفّر الأساتذة والقوائم وقاعدة الحراسة',S.confirmed))}
@@ -129,7 +131,7 @@ actions.copy=async()=>{await navigator.clipboard.writeText($('dialog input').val
 forms.policy=f=>{S.confirmed=!!f.ok;S.grace=f.rule==='grace';changed()}
 forms.head=async f=>{if(confirm('هل تحققت شخصيًا من ملكية بريد رئيس القسم؟ الربط ثابت.')){await api('head',f);await refresh()}}
 forms.restore=async f=>{if(confirm('استرجاع النسخة مع التحقق من القيود؟')){await api('restore',{rev:A.rev,version:+f.version});await refresh()}}
-actions.publish=async()=>{if(dirty||!S.confirmed||S.plan.gaps.length)throw Error('أكمل المطابقة والتأكيد واحفظ المسودة أولًا');if(A.referenceChanges&&!confirm('تختلف هذه النسخة عن مرجع PDF. هل راجعت كل الفروق وتريد متابعة اعتماد مسودة الإدارة؟'))return;if(confirm('هل تريد نشر مسودة الإدارة وتوزيع القاعات وإتاحة التعيينات الشخصية وتفعيل التذكيرات؟')){await api('publish',{rev:A.rev,live:A.live.rev,confirm:true});await refresh()}}
+actions.publish=async()=>{if(dirty||!S.confirmed||S.plan.gaps.length)throw Error('أكمل المطابقة والتأكيد واحفظ المسودة أولًا');if(A.referenceChanges)throw Error('جدول القاعات لا يطابق مرجع الاختبارات. راجع المقاييس والمواعيد أولًا');if(confirm('هل تريد نشر مسودة الإدارة وتوزيع القاعات وإتاحة التعيينات الشخصية وتفعيل التذكيرات؟')){await api('publish',{rev:A.rev,live:A.live.rev,confirm:true});await refresh()}}
 const payload=()=>({...S,plan:undefined})
 actions.preview=async()=>{
  let v=await api('preview',{value:payload(),rev:A.rev})
