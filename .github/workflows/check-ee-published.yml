@@ -84,6 +84,14 @@ jobs:
               await p.goto(url+path+(path==='admin/'?'#trial':path==='faculty/'?'#attendance':''))
               await p.waitForSelector(path==='admin/'?'#signin':'#activate')
               await p.waitForFunction(()=>document.querySelector('#publication')?.textContent.includes('لاحقًا'))
+              if(path==='admin/'){
+               await p.goto(url+'admin/?check=95#add-student')
+               await p.waitForSelector('#signin')
+               assert.equal(await p.locator('#enroll,#studentSearch').count(),0)
+               assert.equal(await p.locator('script[src*="control.js?v=95"]').count(),1)
+               assert(await p.evaluate(()=>typeof actions.newStudent==='function'&&typeof forms.enroll==='function'))
+               console.log('PASS sign-in required for enrollment link')
+              }
               console.log('PASS',path)
              }
             }
