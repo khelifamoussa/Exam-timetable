@@ -33,7 +33,7 @@ async function run(el,fn){
  finally{if(el){el.disabled=false;el.removeAttribute('aria-busy')}}
 }
 document.onclick=e=>{let el=e.target.closest('[data-a]');if(el&&actions[el.dataset.a])run(el,()=>actions[el.dataset.a](el.dataset.i,el))}
-document.onsubmit=e=>{e.preventDefault();let f=e.target;run(e.submitter,()=>forms[f.id](Object.fromEntries(new FormData(f)),f))}
+document.onsubmit=e=>{e.preventDefault();let f=e.target;run(e.submitter,()=>forms[f.getAttribute('id')](Object.fromEntries(new FormData(f)),f))}
 async function api(action,p={}){
  const shared=['catalog','public','lookup'].includes(action)
  const start=Date.now(),res=await fetch(service+'/functions/v1/ee-january-27',{method:'POST',cache:'no-store',...(['lookup','public','catalog','me'].includes(action)&&typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(14000)}:{}),headers:{'Content-Type':'application/json',...(!shared&&jwt?{Authorization:'Bearer '+jwt}:{})},body:JSON.stringify({action,role,...(!shared?{token}:{}),...(!shared&&role==='student'&&token&&me?{reg:me.reg,name:me.name}:{}),...p})})
