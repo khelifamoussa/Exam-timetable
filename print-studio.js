@@ -8,11 +8,11 @@ const paperStudio=(()=>{
  const roleStudent=role==='student'
  let current=null,doc=null,at=0,observer=null
  function take(){
-  const pub=roleStudent&&programme.root()==='schedule'
+  const pub=roleStudent&&programme.root()!=='student'
   if(pub)return programme.forPaper()
   if(!me||roleStudent&&programme.root()!=='student'||!$('.roster,#schedule'))return null
   const rows=all('#schedule article.exam [data-a=detail]').map(el=>find(el.dataset.i)).filter(Boolean)
-  return {rows,personal:true,plans:available(),status:scheduleReady()?publishedLabel:updatingLabel}
+  return {rows,personal:true,plans:!!me.approved&&!inLab,status:scheduleReady()?publishedLabel:updatingLabel}
  }
  const title=t('اختبارات السداسي الأول','Examens du premier semestre','First-Semester Examinations')
  const printText=t('طباعة أو حفظ PDF','Imprimer ou enregistrer en PDF','Print or save PDF')

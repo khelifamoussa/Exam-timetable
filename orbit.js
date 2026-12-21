@@ -1,6 +1,6 @@
 'use strict'
-const roomHint=()=>me?.approved?t('استخدم رمز القسم للاطلاع على قاعتك.','Activez votre compte pour voir votre salle.','Activate your account to view your room.'):waitingRooms()
-const roomGuide=()=>modal(t('قاعتي','Ma salle','My room'),state()+'<p>'+roomHint()+'</p>'+(!me?.approved||token?'':btn('login',t('استخدام رمز القسم','Code du département','Use department code'),'primary')))
+const roomHint=()=>me?.approved?t('راجع القاعة المخصصة لكل مقياس.','Vérifiez votre salle.','Check your room for each exam.'):waitingRooms()
+const roomGuide=()=>actions.seats()
 const signLabel=()=>t('عرض جدولي','Afficher mon planning','View my schedule')
 let attempt=0
 function identify(){
@@ -8,8 +8,9 @@ function identify(){
  const message=t('أدخل الاسم واللقب كما في قائمة القسم، ورقم التسجيل كاملًا.','Saisissez le nom complet et le matricule figurant sur la liste.','Enter your full name as listed by the department and your complete registration number.')
  modal(portalWords.student,`<form id="identify" autocomplete="off">
   <p>${message}</p><div class="entryProgress" aria-hidden="true"><i></i><i></i></div>
-  ${input('name',t('الاسم واللقب','Nom et prénom','Full name'),'','required maxlength="150" dir="auto" autocomplete="off"')}
   ${input('reg',t('رقم التسجيل','Matricule','Registration number'),'','required maxlength="25" inputmode="numeric" dir="ltr" autocomplete="off"')}
+  <div class="identityFields">${input('name',t('الاسم','Prénom','First name'),'','required maxlength="100" dir="auto" autocomplete="off"')}
+  ${input('surname',t('اللقب','Nom','Last name'),'','required maxlength="100" dir="auto" autocomplete="off"')}</div>
   <div class="row">${btn('dictate',lineIcon('mic',17)+t('إملاء صوتي','Dicter','Dictate'),'thin')}${btn('halt',lineIcon('stop',16)+t('إيقاف','Arrêter','Stop'),'thin')}<span id="mic"></span></div>
   <div role="alert" id="feedback"></div>
   <button class="primary enter">${signLabel()}${lineIcon(lang?'right':'left')}</button>
@@ -17,10 +18,10 @@ function identify(){
  const form=$('#identify')
  const visual=document.createElement('div')
  visual.className='academy';visual.setAttribute('aria-hidden','true')
- visual.innerHTML='<img src="study-640.webp" alt=""><div class="beam"></div>'
+ visual.innerHTML='<img src="revision-820.webp" alt=""><div class="beam"></div>'
  $('.glassSheet').append(visual)
  form.oninput=()=>{
-  const first=form.elements.name.value.trim().length>1
+  const first=!!form.elements.name.value.trim()&&!!form.elements.surname.value.trim()
   const second=/^[0-9]{4,25}$/.test(digits(form.elements.reg.value).replace(/\s/g,''))
   all('.entryProgress i',form).forEach((x,i)=>x.classList.toggle('ok',i?second:first))
   visual.classList.toggle('prepared',first&&second)
@@ -38,20 +39,20 @@ actions.enterStudent=()=>{
 }
 forms.identify=async(f,form)=>{
  if(form.getAttribute('aria-busy')==='true')return
- const reg=digits(f.reg).replace(/\s/g,''),name=f.name.trim(),feedback=$('#feedback'),submit=$('.enter',form)
- if(!/^\d{4,25}$/.test(reg)||!name){feedback.textContent=t('أدخل الاسم الكامل ورقم التسجيل بالأرقام.','Vérifiez vos deux champs.','Enter a full name and a numeric registration number.');return}
+ const reg=digits(f.reg).replace(/\s/g,''),name=(f.name.trim()+' '+f.surname.trim()).trim(),feedback=$('#feedback'),submit=$('.enter',form)
+ if(!/^\d{4,25}$/.test(reg)||!f.name.trim()||!f.surname.trim()||name.length>160){feedback.textContent=t('أدخل الاسم الكامل ورقم التسجيل بالأرقام.','Vérifiez vos informations.','Enter a full name and a numeric registration number.');return}
  const id=++attempt
  form.setAttribute('aria-busy','true');feedback.textContent='';submit.textContent=pendingLabel
  try{
-  const data=await api('lookup',{name,reg})
+  const data=await api('lookup',{name:f.name.trim(),surname:f.surname.trim(),reg})
   if(!form.isConnected||!dlg.open||id!==attempt||token)return
   if(data.status!=='ok'||data.reg!==reg||!data.name||!Object.hasOwn(levels,data.c)){
    feedback.textContent=t('تعذّر التحقق. راجع تهجئة الاسم واللقب ورقم التسجيل، ثم أعد المحاولة.','Vérifiez le nom complet et le matricule.','Could not verify those details. Check your full name and registration number.')
    return
   }
   filter='';selected=0;view='list';q='';online=true
-  me={schedulePublished:data.schedulePublished===true,approved:data.approved===true,rev:data.rev,preview:true,name:data.name,reg:data.reg,c:data.c,track:data.track,mine:data.mine.map(({id,m,ar,a,b,d,c})=>({id,m,ar,a,b,d,c}))}
-  form.reset();dlg.close();history.replaceState(null,'','#student');draw()
+  me={schedulePublished:data.schedulePublished===true,approved:data.approved===true,rev:data.rev,preview:true,directions:data.approved===true?data.directions||{}:{},name:data.name,reg:data.reg,c:data.c,track:data.track,mine:data.mine.map(({id,m,ar,a,b,d,c,room})=>({id,m,ar,a,b,d,c,...(data.approved===true&&room?{room}:{})}))}
+  programme.accept(data);studyGuide.continueLogin();form.reset();dlg.close();history.replaceState(null,'','#student');draw()
   scrollTo(0,0);$('main h1')?.focus({preventScroll:true})
   note(t('تم التحقق من بياناتك.','Identité vérifiée.','Your details matched.'))
  }catch(e){feedback.textContent=e.status===429?t('محاولات متكررة. أعد المحاولة بعد دقيقة.','Réessayez dans une minute.','Try again in a minute.'):unavailableLabel}
@@ -61,7 +62,7 @@ function checkRevision(){return programme.fetchInfo()}
 function openProgramme(){
  if(dlg.open)dlg.close()
  draw();scrollTo(0,0)
- if(!me&&programme.root()==='student'&&!token)identify()
+ if(!me&&programme.root()!=='home'&&!token)identify()
  else $('main h1')?.focus({preventScroll:true})
  programme.fetchInfo()
 }
@@ -71,10 +72,10 @@ function studentShell(){
  const target=programme.root()
  const personal=target==='student'&&!!me
  document.body.classList.toggle('inside',personal)
- document.body.classList.toggle('browsing',target==='schedule')
+ document.body.classList.toggle('browsing',target==='schedule'&&!!me)
  shell(!!me)
  if(personal)return true
- if(target==='schedule')programme.showSchedule()
+ if(target==='schedule'&&!!me)programme.showSchedule()
  else if(target==='student'&&token)main.innerHTML=`<div class="noResults" role="status">${online?pendingLabel:t('مزامنة الحساب','Synchronisation','Syncing account')} ${btn('retry',t('إعادة المحاولة','Réessayer','Retry'),'light')}</div>`
  else programme.home()
  return false
@@ -84,7 +85,7 @@ function identityInfo(){
 }
 function orbitCard(e){
  return `<article class="exam"><div class="row spread"><strong>${date(e.d)}</strong><b class="tag">${period(e)}</b></div>${showName(e)}
- ${e.room?`<b class="ownRoom">${lineIcon('pin')}${esc(room(e.room))}</b>`:''}
+ ${e.room?`${btn('myRoute',lineIcon('pin')+esc(room(e.room))+' · '+t('توجيه','Plan','Directions'),'ownRoom light',e.id)}`:''}
  <div class="row noprint">${btn('detail',t('التفاصيل','Détails','Details'),'light',e.id)}${btn('speak',lineIcon('speaker',17)+t('استماع','Écouter','Listen'),'thin',e.id)}${btn('stop',lineIcon('stop',15)+t('إيقاف','Arrêter','Stop'),'thin')}</div></article>`
 }
 function drawOrbit(){
@@ -97,8 +98,8 @@ function drawOrbit(){
  <h1 tabindex="-1">${t('جدول اختباراتي','Mes examens','My exams')}</h1>
  ${identityInfo()}
  ${first?`<div class="row spread"><strong>${date(first.d)}</strong>${period(first)}</div>${showName(first)}<div class="row">${clockBox(first)}${btn('detail',t('التفاصيل','Détails','Details'),'thin',first.id)}</div>`:''}
- <div class="guidance">${lineIcon('pin')}${first?.room?btn('map',esc(room(first.room))+' · '+t('توجيه','Plan','Directions'),'light',first.id):first?roomHint():t('لا توجد مواعيد مطابقة.','Aucun résultat.','No matches.')}</div>
- <div class="row noprint">${btn('browse',t('عرض المواعيد','Voir les dates','See dates')+lineIcon('calendar',17),'primary')}${btn('print',lineIcon('print',17)+t('طباعة الجدول','Imprimer','Print schedule'),'light')}${me.preview&&me.approved?btn('login',t('رمز التفعيل','Activation','Activate'),'light'):''}</div>
+ <div class="guidance">${lineIcon('pin')}${first?.room?btn('myRoute',esc(room(first.room))+' · '+t('توجيه','Plan','Directions'),'light',first.id):first?roomHint():t('لا توجد مواعيد مطابقة.','Aucun résultat.','No matches.')}</div>
+ <div class="row noprint">${btn('browse',t('عرض المواعيد','Voir les dates','See dates')+lineIcon('calendar',17),'primary')}${btn('print',lineIcon('print',17)+t('طباعة الجدول','Imprimer','Print schedule'),'light')}${btn('seats',portalWords.rooms,'light')}${btn('studyGuide',portalWords.guide,'light')}</div>
  </section></div>${dockBar()}<div class="pane roster">${selectionArea(a,shown,dates)}</div>`
  bindDock();networkView.bind(shown,first)
  if(!scheduleReady())for(const el of all('[data-i=timer]'))el.setAttribute('aria-label',t('العد التنازلي بعد الاعتماد','Après validation','Countdown after approval'))
@@ -111,3 +112,13 @@ function drawOrbit(){
 }
 actions.retry=()=>sync(true)
 
+
+document.addEventListener('click',e=>{
+ if(!me&&e.target.closest('a[href="#schedule"]')&&!e.ctrlKey&&!e.metaKey){
+  e.preventDefault()
+  closeCampusMenu()
+  identify()
+ }
+},true)
+addEventListener('pagehide',()=>{if(me){programme.reset();me=null;token='';main.replaceChildren();dlg.close();$('#printBook')?.remove()}})
+addEventListener('pageshow',e=>{if(e.persisted)openProgramme()})

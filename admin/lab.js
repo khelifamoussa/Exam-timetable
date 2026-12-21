@@ -39,15 +39,16 @@ actions.lab=async()=>{
   const c=sample?pick.value.slice(7):person.c
   const data={role:mode,rev:snapshot.rev,name:sample?'طالب تجريبي':person.name,c,group:person?.group,track:person?.track,mine:[],approved:false}
   const maps={}
-  const exams=s.exams.slice().sort((a,b)=>time(a)-time(b))
+  const useReference=mode==='student'&&snapshot.referenceChanges>0
+  const exams=(useReference?snapshot.referenceExams:s.exams).slice().sort((a,b)=>time(a)-time(b))
   for(const e of exams){
    let assigned
    if(sample){
     if(!e.c.includes(c))continue
-    const rooms=e.r.filter(x=>!x[1]||x[1]===c)
+    const rooms=(e.r||[]).filter(x=>!x[1]||x[1]===c)
     assigned=rooms[Math.floor(rooms.length/2)]?.[0]
    }else if(mode==='student'){
-    assigned=s.plan.seats?.[person.id]?.[e.id]
+    assigned=useReference?'':s.plan.seats?.[person.id]?.[e.id]
     if(!assigned&&!(person.only?.length?person.only.includes(e.id):e.c.includes(c)))continue
    }else if(mode==='faculty'){
     assigned=s.plan.duties.find(d=>d.who===person.id&&d.exam===e.id)?.room
@@ -65,7 +66,7 @@ actions.lab=async()=>{
    data.exams=exams
    data.records={}
   }
-  const payload=JSON.stringify({data,maps,sample,clock}).replaceAll('<','\\u003c')
+  const payload=JSON.stringify({data,maps,sample,clock,useReference}).replaceAll('<','\\u003c')
   const frame=document.createElement('iframe')
   frame.setAttribute('sandbox','allow-scripts allow-forms')
   frame.title='تجربة بوابة '+labRoles[mode]
@@ -74,9 +75,9 @@ actions.lab=async()=>{
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${location.origin}; style-src ${location.origin} 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
   <meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="../campus.css?v=29">
   <style>body{min-height:100vh}main{padding-top:12px}.trialNote{width:min(1180px,92%);margin:12px auto 0;padding:8px 12px;background:#edf2ff;border-radius:12px;color:#35338f}.trialNote:empty,header,footer{display:none} .paper{display:none!important}</style>
-  <link rel="stylesheet" href="../type.css"><link rel="stylesheet" href="../electra.css?v=42"></head><body data-role="${mode}"><header></header><div class="trialNote" role="status"></div><main>جارٍ فتح التجربة…</main><footer></footer><dialog></dialog><aside hidden role="status"></aside>
+  <link rel="stylesheet" href="../type.css"><link rel="stylesheet" href="../electra.css?v=94"></head><body data-role="${mode}"><header></header><div class="trialNote" role="status"></div><main>جارٍ فتح التجربة…</main><footer></footer><dialog></dialog><aside hidden role="status"></aside>
   <script type="application/json" id="trialPayload">${payload}</script>
-  <script src="../portal.js?v=42"></script><script src="../electra.js?v=42"></script><script src="../agenda.js?v=42"></script><script src="../focus.js?v=42"></script><script src="./trial.js?v=1"></script><script defer src="../reactor.js?v=42"></script></body></html>`
+  <script src="../portal.js?v=94"></script><script src="../electra.js?v=94"></script><script src="../agenda.js?v=94"></script><script src="../focus.js?v=94"></script><script src="./trial.js?v=94"></script><script defer src="../reactor.js?v=94"></script></body></html>`
   host.replaceChildren(frame)
  }
  windowEl.onclose=()=>{host.replaceChildren();windowEl.remove();document.body.classList.remove('trying');window.speechSynthesis?.cancel()}
