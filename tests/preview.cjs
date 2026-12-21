@@ -132,6 +132,44 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
  }
  }
 
+ const fs=require('node:fs')
+ fs.writeFileSync('/tmp/offline-tests.json',JSON.stringify(exams))
+ require('child_process').execFileSync('python3',['tests/offline-build.py'])
+ for(const mode of ['Student-Review','Attendance-Lab']){
+  const p=await browser.newPage({viewport:{width:390,height:910}})
+  p.setDefaultTimeout(4600)
+  p.on('pageerror',e=>{errors.push(e.message);console.log('ERR offline',mode,e.stack.slice(0,310))})
+  p.on('dialog',d=>d.accept())
+  p.on('request',r=>{if(r.url().startsWith('http'))errors.push('unexpected connection')})
+  try{
+   await p.goto('file:///tmp/EE-'+mode+'.html')
+   if(mode==='Student-Review'){
+    await p.waitForSelector('#allPDF')
+    assert.equal(await p.locator('.moduleBtn').count(),4)
+    await p.click('.revisionActions [data-a=enterStudent]')
+    assert(await p.locator('input[name=name]').isDisabled())
+    await p.click('button.enter')
+    await p.waitForSelector('.myRecord')
+    await p.click('[data-a=logout]');await p.waitForSelector('.revisionHero')
+    await p.selectOption('#language','en');await p.waitForSelector('html[dir=ltr] .moduleBtn')
+    await p.click('.heading [data-a=print]');await p.waitForSelector('.pressPage')
+   }else{
+    await p.click('[data-a=chooseRoll]');await p.click('[data-a=beginRoll]')
+    await p.click('[data-a=cardCheck]');await p.check('[name=card]');await p.click('#markStudent button')
+    await p.waitForSelector('.attendanceFlag.yes')
+    await p.click('[data-a=asAdmin]');await p.click('[data-a=chooseRoll]')
+    await p.waitForSelector('.attendanceFlag.yes')
+    assert.equal(await p.locator('[data-a=printRegister]').count(),0)
+    await p.click('[data-a=skipHour]');await p.click('[data-a=chooseRoll]')
+    await p.evaluate(()=>{window.print=()=>{}})
+    await p.click('[data-a=printRegister]');await p.waitForSelector('.regSheet',{state:'attached'})
+    await p.pdf({path:'/tmp/shots/Simulation.pdf',preferCSSPageSize:true,printBackground:true})
+   }
+   console.log('PASS offline',mode)
+  }catch(e){console.log('ERR offline',mode,e.stack.slice(0,390));errors.push(e.message);await p.screenshot({path:'/tmp/shots/failed-'+mode+'.png'})}
+  await p.close()
+ }
+
  await browser.close()
  if(errors.length)process.exitCode=1
 })().catch(e=>{console.log('ERR',e.stack);process.exit(1)})

@@ -53,7 +53,7 @@
  .regMemo{border:.35mm solid #c4d7e8;border-radius:3mm;padding:5mm;break-inside:avoid}
  .regMemo h2{color:#773b16;font-size:15pt}
  .regMemo p{line-height:1.6!important}
- .facts{font-size:12pt;white-space:pre-line;max-height:none}
+ .facts{font-size:12pt;white-space:normal;max-height:none}
  .regEnd{margin-top:auto;padding-top:3mm}
  .regEnd p{margin:1mm 0}
  .regEnd .regBrand{border-top:.4mm solid #067e83;padding-bottom:14mm}

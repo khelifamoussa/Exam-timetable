@@ -144,7 +144,7 @@ const programme=(()=>{
  async function verifyDownload(){
   const link=$('#allPDF'),source=catalog
   if(!link)return
-  if(!scheduled()&&!meta?.review||source?.length!==42||!window.crypto?.subtle){link.hidden=true;return}
+  if(!scheduled()||source?.length!==42||!window.crypto?.subtle){link.hidden=true;return}
   const rows=source.map(e=>[e.id,e.d,e.a,e.b,e.m,e.c])
   const raw=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(rows)))
   if(source===catalog&&link.isConnected)link.hidden=Array.from(new Uint8Array(raw),b=>b.toString(16).padStart(2,'0')).join('')!=='f42011817f2404ea510e1b3fa9cc300d27cad31b590cccde5f1e120607dadac7'

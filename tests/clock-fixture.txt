@@ -1,0 +1,91 @@
+import {time, invariant as check} from './engine.mjs'
+
+
+const prefix='sim/'
+const denied='تعذّر التحقق من التكليف أو الصلاحية'
+const key=(rev,id,room)=>prefix+[rev,id,room].join('/')
+const openAt=(s,at)=>at>=s.start && at<s.end
+function status(s,at){
+ const total=s.rows.length,present=s.rows.filter(r=>r.present).length
+ return {revision:s.revision,exam:s.exam,room:s.room,start:s.start,end:s.end,
+   lead:s.lead,staff:s.staff,total,present,absent:total-present,
+   incidents:s.rows.filter(r=>r.note).length,closed:at>=s.end,printable:at>=Math.min(s.end,s.start+3600000)}
+}
+function view(doc,at,manager){
+ const s=doc.value
+ const info=status(s,at)
+ if(!manager)delete info.printable
+ return {...info,version:doc.rev,rows:s.rows.map(({id,name,reg,present,when,by,note,kind,author,noted})=>
+   ({id,name,reg,present,when,by,note,kind,author,noted})),...(manager?{audit:s.audit}:{})}
+}
+export async function office(b,db,actor){
+ check(['owner','head'].includes(actor),denied)
+ const now=Date.now()
+ if(b.action==='registers'){
+  const docs=await db('records',{key:prefix})||{}
+  return Object.values(docs).map(x=>status(x.value,now)).sort((a,b)=>b.start-a.start)
+ }
+ check(Number.isInteger(b.revision)&&/^[A-Za-z0-9_-]{1,50}$/.test(b.exam)&&/^[A-Za-z0-9-]{1,12}$/.test(b.room),denied)
+ const doc=await db('get',{key:key(b.revision,b.exam,b.room)})
+ check(doc,denied)
+ const result=view(doc,now,true)
+ if(b.action==='incidentSheet'){
+  const r=result.rows.find(r=>r.id===b.student&&r.note)
+  check(r,denied)
+  return {...result,rows:[r],audit:result.audit.filter(x=>x.student===r.id)}
+ }
+ // Live review is available immediately. The formal attendance roll opens after one hour.
+ if(b.action==='minutes')check(result.printable,'يتاح المحضر بعد ساعة من البداية الفعلية أو انتهاء الاختبار')
+ return result
+}
+export async function invigilate(b,live,user,db){
+ const s=live.value
+ check(s.approved===true&&b.rev===live.rev&&user.role==='faculty',denied)
+ const exam=s.exams.find(e=>e.id===b.exam)
+ check(exam&&exam.r.some(r=>r[0]===b.room),denied)
+ const ids=s.plan.duties.filter(d=>d.exam===exam.id&&d.room===b.room).map(d=>d.who)
+ const staff=s.staff.filter(u=>u.role==='faculty'&&ids.includes(u.id))
+ const teacher=staff.find(t=>t.id===user.id)
+ check(teacher,denied)
+ const k=key(live.rev,exam.id,b.room)
+ const existing=await db('get',{key:k})
+ const now=Date.now(),begin=time(exam),finish=time(exam,'b')
+ let data=existing?.value
+ if(b.action==='roll'){
+  if(!existing)return {pending:true,canStart:now>=begin&&now<finish,missed:now>=finish}
+  check(now<existing.value.end, 'انتهى وقت الاختبار وأغلق محضر الحضور')
+  return view(existing,now,false)
+ }
+ if(b.action==='beginRoll'){
+  if(existing){check(openAt(data,now),'أغلق محضر الحضور');return view(existing,now,false)}
+  check(now>=begin&&now<finish,'يمكن بدء الاختبار خلال الفترة المبرمجة فقط')
+  const rows=s.students.filter(u=>s.plan.seats[u.id]?.[exam.id]===b.room).map(({id,name,reg})=>
+   ({id,name,reg,present:false,note:'',kind:''})).sort((x,y)=>String(x.reg).localeCompare(String(y.reg)))
+  check(rows.length>0&&rows.length===exam.r.find(r=>r[0]===b.room)[2],'عدم تطابق قائمة القاعة مع التوزيع المعتمد')
+  const {id,d,a,b:end,m,c}=exam
+  data={revision:live.rev,exam:{id,d,a,b:end,m,c},room:b.room,lead:teacher.name,staff:staff.map(t=>t.name),
+    start:now,end:now+finish-begin,rows,audit:[{action:'start',at:now,who:user.id,by:teacher.name}]}
+ }else{
+  check(data&&openAt(data,now),'الاختبار لم يبدأ أو انتهت مدته')
+  check(existing.rev===b.version,'تغيّر المحضر، حدّث القائمة ثم أعد المحاولة')
+  data=structuredClone(data)
+  const row=data.rows.find(r=>r.id===b.student)
+  check(row,denied)
+  const event={action:b.action,student:row.id,at:now,who:user.id,by:teacher.name}
+  if(b.action==='markRoll'){
+   check(typeof b.present==='boolean'&&b.present!==row.present,denied)
+   if(b.present)check(b.cardChecked===true,'يلزم التحقق من بطاقة الطالب أولًا')
+   else check(typeof b.reason==='string'&&b.reason.trim()&&b.reason.length<=300,'اذكر سبب تصحيح الحضور')
+   Object.assign(row,{present:b.present,by:teacher.name,when:now})
+   Object.assign(event,{present:b.present,reason:b.present?'':b.reason.trim()})
+  }else{
+   check(b.action==='noteRoll'&&['observation','suspected'].includes(b.kind)&&typeof b.note==='string'&&b.note.trim()&&b.note.length<=800,'راجع نوع الملاحظة ونصّها')
+   Object.assign(row,{kind:b.kind,note:b.note.trim(),author:teacher.name,noted:now})
+   Object.assign(event,{note:row.note,kind:row.kind})
+  }
+  data.audit.push(event)
+ }
+ const rev=await db('set',{key:k,who:user.id,action:b.action,rev:existing?.rev||0,value:data,live:live.rev})
+ check(rev,'تغيّر المحضر أو البرنامج، حدّث الصفحة قبل المتابعة')
+ return view({rev,value:data},now,false)
+}

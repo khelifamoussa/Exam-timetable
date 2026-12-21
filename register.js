@@ -17,6 +17,7 @@ const registers=(()=>{
  function stamp(){
   if(!current||!allowed())return
   const left=Math.ceil((current.end-now())/1000)
+  if(office&&!updating&&!dlg.open&&((left<=0&&!current.closed)||(!current.printable&&now()>=current.start+3600000))){update(true);return}
   if(left<=0&&!office){
    ++serial;current=null;chosen=null
    if(dlg.open)dlg.close()
@@ -77,6 +78,11 @@ const registers=(()=>{
   <div class="regSearch"><input id="rollSearch" type="search" dir="auto" autocomplete="off" aria-label="${L('البحث','Search')}" placeholder="${L('الاسم أو رقم التسجيل','Name or registration number')}" value="${esc(query)}"><select id="rollFilter" aria-label="${L('التصفية','Filter')}">${options({'':L('الجميع','Everyone'),absent:L('الغياب','Absences'),note:L('الملاحظات','Notes')},filterBy)}</select></div><div id="rollRows"></div>`
   $('#rollSearch').oninput=e=>{query=e.target.value.trim();rows()}
   $('#rollFilter').onchange=e=>{filterBy=e.target.value;rows()}
+  if(office&&s.audit?.length){
+   const audit=document.createElement('details')
+   audit.innerHTML='<summary>'+L('سجل إجراءات المراقبين','Invigilator activity')+'</summary>'+s.audit.map(e=>`<p><bdi>${when(e.at)}</bdi> · ${esc(e.by)} · ${esc(s.rows.find(r=>r.id===e.student)?.name||'')} · ${e.action==='start'?L('بدء الاختبار','Started'):e.action==='markRoll'?e.present?present:absent:kind(e.kind)} ${esc(e.reason||e.note||'')}</p>`).join('')
+   box().append(audit)
+  }
   rows();stamp()
  }
  async function change(action,p={}){
@@ -108,7 +114,7 @@ const registers=(()=>{
   update()
  }
  setInterval(()=>{if(!allowed()){current=chosen=null;collection=[];return}stamp()},1000)
- setInterval(()=>{if(allowed()&&!document.hidden&&!dlg.open&&!box().contains(document.activeElement))update(true)},15000)
+ setInterval(()=>{if(allowed()&&!document.hidden&&!dlg.open&&!document.activeElement?.matches('#rollSearch,#rollFilter'))update(true)},15000)
  if(!office&&box())mount()
  function report(s,incident=false){
   const created=now(),e=s.exam

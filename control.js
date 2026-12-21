@@ -87,7 +87,7 @@ function compareReference(){
   differences.push(['<bdi>'+esc(x?.m||y.m)+'</bdi>',describe(x),describe(y)])
  }
  const title=t('مقارنة مسودة الإدارة بآخر ملف PDF','Comparer au PDF','Compare draft with latest PDF')
- return differences.length?`<details class="referenceCompare"><summary>${title} · ${differences.length}</summary>${table([t('المقياس','Module','Module'),'PDF',t('مسودة الإدارة','Brouillon','Admin draft')],differences)}</details>`:''
+ return differences.length?`<details class="referenceCompare"><summary>${title} · ${differences.length}</summary>${!dirty&&!A.live.approved?btn('reviewReference','معاينة مطابقة الجدول وملف الأفواج','light'):''}${table([t('المقياس','Module','Module'),'PDF',t('مسودة الإدارة','Brouillon','Admin draft')],differences)}</details>`:''
 }
 function render(){
  main.innerHTML=`<div class="row spread"><div class="row"><h1>إدارة دورة جانفي</h1>${A.role==='owner'?btn('lab','تجربة المنصة','primary noprint'):''}</div><div class="row"><b class="tag warn">مسودة داخلية # ${A.rev} ${dirty?' • تغييرات محلية':''}</b><span class="tag">${A.schedulePublished||A.live.approved?approved:draft}</span></div></div>
@@ -279,4 +279,20 @@ actions.fit=async()=>{
  const t=await api('preview',{rev:A.rev,value:{...payload(),exams:next,confirmed:false}})
  proposal={k:'exams',rows:next}
  modal('اقتراح خاص لا يغيّر النسخة المنشورة','<p>بعد التعديل تبقى '+t.plan.gaps.length+' مقاييس تحتاج مراجعة. عدد الحراسات المقترح '+t.plan.duties.length+'.</p>'+table(['المقياس','القاعة','قبل','بعد'],diff)+btn('useImport','تطبيق محلي ثم الفحص والحفظ','primary'))
+}
+
+actions.reviewReference=()=>{
+ if(dirty)return note('احفظ تعديلاتك أو أعد التحميل قبل المعاينة')
+ modal('اقتراح للمراجعة فقط',`<p>يستخدم البرنامج الأخير وورقة الأفواج الخاصة. لا يتضمن الجدول الأخير مقياس Research Methodology and Thesis Design. تبقى المسودة المحفوظة كما هي حتى تراجع الفروق وتطلب الحفظ.</p>${form('referenceCheck','فحص دون حفظ',S.caps['205']?'':input('capacity','أدخل السعة المتحقق منها للقاعة 205 الواردة في ورقة الأفواج','','type="number" required min="20" max="500"'))}`)
+}
+forms.referenceCheck=async f=>{
+ const rev=A.rev
+ const v=await api('reviewReference',{rev,capacity:Number(f.capacity||0)})
+ if(rev!==A.rev||dirty||!dlg.open)return
+ proposal={k:'aligned',rev,value:v}
+ modal('نتيجة المعاينة',`<p>${v.students.length} طالبًا · ${v.exams.length} مقياسًا · ${v.plan.gaps.length} فروق في المقاعد</p><p>راجع تكليفات الحراسة وتوافر القاعات قبل الاعتماد. يمكنك إلغاء المعاينة بإعادة التحميل.</p>${btn('stageReference','تطبيق في المحرر فقط','primary')}`)
+}
+actions.stageReference=()=>{
+ if(proposal?.k!=='aligned'||proposal.rev!==A.rev||dirty)return
+ S=proposal.value;proposal=null;tab='summary';changed()
 }
