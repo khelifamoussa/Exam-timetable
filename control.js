@@ -1,4 +1,4 @@
-let A,S,tab=location.hash==='#minutes'?'minutes':location.hash==='#calendar'?'calendar':'summary',authToken='',factor,dirty=false,proposal=null
+let A,S,tab=location.hash==='#minutes'?'minutes':location.hash==='#calendar'?'calendar':['#students','#add-student'].includes(location.hash)?'students':'summary',authToken='',factor,dirty=false,proposal=null
 const studentLevels={...levels,'ING-2':'مهندس سنة ثانية • خارج الدورة'}
 const tabs={calendar:'مواعيد الطلبة',minutes:lang?'Attendance':'محاضر الحضور',summary:'نظرة عامة',exams:'المقاييس',rooms:'القاعات',students:'الطلبة',duties:'الحراسات',shifts:'الأمانة',live:'المتابعة',docs:'الاستدعاءات',account:'الحسابات والسجل'}
 const table=(head,rows)=>`<div class="scroll"><table><thead><tr>${head.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`
@@ -75,6 +75,7 @@ forms.verify=async(f,el)=>{
 actions.logout=async()=>{try{await auth('logout?scope=local',{},jwt||authToken)}finally{location.replace('./')}}
 async function refresh(){
  A=await api('admin');timingEdits.clear();S=structuredClone(A.value);dirty=false;shell(true);render()
+ if(location.hash==='#add-student'){history.replaceState(null,'','#students');actions.newStudent()}
  if(location.hash==='#trial'&&A.role==='owner'){history.replaceState(null,'','#review');try{await actions.lab()}catch(e){note(e.message)}}
 }
 function changed(){dirty=true;dlg.close();render()}
@@ -95,7 +96,7 @@ function compareReference(){
 function render(){
  main.innerHTML=`<div class="row spread"><div class="row"><h1>إدارة دورة جانفي</h1>${A.role==='owner'?btn('lab','تجربة المنصة','primary noprint'):''}</div><div class="row"><b class="tag warn">مسودة داخلية # ${A.rev} ${dirty?' • تغييرات محلية':''}</b><span class="tag">${A.schedulePublished||A.live.approved?approved:draft}</span></div></div>
  <div class="row noprint">${Object.entries(tabs).map(([k,v])=>btn('tab',v,tab===k?'active':'',k)).join('')}</div>
- <section class="panel"><div class="row">${btn('student','＋ إضافة طالب','primary')}${btn('preview','فحص وإعادة التوزيع','light')}${btn('reload','إعادة التحميل')}${!dirty?btn('publish','نشر المسودة مع توزيع القاعات','light'):''}<small>${A.role==='owner'?'المالك':'رئيس القسم'} • تظهر نتائج آخر حفظ إلى حين إعادة الفحص.</small></div></section>
+ <section class="panel"><div class="row">${btn('newStudent','＋ إضافة طالب','primary')}${btn('preview','فحص وإعادة التوزيع','light')}${btn('reload','إعادة التحميل')}${!dirty?btn('publish','نشر المسودة مع توزيع القاعات','light'):''}<small>${A.role==='owner'?'المالك':'رئيس القسم'} • تظهر نتائج آخر حفظ إلى حين إعادة الفحص.</small></div></section>
  <section role="status" class="adminStatus">${A.live.approved?'برنامج منشور · توزيع القاعات منشور':A.schedulePublished?'برنامج متاح بعد الدخول · توزيع القاعات غير منشور':'برنامج قيد المراجعة · توزيع القاعات غير منشور'}${!A.live.approved&&A.referenceChanges?' · مسودة الإدارة تختلف عن جدول الطلبة، راجع المواعيد قبل الاعتماد.':''}</section>${compareReference()}<section id="tab">${panels[tab]()}</section>`
  if(tab==='minutes')registers.mount()
 }
@@ -155,7 +156,7 @@ const panels={
  exams:()=>`<section class="panel"><div class="row">${btn('exam','إضافة مقياس','primary')}${btn('import','استيراد المقاييس','','exams')}${btn('export','نسخة JSON','','exams')}${btn('alternative','تجربة بديل المدرج D ليوم 14')}</div>
  ${table(['المرجع','اليوم','الفترة','المقياس','المستوى','القاعات • التعداد',''],S.exams.map(e=>[esc(e.id),e.d,period(e),esc(e.m),esc(e.c.join(' / ')),e.r.map(r=>esc(r[0])+' × '+esc(r[2])).join('، '),btn('exam','تعديل','',e.id)]))}</section>`,
  rooms:()=>`<section class="panel">${btn('room','قاعة جديدة','primary')}${table(['القاعة','السعة','أقصى إشغال','المخطط',''],Object.entries(S.caps).map(([r,n])=>[esc(r),n,roomLoad(r,n),S.maps[r]?'✓':'—',btn('room','تعديل','',r)]))}</section>`,
- students:()=>`<div class="panel"><div class="row">${btn('fit','اقتراح مطابقة الأعداد في المسودة','light')}${btn('import','استيراد القوائم','','students')}${btn('export','تصدير خاص','','students')}<input oninput="filterRows(this)" placeholder="الاسم أو الرقم"></div>${table(['رقم التسجيل','الاسم','الفئة والفوج','مقاعد مقترحة',''],S.students.map(p=>[esc(p.reg)+(p.reg.length!==12?'<br><small>راجع الطول</small>':''),esc(p.name)+'<br><small>'+esc(p.alias)+'</small>',esc([p.c,p.group,p.track].filter(Boolean).join(' • ')),p.c==='ING-2'?'خارج الدورة':btn('seats','عرض المقاعد','thin',p.reg),btn('student','تعديل','',p.reg)+issueBtn(p)]))}</div>`,
+ students:()=>`<div class="panel"><div class="row">${btn('fit','اقتراح مطابقة الأعداد في المسودة','light')+btn('student','إضافة متقدمة للمسودة','light')}${btn('import','استيراد القوائم','','students')}${btn('export','تصدير خاص','','students')}<input id="studentSearch" oninput="filterRows(this)" placeholder="الاسم أو الرقم"></div>${table(['رقم التسجيل','الاسم','الفئة والفوج','مقاعد مقترحة',''],S.students.map(p=>[esc(p.reg)+(p.reg.length!==12?'<br><small>راجع الطول</small>':''),esc(p.name)+(p.addedByOffice&&!Object.keys(S.plan.seats[p.id]||{}).length?'<br><small>بانتظار تعيين مقعد</small>':'')+'<br><small>'+esc(p.alias)+'</small>',esc([p.c,p.group,p.track].filter(Boolean).join(' • ')),p.c==='ING-2'?'خارج الدورة':btn('seats','عرض المقاعد','thin',p.reg),btn('student','تعديل','',p.reg)+issueBtn(p)]))}</div>`,
  duties:()=>`<div class="panel">${btn('lock','تثبيت حراسة','primary')} ${btn('export','تصدير خاص','','plan')}<p>يشمل الفحص التغطية والتعارضات وعدم التوفر. استعمل «التوفر» لمنع الحراسة في فترة محددة وإعادة توزيعها.</p>${S.locks.map((l,i)=>btn('unlock','× '+esc(staff(l.who)?.name)+' '+esc(l.exam)+' '+esc(l.room),'danger',i)).join('')}
  ${table(['الأستاذ','الحراسات','الساعات','الأيام','أول وآخر يوم','متتالية',''],faculty().map(u=>{
  const a=S.plan.duties.filter(x=>x.who===u.id).map(x=>ex(x.exam)).filter(Boolean).sort((a,b)=>time(a)-time(b))
@@ -165,7 +166,7 @@ const panels={
  docs:()=>`<div class="panel"><p>تُطبع الاستدعاءات من النسخة المعتمدة فقط. يرفع رئيس القسم الملف بعد توقيعه وفق إجراءات الجامعة.</p>${A.live.approved?table(['الأستاذ','الاستدعاء'],faculty().map(u=>[esc(u.name),btn('letter','طباعة','',u.id)+(A.role==='head'?btn('sign','إيداع الموقّع','light',u.id):'')])):'مسودة غير موقعة'}</div>`,
  account:()=>`<div class="panel">${A.info.head?'تم ربط رئيس القسم':A.role==='owner'?form('head','ربط رئيس القسم بعد التحقق',input('email','البريد الإلكتروني الموثّق لرئيس القسم','','type="email" required')):''}<hr>${A.rev>1?form('restore','استرجاع كنسخة جديدة',input('version','إصدار سابق',A.rev-1,'type="number" min="1" max="'+(A.rev-1)+'" required')):''}${table(['الوقت','الحساب','الإجراء','المرجع'],(A.info.entries||[]).map(t=>[esc(t.at),esc(t.actor),esc(t.action),esc(t.k)]))}</div>`
 }
-function filterRows(f){all('tbody tr').forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(f.value.toLowerCase()))}
+function filterRows(f){all('tbody tr',f.closest('.panel')).forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(f.value.toLowerCase()))}
 function issueBtn(u){return !dirty&&u.id&&u.c!=='ING-2'?btn('issue',A.info.activated?.[u.id]?'إعادة التفعيل':'رمز التفعيل','thin',u.id):''}
 actions.issue=async id=>{let u=staff(id)||S.students.find(p=>p.id===id);if(!confirm('إصدار رمز فردي وإبطال أي جلسة سابقة لـ '+u.name+'؟'))return;let v=await api('issue',{id});modal('تسليم سري بعد التحقق من الهوية',`<p>${esc(u.name)} • يُستعمل مرة واحدة خلال عشرة أيام. سلّمه للشخص عبر قناة جامعية موثّقة فقط.</p>${input('key','الرمز',v.code,'readonly dir="ltr"')}${btn('copy','نسخ الرمز')}`)}
 actions.copy=async()=>{await navigator.clipboard.writeText($('dialog input').value);note('تم النسخ')}
@@ -205,6 +206,45 @@ forms.room=async f=>{
  if(f.remove)delete S.maps[f.room];else if(url||f.text)S.maps[f.room]={url,text:f.text,x:+f.x,y:+f.y}
  S.caps[f.room]=+f.capacity;S.confirmed=false;changed()
 }
+actions.newStudent=()=>{
+ if(dirty||timingEdits.size)throw Error('راجع التعديلات غير المحفوظة قبل إضافة طالب')
+ const modules=(A.referenceExams||[]).map(e=>check('exam_'+e.id,esc(e.c.join(' / ')+' · '+e.m),false)).join('')
+ const fields=`<div class="newStudent">
+ <p>يستطيع الطالب الاطّلاع على جدوله بعد الحفظ والتحقق من بياناته. تبقى القاعة محجوبة حتى اعتماد تعيينه.</p>
+ ${input('reg','رقم التسجيل','','dir="ltr" inputmode="numeric" maxlength="32" required autocomplete="off"')}
+ <div class="pairBox">${input('first','الاسم','','dir="auto" required maxlength="100"')+input('last','اللقب','','dir="auto" required maxlength="100"')}</div>
+ ${sel('c','المستوى والتخصص',{'':'اختر المستوى',...levels},'')}
+ <div class="pairBox">${input('track','التخصص','','dir="auto" maxlength="95"')+input('group','الفوج','','dir="auto" maxlength="25"')}</div>
+ <details><summary>بيانات إضافية ومقاييس الديون أو الإعادة</summary>
+ ${input('alias','الاسم واللقب بالكتابة البديلة','','dir="auto" maxlength="120"')}
+ ${input('rank','الترتيب داخل الفوج',0,'type="number" min="0" max="99999"')}
+ <p>اترك المقاييس دون تحديد لاعتماد جميع اختبارات المستوى. عند التحديد سيظهر للطالب ما اخترته فقط.</p>
+ <div class="courseChoices">${modules}</div></details>
+ <div role="status" class="reviewCount"></div></div>`
+ modal('إضافة طالب',form('enroll','مراجعة الإضافة وحفظها',fields))
+ const f=$('#enroll')
+ f.elements.c.required=true
+ f.setAttribute('autocomplete','off')
+ f.onchange=()=>{
+  const count=all('.courseChoices input:checked',f).length
+  $('.reviewCount',f).textContent=count?'المقاييس المختارة فقط · '+count:f.elements.c.value?'جميع مقاييس المستوى · '+A.referenceExams.filter(e=>e.c.includes(f.elements.c.value)).length:''
+ }
+}
+forms.enroll=async f=>{
+ const reg=f.reg.normalize('NFKC').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt()&15)).replace(/\s/g,'')
+ if(!/^\d{4,25}$/.test(reg)||!f.first.trim()||!f.last.trim()||!Object.hasOwn(levels,f.c))throw Error('راجع رقم التسجيل والاسم واللقب والمستوى')
+ if(S.students.some(p=>p.reg===reg))throw Error('رقم التسجيل موجود مسبقًا. ابحث عنه في قائمة الطلبة')
+ const only=A.referenceExams.filter(e=>f['exam_'+e.id]).map(e=>e.id)
+ const student={reg,first:f.first.trim(),last:f.last.trim(),track:f.track,group:f.group,alias:f.alias,rank:+f.rank,c:f.c,only}
+ if(!confirm('تأكيد إضافة '+student.first+' '+student.last+' · '+reg+' · '+levels[f.c]+'؟\n'+(only.length?'عدد المقاييس المختارة فقط · '+only.length:'جميع مقاييس المستوى')+'\nلا تتغير القاعات المنشورة أو محاضر الحضور.'))return
+ const result=await api('addStudent',{rev:A.rev,live:A.live.rev,student,confirm:true})
+ dlg.close();tab='students'
+ try{await refresh()}catch{note('تم الحفظ. أعد تحميل الإدارة لعرض القائمة المحدّثة.');return}
+ const field=$('#studentSearch')
+ if(field){field.value=reg;filterRows(field)}
+ note('تمت الإضافة. عدد الاختبارات المتاحة للطالب بعد الدخول · '+result.count+'، وتعيين القاعة ينتظر المراجعة.')
+}
+
 actions.student=reg=>{
  let p=S.students.find(z=>z.reg===reg)||{}
  modal('ملف الطالب',form('student','معاينة وحفظ في المسودة',input('reg','رقم التسجيل كنص',reg,reg?'readonly':'inputmode="numeric" required pattern="[0-9]{4,25}"')+input('name','الاسم الكامل',p.name,'required')+input('alias','الاسم الثاني للبحث',p.alias)+sel('c','المستوى',studentLevels,p.c)+input('track','التخصص',p.track)+input('group','الفوج',p.group)+input('rank','الترتيب داخل الفوج • صفر للإضافة في النهاية',p.rank||0,'type="number" min="0" max="99999"')+input('only','معرّفات المقاييس للديون أو الإعادة فقط، مثل JAN27-30',(p.only||[]).join(','),'dir="ltr"')+area('rooms','تثبيت القاعات حسب المقياس بصيغة JSON',JSON.stringify(p.rooms||{}),'dir="ltr"'))+(reg?btn('delStudent','حذف من المسودة','danger',reg):''))
