@@ -7,3 +7,9 @@ body.trying{overflow:hidden}
 @media(max-width:720px){.labPanel{padding:7px 3%}.labPanel strong{font-size:1rem}.labPanel .tag{font-size:.7rem;padding:2px 6px}.labPanel button,.labPanel select{font-size:.87rem;min-height:38px;padding:5px 9px}.labPanel small{font-size:.76rem;line-height:1.5}.labTools{flex-wrap:wrap;gap:6px}.labRoles{width:100%}.labRoles button{min-width:0;flex:1}.labTools select{width:0;max-width:none}}
 @media(max-width:420px){.labPanel .tag{display:none}}
 @media print{body.trying>*{display:none!important}body.trying::before{content:'تجربة خاصة • الطباعة متوقفة'}}
+.newStudent,.newStudent details[open]{display:grid;gap:12px}.newStudent p,.reviewCount{margin:0;padding:10px 14px;color:#145a60;background:#eafaf7;border-radius:14px;line-height:1.7}.reviewCount:empty{display:none}
+.newStudent .pairBox{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.newStudent label{min-width:0}.newStudent :is(input:not([type=checkbox]),select){min-width:0;width:100%;font-size:16px}
+.newStudent summary{cursor:pointer;font-weight:bold;color:#4843a2;padding:12px 0}
+.newStudent .courseChoices{max-height:35vh;overflow:auto;display:grid;gap:8px;direction:ltr}
+.newStudent .courseChoices label{background:#f7f8ff;display:flex;padding:10px;border-radius:12px;align-items:center;gap:12px}
+#enroll button.primary{width:100%;min-height:46px;margin-top:10px}

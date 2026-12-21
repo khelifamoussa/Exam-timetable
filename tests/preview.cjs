@@ -78,7 +78,7 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
  for(const width of [1366,390]){
  const now=Date.parse('2027-01-06T08:05:00+01:00')
  const exam=exams[0]
- let snapshot=null
+ let snapshot=null,added=null
  for(const role of ['faculty','admin']){
  const p=await browser.newPage({viewport:{width,height:920},reducedMotion:'reduce'})
  p.setDefaultTimeout(4500)
@@ -91,7 +91,13 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
   const b=r.request().postDataJSON()
   const data={approved:true,schedulePublished:true,rev:2,role,name:'Sample facilitator',mine:[{...exam,room:'LAB'}]}
   let result=data
-  if(b.action==='admin')result={role:'owner',rev:2,referenceExams:exams,referenceChanges:1,value:{exams:[],students:[],plan:{gaps:[]}},live:{approved:false}}
+  if(b.action==='admin')result={role:'owner',rev:2,referenceExams:exams,referenceChanges:1,info:{},value:{exams:[],students:added?[added]:[],plan:{seats:{},gaps:[]}},live:{approved:false,rev:1}}
+  if(b.action==='addStudent'){
+   const v=b.student
+   if(b.rev!==2||b.live!==1||!b.confirm||v.reg!=='00002468'||v.first!=='Test'||v.last!=='Addition'||v.c!=='M1'||v.only.length!==0)return r.abort()
+   added={...v,id:'test-id',name:v.first+' '+v.last,addedByOffice:true}
+   result={rev:3,count:1}
+  }
   if(b.action==='roll')result=snapshot||{pending:true,canStart:true}
   if(b.action==='beginRoll'){
    snapshot={revision:2,version:1,exam,room:'LAB',start:now,end:now+7200000,lead:'Review Teacher',staff:['Review Teacher'],total:28,absent:28,present:0,incidents:0,closed:false,printable:false,rows:Array.from({length:28},(_,i)=>({id:'id'+i,reg:'000000'+i,name:'Synthetic Student '+(i+1),present:false,note:''}))}
@@ -142,6 +148,20 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
  await p.click('[data-a=lab]');await p.waitForSelector('#lab iframe')
  await p.frameLocator('#lab iframe').locator('article.exam').first().waitFor()
  await shot('trial');await p.click('#labExit')
+ await p.evaluate(async()=>{location.hash='add-student';await refresh()})
+ await p.waitForSelector('#enroll')
+ await p.fill('#enroll [name=reg]','٠٠٠٠٢٤٦٨')
+ await p.fill('#enroll [name=first]','Test');await p.fill('#enroll [name=last]','Addition')
+ await p.selectOption('#enroll [name=c]','M1');await shot('add')
+ await p.click('#enroll button.primary')
+ await p.waitForFunction(()=>document.querySelector('#studentSearch')?.value==='00002468')
+ assert((await p.innerText('#tab')).includes('Test Addition'))
+ await p.click('[data-a=newStudent]')
+ await p.fill('#enroll [name=reg]','00002468');await p.fill('#enroll [name=first]','Test')
+ await p.fill('#enroll [name=last]','Duplicate');await p.selectOption('#enroll [name=c]','M1')
+ await p.click('#enroll button.primary');await p.waitForSelector('dialog aside:not([hidden])')
+ assert((await p.innerText('dialog aside')).includes('مسبق'))
+ console.log('PASS add student, search and duplicate prevention',width)
  }
  console.log('PASS',role,width,'staff UI, simulated session')
  }catch(e){errors.push(e.message);console.log('ERR',role,width,e.stack.slice(0,500));await p.screenshot({path:'/tmp/shots/'+role+width+'err.png'})}
