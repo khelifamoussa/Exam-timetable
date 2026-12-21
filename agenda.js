@@ -157,7 +157,7 @@ Object.assign(actions,{
  detail:id=>{let e=find(id);modal(date(e.d),`<div class="stack">${state()}${showName(e)}<h2>${period(e)}</h2>${clockBox(e)}
  ${e.room?`<strong class="room">${esc(room(e.room))}</strong>`:(gated?roomHint():`<p>${t('القاعات حسب المستوى • القاعة الشخصية في انتظار التحقق والاعتماد','Salles du niveau • attribution personnelle après validation','Group rooms • personal allocation requires verification and approval')}<br><bdi>${esc(rooms(e))}</bdi></p>`)}
  <div class="row">${btn('speak',lineIcon('speaker',17)+t('اسمع الموعد','Écouter','Listen'),'primary',id)}${btn('stop',lineIcon('stop',15)+t('إيقاف','Arrêter','Stop'))}</div>
- ${available()?btn('map',t('أين قاعتي؟','Ma salle','Find my room'),'light',id)+btn('ics',inLab?'معاينة التقويم':t('أضف إلى تقويمي','Calendrier','Add to calendar'),'',id)+(faculty?form('request',inLab?'تجربة تسجيل التعذّر': t('إبلاغ الإدارة بالتعذر','Signaler une indisponibilité','Report unavailability'),input('exam','',id,'type="hidden"')+area('reason',t('السبب','Motif','Reason'),'','required maxlength="300"')):''):''}</div>`)},
+ ${gated&&me?.preview&&e.room?btn('myRoute',t('كيف أصل إلى قاعتي؟','Accès à ma salle','Directions to my room'),'primary',id):''}${available()?btn('map',t('أين قاعتي؟','Ma salle','Find my room'),'light',id)+btn('ics',inLab?'معاينة التقويم':t('أضف إلى تقويمي','Calendrier','Add to calendar'),'',id)+(faculty?form('request',inLab?'تجربة تسجيل التعذّر': t('إبلاغ الإدارة بالتعذر','Signaler une indisponibilité','Report unavailability'),input('exam','',id,'type="hidden"')+area('reason',t('السبب','Motif','Reason'),'','required maxlength="300"')):''):''}</div>`)},
  map:async id=>{let r=find(id).room,m=await api('map',{room:r});modal(room(r),`<p>${esc(m.text)}</p>${m.url?`<div class="map"><img src="${esc(m.url)}" alt="مخطط القاعة"><i class="pin" style="left:${+m.x}%;top:${+m.y}%"></i></div><a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">تكبير المخطط</a>`:''}`)},
  ics:id=>{const e=find(id),stamp=x=>new Date(x).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),clean=x=>x.replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/[\r\n]+/g,'\\n')
  download(id+'.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//UKMO//EE27//AR','BEGIN:VEVENT','UID:'+role+'-'+id+'@ee.ukmo','SEQUENCE:'+me.rev,'DTSTAMP:'+stamp(now()),'DTSTART:'+stamp(time(e)),'DTEND:'+stamp(time(e,'b')),'SUMMARY:'+clean(e.m),'LOCATION:'+clean(room(e.room)),...leads().flatMap(n=>['BEGIN:VALARM','TRIGGER:-PT'+n+'M','ACTION:DISPLAY','DESCRIPTION:Exam','END:VALARM']),'END:VEVENT','END:VCALENDAR',''].join('\r\n'),'text/calendar')},
@@ -182,7 +182,7 @@ function listen(callback){
 }
 actions.halt=()=>stopMic()
 actions.erase=()=>{stopMic();if(gated&&me)$('#activate').elements.code.value='';else $('#activate').reset()}
-actions.dictate=()=>listen(v=>{let n=wordNum(v),a=$('#identify')||$('#activate');a.elements[/^\d+$/.test(n)?'reg':'name'].value=/^\d+$/.test(n)?n:v;note(t('راجع النص قبل التفعيل','Vérifiez avant validation','Review before activation'))})
+actions.dictate=()=>listen(v=>{let n=wordNum(v),a=$('#identify')||$('#activate');if(/^\d+$/.test(n))a.elements.reg.value=n;else if(a.elements.surname){let words=v.trim().split(/\s+/);a.elements.surname.value=words.length>1?words.pop():'';a.elements.name.value=words.join(' ')}else a.elements.name.value=v;a.dispatchEvent(new Event('input'));note(t('راجع النص قبل التفعيل','Vérifiez avant validation','Review before activation'))})
 actions.voice=()=>modal(t('اسأل عن موعدك','Mon prochain examen','Ask about exams'),form('ask',t('عرض','Afficher','Show'),input('q',t('واش عندي غدوة؟ • وين نمتحن بايثون؟','Demain • Python','Tomorrow • Python'))+`<div class="row">${btn('askmic',lineIcon('mic')+t('تحدّث','Parler','Speak'))}${btn('halt',lineIcon('stop',16)+t('إيقاف','Arrêter','Stop'))}<span id="mic"></span></div>`+check('say',t('اقرأ النتيجة','Lire','Read aloud'),true))+'<div id="answer"></div>')
 actions.askmic=()=>listen(v=>{$('#ask input').value=v;$('#ask').requestSubmit()})
 forms.ask=f=>{
@@ -195,7 +195,7 @@ forms.ask=f=>{
  let msg=a.map(e=>speech(e)+' • '+countdown(e)).join('\n')||t('لا يوجد موعد مطابق','Aucun résultat','No matching appointment')
  $('#answer').innerText=msg;if(f.say)say(msg)
 }
-function forget(){if(gated){history.replaceState(null,'','#home');attempt++;view='list';if(typeof focusState!=='undefined'){focusState.values={};focusState.end=0;focusState.count=0;focusState.left=1500;focusState.rest=false}}localStorage.removeItem(key);sessionStorage.removeItem(key);sessionStorage.removeItem(key+'voice');token='';me=null;stopMic();actions.stop();dlg.close();filter='';selected=0;q='';draw()}
+function forget(){if(gated){programme.reset();$('#printBook')?.remove();history.replaceState(null,'','#home');attempt++;view='list';if(typeof focusState!=='undefined'){focusState.values={};focusState.end=0;focusState.count=0;focusState.left=1500;focusState.rest=false}}localStorage.removeItem(key);sessionStorage.removeItem(key);sessionStorage.removeItem(key+'voice');token='';me=null;stopMic();actions.stop();dlg.close();filter='';selected=0;q='';draw()}
 actions.logout=async()=>{if(gated&&!token){forget();scrollTo(0,0);return}if(!confirm(t('إلغاء ربط هذا الجهاز؟ ستحتاج رمزًا جديدًا.','Se déconnecter et révoquer cet appareil ?','Revoke this device? You will need a new code.')))return;await api('logout');forget();location.replace(base+(student?'':role+'/'))}
 forms.activate=async f=>{
  let reg=digits(f.reg||'').replace(/\s/g,''),name=f.name?.trim()||''
@@ -297,11 +297,11 @@ actions.log=i=>{
 }
 forms.log=async f=>{let [exam,r]=f.key.split('/');await api('log',{exam,room:r,rev:me.rev,version:+f.version,row:{stage:f.stage,present:+f.present,absent:+f.absent,papers:+f.papers,incident:f.incident}});dlg.close();await sync(true)}
 if(!inLab){
-token=sessionStorage.getItem(key)||localStorage.getItem(key)||''
+token=gated?'':sessionStorage.getItem(key)||localStorage.getItem(key)||''
 if(gated&&!token&&!location.hash&&(param.get('level')||param.get('day')))history.replaceState(null,'','#schedule')
 if(gated&&token&&!location.hash)history.replaceState(null,'','#student')
 if(!token||gated)draw()
-if(gated&&programme.root()==='student'&&!token)identify()
+if(gated&&programme.root()!=='home'&&!token)identify()
 if(gated&&token)programme.fetchInfo()
 if(student||token)sync(!!token)
 setInterval(()=>{if(!document.hidden&&me)tick()},1000)

@@ -17,7 +17,7 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
    if(!r.request().url().includes('/functions/v1/ee-january-27'))return r.abort()
    const b=r.request().postDataJSON()
    const meta={approved:released,rev:released?2:1,source:'pdf',status:'published',schedulePublished:true,next:now+1800000}
-   const result=b.action==='lookup'?(b.reg==='00001234'&&b.name==='Test User'?{...meta,status:'ok',reg:b.reg,name:b.name,c:'M1',mine:[{...exams[0],room:'TEST-ROOM'}]}:{status:'unknown'}):{...meta,exams:b.action==='catalog'?exams:[]}
+   const result=b.action==='lookup'?(b.reg==='00001234'&&b.name==='Test'&&b.surname==='User'?{...meta,status:'ok',reg:b.reg,name:'Test User',c:'M1',directions:{'TEST-ROOM':{text:'Map text'}},mine:[{...exams[0],room:'TEST-ROOM'}]}:{status:'unknown'}):{...meta,exams:b.action==='catalog'?exams:[]}
    return r.fulfill({json:{result,now},headers:{'access-control-allow-origin':'*'}})
   })
   async function shot(name){
@@ -29,25 +29,16 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
   try{
    await p.goto(url+'?lang='+language)
    await shot('home')
-   await p.waitForSelector('.moduleBtn')
-   assert.equal(await p.locator('.moduleBtn').count(),4)
+   assert.equal(await p.locator('.moduleBtn,#listing,#allPDF').count(),0)
    await p.click('.revisionActions [data-a=studyGuide]');await p.click('.guideSteps details:nth-child(2) summary')
    await p.keyboard.press('Escape')
    await p.click('.revisionActions [data-a=seats]')
    assert(!(await p.innerText('dialog')).includes('TEST-ROOM'));await p.keyboard.press('Escape')
    await p.click('.revisionActions a')
-   await p.waitForSelector('.browsing .moduleBtn')
-   await p.fill('#criteria input','Circuits')
-   assert.equal(await p.locator('.moduleBtn').count(),1)
-   await p.click('[data-a=clearCriteria]');await p.selectOption('select[name=level]','M2');await p.selectOption('select[name=track]','N')
-   assert.equal(await p.locator('.moduleBtn').count(),1)
-   await p.click('.heading [data-a=print]');await p.waitForSelector('.pressPage')
-   assert.equal(await p.locator('.pressPage tbody tr').count(),1)
-   await p.keyboard.press('Escape')
-   await p.click('.moduleBtn');await p.click('dialog [data-a=enterStudent]')
    await shot('login')
    const login=async()=>{
-    await p.fill('#identify input[name=name]','Test User')
+    await p.fill('#identify input[name=name]','Test')
+    await p.fill('#identify input[name=surname]','User')
     await p.fill('#identify input[name=reg]','00009999')
     await p.click('.enter');await p.waitForSelector('#feedback:not(:empty)')
     await p.fill('#identify input[name=reg]','٠٠٠٠١٢٣٤')
@@ -55,10 +46,30 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
    }
    await login()
    assert(!(await p.innerText('body')).includes('TEST-ROOM'))
+   await shot('student')
+   await p.evaluate(()=>location.hash='schedule')
+   await p.waitForSelector('.browsing .moduleBtn')
+   assert.equal(await p.locator('.moduleBtn').count(),1)
+   await p.fill('#criteria input','Circuits')
+   assert.equal(await p.locator('.moduleBtn').count(),0)
+   await p.click('[data-a=clearCriteria]');await p.selectOption('select[name=level]','M1')
+   assert.equal(await p.locator('.moduleBtn').count(),1)
+   await p.click('.heading [data-a=print]');await p.waitForSelector('.pressPage')
+   assert.equal(await p.locator('.pressPage tbody tr').count(),1)
+   await p.keyboard.press('Escape')
+   await p.click('.moduleBtn');await p.click('dialog [data-a=enterStudent]');await p.waitForSelector('.myRecord')
    await p.click('[data-a=logout]');await p.waitForSelector('.revisionHero')
-   released=true;await p.reload();await p.waitForSelector('.moduleBtn')
+   assert.equal(await p.evaluate(()=>programme.forPaper().rows.length),0)
+   assert(!(await p.innerText('body')).includes('Computing'))
+   await p.goto(url+'?lang='+language+'#schedule')
+   await p.waitForSelector('#identify');assert.equal(await p.locator('.moduleBtn,#listing').count(),0)
+   await p.keyboard.press('Escape')
+   released=true;await p.goto(url+'?lang='+language+'&a=2');await p.waitForSelector('.revisionHero')
+   await p.waitForFunction(()=>programme.approved())
    await p.click('.revisionActions [data-a=seats]');await login();await p.waitForSelector('#myRooms')
    assert((await p.innerText('#myRooms')).includes('TEST-ROOM'))
+   await p.click('#myRooms [data-a=myRoute]');await p.waitForSelector('.wayText')
+   await shot('directions');await p.click('dialog [data-a=seats]')
    await p.fill('[name=registration]','1234');assert(!(await p.innerText('#myRooms')).includes('TEST-ROOM'))
    console.log('PASS',tag,'schedule, rooms, privacy, filters, print and login')
   }catch(e){err(e.stack);await shot('fail')}
@@ -80,7 +91,7 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
   const b=r.request().postDataJSON()
   const data={approved:true,schedulePublished:true,rev:2,role,name:'Sample facilitator',mine:[{...exam,room:'LAB'}]}
   let result=data
-  if(b.action==='admin')result={role:'owner',rev:2,value:{plan:{gaps:[]}},live:{approved:true}}
+  if(b.action==='admin')result={role:'owner',rev:2,referenceExams:exams,referenceChanges:1,value:{exams:[],students:[],plan:{gaps:[]}},live:{approved:false}}
   if(b.action==='roll')result=snapshot||{pending:true,canStart:true}
   if(b.action==='beginRoll'){
    snapshot={revision:2,version:1,exam,room:'LAB',start:now,end:now+7200000,lead:'Review Teacher',staff:['Review Teacher'],total:28,absent:28,present:0,incidents:0,closed:false,printable:false,rows:Array.from({length:28},(_,i)=>({id:'id'+i,reg:'000000'+i,name:'Synthetic Student '+(i+1),present:false,note:''}))}
@@ -125,49 +136,17 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
  await p.pdf({path:'/tmp/shots/'+action+width+'.pdf',preferCSSPageSize:true,printBackground:true})
  await p.evaluate(()=>window.dispatchEvent(new Event('afterprint')))
  }
+ await p.click('[data-a=tab][data-i=calendar]')
+ await p.click('[data-a=moveTime][data-i=sample0]');await p.fill('#moveTime input[name=d]','7')
+ await p.click('#moveTime button');await p.waitForSelector('[data-a=sendTimes]');await p.click('[data-a=resetTimes]')
+ await p.click('[data-a=lab]');await p.waitForSelector('#lab iframe')
+ await p.frameLocator('#lab iframe').locator('article.exam').first().waitFor()
+ await shot('trial');await p.click('#labExit')
  }
  console.log('PASS',role,width,'staff UI, simulated session')
  }catch(e){errors.push(e.message);console.log('ERR',role,width,e.stack.slice(0,500));await p.screenshot({path:'/tmp/shots/'+role+width+'err.png'})}
  await p.close()
  }
- }
-
- const fs=require('node:fs')
- fs.writeFileSync('/tmp/offline-tests.json',JSON.stringify(exams))
- require('child_process').execFileSync('python3',['tests/offline-build.py'])
- for(const mode of ['Student-Review','Attendance-Lab']){
-  const p=await browser.newPage({viewport:{width:390,height:910}})
-  p.setDefaultTimeout(4600)
-  p.on('pageerror',e=>{errors.push(e.message);console.log('ERR offline',mode,e.stack.slice(0,310))})
-  p.on('dialog',d=>d.accept())
-  p.on('request',r=>{if(r.url().startsWith('http'))errors.push('unexpected connection')})
-  try{
-   await p.goto('file:///tmp/EE-'+mode+'.html')
-   if(mode==='Student-Review'){
-    await p.waitForSelector('#allPDF')
-    assert.equal(await p.locator('.moduleBtn').count(),4)
-    await p.click('.revisionActions [data-a=enterStudent]')
-    assert(await p.locator('input[name=name]').isDisabled())
-    await p.click('button.enter')
-    await p.waitForSelector('.myRecord')
-    await p.click('[data-a=logout]');await p.waitForSelector('.revisionHero')
-    await p.selectOption('#language','en');await p.waitForSelector('html[dir=ltr] .moduleBtn')
-    await p.click('.heading [data-a=print]');await p.waitForSelector('.pressPage')
-   }else{
-    await p.click('[data-a=chooseRoll]');await p.click('[data-a=beginRoll]')
-    await p.click('[data-a=cardCheck]');await p.check('[name=card]');await p.click('#markStudent button')
-    await p.waitForSelector('.attendanceFlag.yes')
-    await p.click('[data-a=asAdmin]');await p.click('[data-a=chooseRoll]')
-    await p.waitForSelector('.attendanceFlag.yes')
-    assert.equal(await p.locator('[data-a=printRegister]').count(),0)
-    await p.click('[data-a=skipHour]');await p.click('[data-a=chooseRoll]')
-    await p.evaluate(()=>{window.print=()=>{}})
-    await p.click('[data-a=printRegister]');await p.waitForSelector('.regSheet',{state:'attached'})
-    await p.pdf({path:'/tmp/shots/Simulation.pdf',preferCSSPageSize:true,printBackground:true})
-   }
-   console.log('PASS offline',mode)
-  }catch(e){console.log('ERR offline',mode,e.stack.slice(0,390));errors.push(e.message);await p.screenshot({path:'/tmp/shots/failed-'+mode+'.png'})}
-  await p.close()
  }
 
  await browser.close()

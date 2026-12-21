@@ -10,8 +10,36 @@ const studyGuide=(()=>{
  actions.studyGuide=()=>modal(t('دليل الطالب للاختبارات','Guide des examens','Student exam guide'),'<div class="guideSteps">'+steps.map(([h,d],i)=>`<details ${!i?'open':''}><summary><b>0${i+1}</b> ${h}</summary><p>${d}</p></details>`).join('')+'</div>')
  let pending=false
  const title=t('توزيع القاعات','Salles','Room assignments')
+ const routeLabel=t('كيف أصل إلى قاعتي؟','Accès à ma salle','Directions to my room')
+ actions.myRoute=async id=>{
+  const owner=me,e=owner?.mine.find(x=>x.id===id)
+  if(!owner?.approved||!e?.room||!programme.approved())return modal(title,programme.notice())
+  const r=e.room
+  let m=Object.hasOwn(owner.directions||{},r)?owner.directions[r]:null
+  if(!m&&token){
+   try{m=await api('map',{room:r})}catch(err){if(!err.status)throw err}
+  }
+  if(owner!==me||!me.approved||!programme.approved())return
+  const none=t('لم يُنشر مخطط لهذه القاعة بعد. راجع لوحة التوجيه عند المدخل أو اسأل أمانة الاختبارات.','Plan indisponible. Consultez l’affichage à l’entrée ou le secrétariat.','No map has been published for this room. Check the entrance notices or ask the exam office.')
+  const url=typeof m?.url==='string'&&/^(https:\/\/|data:image\/(?:jpeg|png);base64,)/i.test(m.url)?m.url:''
+  const position=v=>Math.min(100,Math.max(0,Number(v)||0))
+  modal(routeLabel,`<div class="routeCard"><strong>${lineIcon('pin',26)} ${esc(room(r))}</strong>${showName(e)}
+    <div>${date(e.d)} · ${period(e)}</div></div>
+   ${m?.text?`<p class="wayText" dir="auto">${esc(m.text)}</p>`:''}
+   ${url?`<div class="roomPlan"><img alt="${routeLabel}" referrerpolicy="no-referrer" src="${esc(url)}"><i style="left:${position(m.x)}%;top:${position(m.y)}%"></i></div>`:''}
+   <p id="planMissing" ${url||m?.text?'hidden':''}>${none}</p>
+   <div class="row">${btn('seats',title,'light')}${btn('studyGuide',portalWords.guide,'light')}</div>`)
+  const img=$('.roomPlan img',dlg),msg=$('#planMissing',dlg)
+  if(img){
+   const fail=()=>{img.parentNode.hidden=true;msg.hidden=false}
+   img.onerror=fail
+   if(img.complete&&!img.naturalWidth)fail()
+  }
+ }
+
  actions.seats=()=>{
-  if(!programme.approved())return modal(title,programme.notice())
+  if(!programme.approved())return modal(title,programme.notice()+(!me?btn('enterStudent',portalWords.student,'primary'):''))
+
   if(!me){pending=true;return identify()}
   if(!me.approved)return modal(title,waitingRooms())
   const choices=Object.fromEntries(me.mine.flatMap(e=>e.c).map(c=>[c.split('-')[0],c.split('-')[0]]))
@@ -21,7 +49,7 @@ const studyGuide=(()=>{
   const paint=()=>{
    const c=$('[name=cycle]').value,r=digits($('[name=registration]').value.trim()),own=$('[name=specialty]').value
    const list=me.mine.filter(e=>e.room&&(!r||String(me.reg)===r)&&(!c||e.c.some(x=>x.split('-')[0]===c))&&(!own||e.c.includes(me.c)))
-   $('#myRooms').innerHTML=list.length?`<table><thead><tr><th>${t('المقياس','Module','Module')}</th><th>${t('الموعد','Date','Date')}</th><th>${t('القاعة','Salle','Room')}</th></tr></thead><tbody>${list.map(e=>`<tr><td dir="ltr">${esc(e.m)}</td><td>${date(e.d)}<br>${period(e)}</td><td>${esc(room(e.room))}</td></tr>`).join('')}</tbody></table>`:t('لا يوجد توزيع مطابق في جدولك.','Aucune salle correspondante.','No matching room on your schedule.')
+   $('#myRooms').innerHTML=list.length?`<table><thead><tr><th>${t('المقياس','Module','Module')}</th><th>${t('الموعد','Date','Date')}</th><th>${t('القاعة','Salle','Room')}</th></tr></thead><tbody>${list.map(e=>`<tr><td dir="ltr">${esc(e.m)}</td><td>${date(e.d)}<br>${period(e)}</td><td>${btn('myRoute',esc(room(e.room))+' · '+t('توجيه','Plan','Directions'),'light',e.id)}</td></tr>`).join('')}</tbody></table>`:t('لا يوجد توزيع مطابق في جدولك.','Aucune salle correspondante.','No matching room on your schedule.')
   }
   $('.roomFilter').oninput=paint;paint()
  }

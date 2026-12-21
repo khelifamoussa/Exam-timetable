@@ -2,6 +2,7 @@ name: EE interface checks
 on:
   push:
     branches: [feature/ee-attendance-review-21]
+    paths-ignore: ['.github/workflows/check-ee-published.yml']
 permissions:
   contents: read
 jobs:

@@ -9,7 +9,8 @@ if(inLab){
  const requests=new Map(),message=$('.trialNote')
  $('header').replaceChildren()
  $('footer').replaceChildren()
- if(config.sample)message.textContent='طالب افتراضي • القاعات أمثلة من قاعات المستوى للتجربة فقط.'
+ if(config.useReference)message.textContent='البرنامج المنشور · التوزيع غير متاح للمحاكاة حتى مطابقة المسودة.'
+ else if(config.sample)message.textContent='طالب افتراضي • القاعات أمثلة من قاعات المستوى للتجربة فقط.'
  else if(role==='secretariat')message.textContent='يمكنك فتح القاعات المميزة وتسجيل الحضور والأوراق ضمن مناوباتك. تبدأ المحاضر فارغة.'
  else message.textContent='التكليفات من المسودة الخاصة. لا تتغيّر جلسة صاحب الحساب.'
  if(!me.mine.length)message.textContent='لا توجد مواعيد مسندة في المسودة لهذا الاختيار.'

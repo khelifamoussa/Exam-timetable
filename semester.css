@@ -102,3 +102,34 @@ html:not([dir=rtl]) .revisionActions,html:not([dir=rtl]) .revisionTitle small{di
 @media(max-width:540px){.campusBrand strong{font-size:.86rem}.campusBrand small{font-size:.72rem}.barActions .light{padding:6px}.barActions .light svg{display:none}.campusBar{gap:5px}.campusBar .campusBrand svg{width:32px}.schedulePage .heading .row{justify-content:flex-start}.schedulePage .heading .primary,.paperLink{font-size:.8rem;padding:7px}.revisionTitle h1{font-size:clamp(1rem,5.1vw,1.35rem)}}
 }
 @media print{.revisionHero,.alertsLine,.guideSteps,.levelsBand{display:none!important}}
+
+.identityFields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.identityFields input{width:100%;min-width:0}
+#identify input{font-size:16px}
+.roomPlan{position:relative;margin:16px auto;width:100%}
+.roomPlan img{display:block;width:100%;height:auto;border-radius:18px}
+.roomPlan i{position:absolute;width:22px;height:22px;border-radius:50%;background:#da430a;border:4px solid white;transform:translate(-50%,-50%);box-shadow:0 0 0 8px #ec631e44,0 0 0 2px #a42f00}
+.routeCard{background:linear-gradient(130deg,#d6f7f4,#f4edff);color:#134961;border-radius:18px;padding:15px 20px;margin-block:12px}
+.routeCard strong{display:flex;align-items:center;gap:8px;font-size:1.45rem}
+.routeCard h3{font-family:"Times New Roman",serif;font-size:1.24rem;margin:9px 0;text-align:start}
+.wayText{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border-inline-start:4px solid #dc811d;background:#fff7e8}
+#myRooms button{white-space:normal;min-height:44px}
+@media screen and (max-width:620px){
+ #myRooms table,#myRooms tbody{display:block;min-width:0}
+ #myRooms thead{position:absolute;width:1px;height:1px;clip-path:inset(100%);overflow:hidden}
+ #myRooms tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #c1dfe1;align-items:center;padding:10px 0}
+ #myRooms td{white-space:normal;padding:6px;border:0;font-size:.95rem}
+ #myRooms td:first-child{grid-column:1/-1;font-size:1.13rem;font-weight:bold}
+ #myRooms td:last-child{text-align:end}
+ .revisionHero .studioSwitch{right:4px;bottom:5px}
+ .revisionHero .studioSwitch button{width:40px;min-height:40px}
+ .revisionHero .labArt{touch-action:pan-y pinch-zoom}
+ .publicTable tbody tr{content-visibility:auto;contain-intrinsic-size:auto 173px}
+}
+@media(max-height:670px) and (max-width:700px){.academy{display:none}}
+
+.accessNote{display:flex;align-items:center;gap:18px;padding:clamp(18px,3vw,36px);border-radius:24px;background:linear-gradient(110deg,#f1faff,#fff 48%,#edfffb);border:1px solid #c7e3e4;box-shadow:0 14px 38px #2348730a}
+.accessNote i{display:grid;place-items:center;background:#dbf6f2;border-radius:18px;color:#006b69;width:54px;height:54px;flex:none}
+.accessNote h2,.accessNote p{margin:0}.accessNote p{margin-top:6px;color:#365568}.accessNote button{margin-inline-start:auto;flex:none}
+@media(max-width:680px){.accessNote{display:grid;grid-template-columns:1fr;gap:12px}.accessNote i{display:none}.accessNote button{width:100%}}
+@media print{.accessNote{display:none}}

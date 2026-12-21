@@ -1,6 +1,6 @@
-let A,S,tab=location.hash==='#minutes'?'minutes':'summary',authToken='',factor,dirty=false,proposal=null
+let A,S,tab=location.hash==='#minutes'?'minutes':location.hash==='#calendar'?'calendar':'summary',authToken='',factor,dirty=false,proposal=null
 const studentLevels={...levels,'ING-2':'مهندس سنة ثانية • خارج الدورة'}
-const tabs={minutes:lang?'Attendance':'محاضر الحضور',summary:'نظرة عامة',exams:'المقاييس',rooms:'القاعات',students:'الطلبة',duties:'الحراسات',shifts:'الأمانة',live:'المتابعة',docs:'الاستدعاءات',account:'الحسابات والسجل'}
+const tabs={calendar:'مواعيد الطلبة',minutes:lang?'Attendance':'محاضر الحضور',summary:'نظرة عامة',exams:'المقاييس',rooms:'القاعات',students:'الطلبة',duties:'الحراسات',shifts:'الأمانة',live:'المتابعة',docs:'الاستدعاءات',account:'الحسابات والسجل'}
 const table=(head,rows)=>`<div class="scroll"><table><thead><tr>${head.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`
 const toObj=(a,fn)=>Object.fromEntries(a.map(fn)),ex=id=>S.exams.find(e=>e.id===id),staff=id=>S.staff.find(u=>u.id===id),roomOptions=()=>toObj(Object.keys(S.caps),r=>[r,room(r)])
 const examOptions=()=>toObj(S.exams,e=>[e.id,e.d+' • '+e.m])
@@ -73,7 +73,10 @@ forms.verify=async(f,el)=>{
  }catch(e){el.elements.code.value='';loginMessage(e instanceof TypeError?'تعذّر الاتصال. أعد المحاولة برمز جديد.':e.message)}
 }
 actions.logout=async()=>{try{await auth('logout?scope=local',{},jwt||authToken)}finally{location.replace('./')}}
-async function refresh(){A=await api('admin');S=structuredClone(A.value);dirty=false;shell(true);render()}
+async function refresh(){
+ A=await api('admin');timingEdits.clear();S=structuredClone(A.value);dirty=false;shell(true);render()
+ if(location.hash==='#trial'&&A.role==='owner'){history.replaceState(null,'','#review');try{await actions.lab()}catch(e){note(e.message)}}
+}
 function changed(){dirty=true;dlg.close();render()}
 function compareReference(){
  if(!A.referenceExams)return ''
@@ -86,17 +89,20 @@ function compareReference(){
   if(x&&y&&x.m===y.m&&slot(x)===slot(y)&&[...x.c].sort().join()===[...y.c].sort().join())continue
   differences.push(['<bdi>'+esc(x?.m||y.m)+'</bdi>',describe(x),describe(y)])
  }
- const title=t('مقارنة مسودة الإدارة بآخر ملف PDF','Comparer au PDF','Compare draft with latest PDF')
- return differences.length?`<details class="referenceCompare"><summary>${title} · ${differences.length}</summary>${!dirty&&!A.live.approved?btn('reviewReference','معاينة مطابقة الجدول وملف الأفواج','light'):''}${table([t('المقياس','Module','Module'),'PDF',t('مسودة الإدارة','Brouillon','Admin draft')],differences)}</details>`:''
+ const title=t('مقارنة مسودة الإدارة ببرنامج الطلبة','Comparer au calendrier','Compare student schedule')
+ return differences.length?`<details class="referenceCompare"><summary>${title} · ${differences.length}</summary>${!dirty&&!A.live.approved?btn('reviewReference','معاينة مطابقة الجدول وملف الأفواج','light'):''}${table([t('المقياس','Module','Module'),'البرنامج',t('مسودة الإدارة','Brouillon','Admin draft')],differences)}</details>`:''
 }
 function render(){
  main.innerHTML=`<div class="row spread"><div class="row"><h1>إدارة دورة جانفي</h1>${A.role==='owner'?btn('lab','تجربة المنصة','primary noprint'):''}</div><div class="row"><b class="tag warn">مسودة داخلية # ${A.rev} ${dirty?' • تغييرات محلية':''}</b><span class="tag">${A.schedulePublished||A.live.approved?approved:draft}</span></div></div>
  <div class="row noprint">${Object.entries(tabs).map(([k,v])=>btn('tab',v,tab===k?'active':'',k)).join('')}</div>
  <section class="panel"><div class="row">${btn('student','＋ إضافة طالب','primary')}${btn('preview','فحص وإعادة التوزيع','light')}${btn('reload','إعادة التحميل')}${!dirty?btn('publish','نشر المسودة مع توزيع القاعات','light'):''}<small>${A.role==='owner'?'المالك':'رئيس القسم'} • تظهر نتائج آخر حفظ إلى حين إعادة الفحص.</small></div></section>
- <section role="status" class="adminStatus">${A.live.approved?'برنامج منشور · توزيع القاعات منشور':A.schedulePublished?'برنامج PDF منشور · توزيع القاعات غير منشور':'برنامج قيد المراجعة · توزيع القاعات غير منشور'}${!A.live.approved&&A.referenceChanges?' · مسودة الإدارة تختلف عن جدول PDF، راجع المواعيد قبل الاعتماد.':''}</section>${compareReference()}<section id="tab">${panels[tab]()}</section>`
+ <section role="status" class="adminStatus">${A.live.approved?'برنامج منشور · توزيع القاعات منشور':A.schedulePublished?'برنامج متاح بعد الدخول · توزيع القاعات غير منشور':'برنامج قيد المراجعة · توزيع القاعات غير منشور'}${!A.live.approved&&A.referenceChanges?' · مسودة الإدارة تختلف عن جدول الطلبة، راجع المواعيد قبل الاعتماد.':''}</section>${compareReference()}<section id="tab">${panels[tab]()}</section>`
  if(tab==='minutes')registers.mount()
 }
-actions.tab=i=>{tab=i;render()}
+actions.tab=i=>{
+ if(i!==tab&&timingEdits.size){if(!confirm('مغادرة الصفحة وإلغاء تعديلات المواعيد غير المنشورة؟'))return;timingEdits.clear()}
+ tab=i;render()
+}
 actions.reload=()=>{if(!dirty||confirm('تجاهل التعديلات المحلية؟'))return refresh()}
 const loadCount=(s,u)=>s.plan.duties.filter(x=>x.who===u).length
 function roomLoad(label,capacity){
@@ -105,7 +111,42 @@ function roomLoad(label,capacity){
  const pct=Math.round(100*peak/capacity)
  return `<span class="usageLine ${peak>capacity?'over':''}"><meter min="0" max="100" low="75" high="95" optimum="60" value="${Math.min(100,pct)}" aria-label="أقصى إشغال"></meter><bdi>${pct}%</bdi></span>`
 }
+const timingEdits=new Map()
+function calendarPanel(){
+ const approved=A.live.approved
+ const rows=A.referenceExams||[]
+ return `<section class="panel"><h2>برنامج الطلبة بعد تسجيل الدخول</h2>
+ <p>${approved?'تم اعتماد القاعات. عدّل المسودة ثم تحقّق من التوزيع والحراسات قبل إعادة الاعتماد.':'يمكنك تغيير عدة مواعيد ثم نشرها معًا. لا يغيّر هذا الإجراء مسودة القاعات ولا يتيحها للطلبة.'}</p>
+ ${timingEdits.size?`<div class="row"><b>تعديلات للمراجعة · ${timingEdits.size}</b>${btn('sendTimes','نشر المواعيد المعدّلة','primary')+btn('resetTimes','إلغاء التعديلات','light')}</div>`:''}
+ ${table(['المقياس','المستوى','التاريخ','التوقيت',''],rows.map(e=>{
+  const change=timingEdits.get(e.id),r=change||e
+  return ['<bdi>'+esc(e.m)+'</bdi>',esc(e.c.join(' / ')),date(r.d),period(r)+(change?'<br><del>'+date(e.d)+' · '+period(e)+'</del>':''),approved?'':btn('moveTime','تعديل','light',e.id)]
+ }))}</section>`
+}
+actions.moveTime=id=>{
+ const e=A.referenceExams.find(e=>e.id===id),r=timingEdits.get(id)||e
+ if(!e||A.live.approved)return
+ if(dirty)throw Error('احفظ تعديلات المسودة أولًا')
+ modal(e.m,form('moveTime','إضافة للمراجعة',input('id','',id,'type="hidden"')+input('d','اليوم من جانفي 2027',r.d,'type="number" min="1" max="31" required')+input('a','البداية بتوقيت الجزائر',r.a,'type="time" required')+input('b','النهاية',r.b,'type="time" required')))
+}
+forms.moveTime=({id,d,a,b})=>{
+ const e=A.referenceExams.find(e=>e.id===id)
+ if(a>=b)throw Error('يجب أن تكون النهاية بعد البداية')
+ const move={id,d:Number(d),a,b}
+ if(slot(move)===slot(e))timingEdits.delete(id)
+ else timingEdits.set(id,move)
+ dlg.close();render()
+}
+actions.resetTimes=()=>{timingEdits.clear();render()}
+actions.sendTimes=async()=>{
+ if(dirty||A.live.approved)throw Error('راجع مسودة القاعات أولًا')
+ if(!timingEdits.size||!confirm('نشر المواعيد المحددة للطلبة بعد تسجيل الدخول؟ سيظل توزيع القاعات محجوبًا.'))return
+ await api('publishTimes',{rev:A.rev,live:A.live.rev,edits:Array.from(timingEdits.values()),confirm:true})
+ timingEdits.clear();await refresh();note('تم نشر التوقيت الجديد دون نشر القاعات')
+}
+
 const panels={
+ calendar:calendarPanel,
  minutes:()=>'<section id="registers" class="panel" aria-live="polite"></section>',
  summary:()=>`<div class="grid">${[['المقاييس',S.exams.length],['الفترات',slots().length],['طلبة الدورة',S.students.filter(p=>p.c!=='ING-2').length],['مهندسون خارج الدورة',S.students.filter(p=>p.c==='ING-2').length],['إشغالات القاعات',S.exams.reduce((n,e)=>n+e.r.length,0)],['الحراسات',S.plan.duties.length],['مقاييس تحتاج مطابقة',S.plan.gaps.length]].map(([h,n],i)=>`<article class="exam statTile"><span class="glassSeal">${jewel(['plan','timer','profile','settings','rooms','faculty','alerts'][i])}</span><span>${h}<h2>${n}</h2></span></article>`).join('')}</div>
  <div class="panel"><h2>شروط الاعتماد</h2><p>الفرق بين المتوقع والمسجّل يظهر أسفل الصفحة لكل مقياس بعد الحفظ. لا يدخل طلبة شعبة المهندسين في هذه الدورة. سعة المدرج D تقديرية حتى تأكيدها.</p>
@@ -131,7 +172,7 @@ actions.copy=async()=>{await navigator.clipboard.writeText($('dialog input').val
 forms.policy=f=>{S.confirmed=!!f.ok;S.grace=f.rule==='grace';changed()}
 forms.head=async f=>{if(confirm('هل تحققت شخصيًا من ملكية بريد رئيس القسم؟ الربط ثابت.')){await api('head',f);await refresh()}}
 forms.restore=async f=>{if(confirm('استرجاع النسخة مع التحقق من القيود؟')){await api('restore',{rev:A.rev,version:+f.version});await refresh()}}
-actions.publish=async()=>{if(dirty||!S.confirmed||S.plan.gaps.length)throw Error('أكمل المطابقة والتأكيد واحفظ المسودة أولًا');if(A.referenceChanges)throw Error('جدول القاعات لا يطابق مرجع الاختبارات. راجع المقاييس والمواعيد أولًا');if(confirm('هل تريد نشر مسودة الإدارة وتوزيع القاعات وإتاحة التعيينات الشخصية وتفعيل التذكيرات؟')){await api('publish',{rev:A.rev,live:A.live.rev,confirm:true});await refresh()}}
+actions.publish=async()=>{if(dirty||!S.confirmed||S.plan.gaps.length)throw Error('أكمل المطابقة والتأكيد واحفظ المسودة أولًا');if(A.referenceChanges&&A.live.approved&&!confirm('سيغيّر هذا مواعيد الطلبة أيضًا. هل راجعت التوقيت الجديد؟'))return;if(A.referenceChanges&&!A.live.approved)throw Error('جدول القاعات لا يطابق مرجع الاختبارات. راجع المقاييس والمواعيد أولًا');if(confirm('هل تريد نشر مسودة الإدارة وتوزيع القاعات وإتاحة التعيينات الشخصية وتفعيل التذكيرات؟')){await api('publish',{rev:A.rev,live:A.live.rev,confirm:true,changedSchedule:!!A.referenceChanges});await refresh()}}
 const payload=()=>({...S,plan:undefined})
 actions.preview=async()=>{
  let v=await api('preview',{value:payload(),rev:A.rev})
