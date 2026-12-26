@@ -194,7 +194,7 @@ document.addEventListener('click',e=>{
 dlg.addEventListener('click',e=>{if(e.target===dlg)actions.close()})
 dlg.addEventListener('close',()=>{document.body.classList.remove('speaking','listening');$('.spatial.lit')?.classList.remove('lit')})
 
-if(window===window.top)shell()
+if(window===window.top&&!document.body.classList.contains('studentPortal'))shell()
 
 const nativeClose=actions.close
 actions.close=()=>{

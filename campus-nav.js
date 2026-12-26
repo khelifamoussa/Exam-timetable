@@ -51,8 +51,8 @@ document.addEventListener('keydown',e=>{
 })
 $('.skip').textContent=t('انتقل إلى المحتوى','Contenu','Skip to content')
 $('.skip').onclick=e=>{e.preventDefault();main.focus()}
-shell(false)
 if(role!=='student'){
+ shell(false)
  const summary=document.createElement('div')
  summary.id='publication';summary.setAttribute('role','status');summary.textContent=pendingLabel
  $('header').after(summary)

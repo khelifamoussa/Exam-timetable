@@ -1,6 +1,8 @@
 'use strict'
 ;(()=>{
  const label=t('إعلانات الطلبة','Annonces','Announcements')
+ const staffCode=issueBtn
+ issueBtn=u=>u.role==='student'||u.c?'':staffCode(u)
  tabs.messages=label
  const audiences={all:'جميع الطلبة',level:'مستوى محدد',student:'طالب محدد'}
  panels.messages=()=>{

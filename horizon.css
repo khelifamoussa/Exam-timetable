@@ -111,3 +111,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,
 .leadCopy p{margin:9px auto 13px}
 .leadCopy .revisionActions button:nth-child(n+3){min-height:54px}
 }}
+
+@media screen{
+.studentPortal footer:empty,.studentPortal header:empty{visibility:hidden}
+.studentPortal:has(.loadingLine) footer{display:none}
+.studentPortal .loadingLine{position:fixed;inset:24vh 10vw auto}
+}
