@@ -29,7 +29,7 @@ function campusHeader(signed){
  $('#language').onchange=e=>{
   const u=new URL(location.href);u.searchParams.set('lang',e.target.value);location.assign(u)
  }
- $('footer').innerHTML=`<div class="campusFoot"><span>${n.uni} · <bdi>2026 / 2027</bdi></span><nav><a href="${campusLocation('faculty')}">${n.faculty}</a><a href="${campusLocation('secretariat')}">${n.secretariat}</a><a href="${base}archive/2025-2026/">${t('الأرشيف','Archives','Archive')} <bdi>2025 / 26</bdi></a>${btn('prefs',lineIcon('settings',16)+t('العرض','Affichage','Display'),'thin')}</nav></div>`
+ $('footer').innerHTML=`<div class="campusFoot"><span>${n.uni} · <bdi>2026 / 2027</bdi></span><nav><a href="${campusLocation('faculty')}">${n.faculty}</a><a href="${campusLocation('secretariat')}">${n.secretariat}</a><a href="${campusLocation('admin')}">${n.admin}</a><a href="${base}archive/2025-2026/">${t('الأرشيف','Archives','Archive')} <bdi>2025 / 26</bdi></a>${btn('prefs',lineIcon('settings',16)+t('العرض','Affichage','Display'),'thin')}</nav></div>`
 }
 shell=campusHeader
 actions.menu=()=>{

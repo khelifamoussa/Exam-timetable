@@ -33,7 +33,7 @@ const paperStudio=(()=>{
    if(tracks)cols.push(labels[3])
    if(rooms)cols.push(t('القاعة','Salle','Room'))
    const subtitle=!roleStudent?t('الحراسة','Surveillance','Invigilation')+' · '+names[code]:names[code]+(data.personal&&fields[me?.c]?' · '+fields[me.c]:code==='M1'?' · '+common:'')
-   const rowSize=rows.length<10?Math.min(20,156/rows.length):Math.min(14,156/rows.length)
+   const rowSize=rows.length<10?Math.min(20,140/rows.length):Math.min(14,140/rows.length)
    return `<section class="pressPage grade${code} ${'M2'===code&&rows.length>=10?'dense':''}" style="--line:${rowSize}mm">
     <div class="pressBrand">${eMark}<div><b>${n.uni}</b><span>${n.school}</span><strong>${n.department}</strong></div><div class="academic">${t('السنة الجامعية','Année universitaire','Academic year')}<bdi>2026 / 2027</bdi></div></div>
     <div class="pressBanner"><div><small>${monthLabel}</small><strong>${title}</strong><span>${esc(subtitle)}</span></div>${wave}<b dir="ltr">${code}</b></div>
@@ -41,7 +41,9 @@ const paperStudio=(()=>{
     <table><colgroup><col style="width:19%"><col style="width:18%"><col>${cols.length===4?'<col style="width:22%">':''}</colgroup>
     <thead><tr>${cols.map(s=>`<th scope="col">${s}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(e=>`<tr><td>${date(e.d)}</td><td>${period(e)}</td><td dir="ltr">${esc(e.m)}</td>${tracks?`<td>${esc(e.c.length>1?common:fields[e.c[0]])}</td>`:rooms?`<td>${esc(e.room?room(e.room):'—')}</td>`:''}</tr>`).join('')}</tbody></table>
-    ${rows.length<14?`<div class="pressDays"><b>${jan}</b>${Array.from({length:10},(_,j)=>`<span class="${rows.some(e=>e.d===j+5)?'on':''}">${String(j+5).padStart(2,'0')}</span>`).join('')}</div>`:''}
+    <div class="pressDays"><div>${roleStudent&&me?`<bdi>${esc(me.name)}</bdi> · <bdi>${esc(me.reg)}</bdi> · ${esc(me.group||'')}<br>`:''}
+     <small>${me?.updated?t('آخر تعديل','Mise à jour','Updated')+' '+new Date(me.updated).toLocaleDateString('en-GB')+' · ':''}${t('استخراج','Édition','Generated')} ${new Date(now()).toLocaleString('en-GB',{timeZone:'Africa/Algiers'})}</small></div>
+     <img src="${base}return.svg" width="76" height="76" alt="QR"></div>
     <div class="pressFoot"><b>${n.department}</b><bdi>${code} &nbsp; · &nbsp; ${i+1} / ${parts.length}</bdi></div>
     <div class="pressNote">${data.plans?'':waitingRooms()}</div>
     </section>`

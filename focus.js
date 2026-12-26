@@ -1,5 +1,5 @@
 'use strict'
-const focusState={end:0,left:1500,rest:false,count:0,values:{}}
+const focusState={duration:1500,end:0,left:1500,rest:false,count:0,values:{}}
 const priorPlan=actions.plan,priorStudy=forms.study
 actions.plan=()=>{
  if(levelRequired(actions.plan))return
@@ -16,7 +16,7 @@ function focusTick(){
   focusState.left=Math.max(0,Math.ceil((focusState.end-Date.now())/1000))
   if(!focusState.left){
    if(!focusState.rest)focusState.count++
-   focusState.end=0;focusState.rest=!focusState.rest;focusState.left=focusState.rest?300:1500
+   focusState.end=0;focusState.rest=!focusState.rest;focusState.left=focusState.rest?300:focusState.duration
    if($('#focusClock'))actions.progress()
   }
  }
@@ -29,7 +29,7 @@ actions.progress=()=>{
  const pct=Math.round(exams.reduce((x,y)=>x+done(y),0)/Math.max(1,exams.length))
  modal(toolNames().progress,`<div class="studyTop"><h3>${t('متوسط الإنجاز','Progression moyenne','Average progress')} · ${pct}%</h3><progress value="${pct}" max="100"></progress>
  <p>${focusState.rest?t('استراحة','Pause','Break'):t('وقت التركيز','Concentration','Focus')} · ${focusState.count} ${t('جلسات مكتملة','sessions terminées','sessions completed')}</p>
- <strong id="focusClock" dir="ltr"></strong><div class="row">${btn('startFocus',focusState.end?t('إيقاف مؤقت','Pause','Pause'):t('ابدأ','Démarrer','Start'),'primary')}${btn('resetFocus',t('إعادة','Réinitialiser','Reset'))}</div></div>
+ <div class="row">${[25,50].map(m=>btn('cycleTime',m+' '+t('دقيقة','min','min'),focusState.duration===m*60?'active':'light',m)).join('')}${btn('zen',t('التركيز الكامل','Concentration','Focus mode'),'thin')}</div><strong id="focusClock"  dir="ltr"></strong><div class="row">${btn('startFocus',focusState.end?t('إيقاف مؤقت','Pause','Pause'):t('ابدأ','Démarrer','Start'),'primary')}${btn('resetFocus',t('إعادة','Réinitialiser','Reset'))}</div></div>
  <p>${t('عدّل نسبة الإنجاز لكل مقياس. تبقى القيم خلال الجلسة الحالية.','Ajustez les progrès pour cette session.','Set progress for this session.')}</p>
  <div class="stack">${exams.map(e=>`<label><bdi>${esc(e.m)}</bdi><input type="range" min="0" max="100" value="${done(e)}" data-progress="${esc(e.id)}"><output>${done(e)}%</output></label>`).join('')}${btn('plan',toolNames().plan,'light')}</div>`)
  for(const x of all('[data-progress]',dlg))x.oninput=()=>{
@@ -39,8 +39,10 @@ actions.progress=()=>{
  }
  focusTick()
 }
+actions.cycleTime=m=>{focusState.duration=+m*60;focusState.rest=false;actions.resetFocus()}
+actions.zen=()=>{document.body.classList.toggle('deepFocus');dlg.classList.toggle('wide',document.body.classList.contains('deepFocus'))}
 actions.startFocus=()=>{focusState.end=focusState.end?0:Date.now()+focusState.left*1000;actions.progress()}
-actions.resetFocus=()=>{focusState.end=0;focusState.left=focusState.rest?300:1500;actions.progress()}
+actions.resetFocus=()=>{focusState.end=0;focusState.left=focusState.rest?300:focusState.duration;actions.progress()}
 const voicePage=actions.voice
 actions.voice=()=>{
  if(!me&&!filter)return levelRequired(actions.voice)

@@ -21,27 +21,43 @@ const programme=(()=>{
  const scheduled=()=>meta?.status==='published'&&!failed
  const liveBadge=()=>`<span class="signal ${scheduled()?'released':''}">${failed?t('دون اتصال','Hors ligne','Offline'):!meta?pendingLabel:scheduled()?publishedLabel:meta.status==='postponed'?t('مؤجل','Reporté','Postponed'):updatingLabel}</span>`
  function notice(){
-  const copy=failed?unavailableLabel:meta?.approved?t('توزيع القاعات متاح في فضاء الطالب بعد التحقق.','Consultez votre salle dans votre espace après vérification.','View your room in the student area after verification.'):meta?waitingRooms():pendingLabel
+  const copy=failed?unavailableLabel:meta?.approved&&(!me||me.approved)?t('توزيع القاعات متاح في فضاء الطالب بعد التحقق.','Consultez votre salle dans votre espace après vérification.','View your room in the student area after verification.'):meta?waitingRooms():pendingLabel
   return `<div class="roomNews">${lineIcon('pin',20)}<span>${copy}</span>${failed?btn('refreshFeed',retry,'thin'):''}</div>`
  }
  const lead=()=>`<span class="term">${lineIcon('calendar',18)} ${monthLabel} <span>·</span> <bdi>2026 / 2027</bdi></span>`
  function home(){
-  main.replaceChildren()
-  main.insertAdjacentHTML('afterbegin',`<section class="revisionHero">
-   <div class="labArt"><div class="flux"><img width="1600" height="800" fetchpriority="high" src="revision-1600.webp" srcset="revision-820.webp 820w, revision-1600.webp 1600w" sizes="(max-width:800px) 100vw, 60vw" alt=""></div></div>
-   <div class="revisionTitle"><h1 lang="ar" dir="rtl" tabindex="-1">اختبارات السداسي الأول <bdi>2026/2027</bdi></h1><p dir="ltr" lang="en">First-Semester Examinations 2026/2027</p>
-   <small>${t('راجع مواعيدك، وتحقّق من قاعتك، واستعدّ ليوم الاختبار.','Consultez vos dates, votre salle et le guide des examens.','Check your dates, find your room and prepare for exam day.')}</small></div>
-   <div class="revisionActions">
-    <a href="#schedule">${lineIcon('calendar',23)} ${viewLabel} ${lineIcon(lang?'right':'left')}</a>
-    ${btn('seats',lineIcon('pin',23)+t('معرفة توزيع القاعات','Trouver ma salle','Find my exam room')+lineIcon(lang?'right':'left'))}
-    ${btn('studyGuide',lineIcon('book',23)+n.guide+lineIcon(lang?'right':'left'))}
-    ${btn('enterStudent',lineIcon('profile',23)+t('الدخول إلى فضاء الطالب','Accès étudiant','Enter student area')+lineIcon(lang?'right':'left'))}
+  main.innerHTML=`<section class="revisionHero horizon">
+   <div class="labArt"><div class="flux"><img width="1600" height="800" fetchpriority="high" src="revision-1600.webp" srcset="revision-820.webp 820w, revision-1600.webp 1600w" sizes="(max-width:800px) 100vw, 60vw" alt="">
+     <svg class="lightTrail" viewBox="0 0 820 410" aria-hidden="true" preserveAspectRatio="xMaxYMin slice"><defs>
+      <radialGradient id="lampGlow"><stop stop-color="#ffec94" stop-opacity=".52"/><stop offset="1" stop-color="#ffb547" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="278" cy="98" r="78" fill="url(#lampGlow)"/>
+      <g fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round">
+      <path d="M455 219q12 -11 0 -23t3 -27"/><path d="M466 219q-10 -8 1 -24t-3 -30"/></g>
+     </svg></div></div>
+   <div class="leadCopy" dir="${lang?'ltr':'rtl'}">
+    <div class="edition"><span dir="ltr"><svg viewBox="0 0 40 20" width="38" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M0 11h9l5 -9 6 16 5 -13 4 6h11"/></svg>ELECTRA 3D</span> <bdi>2026/2027</bdi></div>
+    <h1 lang="ar" dir="rtl" tabindex="-1">اختبارات السداسي الأول <bdi>2026/2027</bdi></h1>
+    <div class="headEN" lang="en" dir="ltr">First-Semester Examinations 2026/2027</div>
+    <p>${t('كل ساعة مراجعة اليوم تقرّبك من نجاح الغد.','Chaque heure de révision vous rapproche de la réussite.','Every hour of study brings you closer to success.')}</p>
+    <div class="revisionActions">
+     <a href="#schedule">${lineIcon('calendar',23)} ${viewLabel}</a>
+     ${btn('enterStudent',lineIcon('profile',22)+n.student)}
+     ${btn('seats',lineIcon('pin',22)+t('معرفة قاعة الاختبار','Ma salle','Find my exam room'))}
+     ${btn('studyGuide',lineIcon('book',22)+n.guide)}
+    </div>
    </div>
-   <svg class="traces" viewBox="0 0 130 370" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.3"><path d="M0 54l66 66v42M0 85l53 53v35M0 120l40 40v30M0 30l85 85v47M0 293l54-54v-37M0 258l39-39v-24M0 328l69-69v-57M0 346h32l10-26 15 46 15-64 13 45h40"/><rect x="26" y="156" width="69" height="62" rx="12" fill="white"/><rect x="33" y="163" width="55" height="48" rx="8" fill="currentColor" opacity=".25"/></g><text x="60" y="196" fill="currentColor" text-anchor="middle" style="font:bold 26px Arial">AI</text></svg>
+   <svg class="circuit" aria-hidden="true" viewBox="0 0 400 160" fill="none" stroke="currentColor"><path d="M0 12h28l36 36h42l18 18h84l50 50h136M0 25h22l40 40h38l19 19h79l53 53h116M0 82h45l22 22h90l49 49h137M0 109h40l45 45h56"/><circle cx="394" cy="116" r="4"/><circle cx="367" cy="137" r="4"/><circle cx="343" cy="153" r="4"/></svg>
   </section>
-  <div class="alertsLine"><div data-notice role="status">${notice()}</div><div id="countdownLine" hidden></div></div>`)
+  <div class="alertsLine"><div data-notice role="status">${notice()}</div><div id="countdownLine" hidden></div></div>`
   if(me)showInline()
-  else main.insertAdjacentHTML('beforeend',`<section class="accessNote"><i>${lineIcon('profile',26)}</i><div><h2>${t('جدولك الشخصي','Votre calendrier','Your personal schedule')}</h2><p>${t('أدخل رقم التسجيل والاسم واللقب للاطّلاع على مواعيدك وطباعة جدولك.','Saisissez votre matricule, prénom et nom pour consulter et imprimer vos examens.','Enter your registration number, first name and last name to view and print your exams.')}</p></div>${btn('enterStudent',signLabel(),'primary')}</section>`)
+  else main.insertAdjacentHTML('beforeend',`<section class="prep" dir="${lang?'ltr':'rtl'}">
+   <div><h2>${t('استعدّ ليوم الاختبار','Préparez votre examen','Prepare for exam day')}</h2>
+   <p>${t('أدخل رقم التسجيل والاسم واللقب لعرض جدولك الشخصي وطباعته.','Saisissez votre matricule, prénom et nom pour consulter et imprimer votre calendrier.','Use your registration number, first name and surname to view and print your own schedule.')}</p></div>
+   ${btn('planEntry',jewel('plan')+t('خطة المراجعة','Plan de révision','Study plan'))}
+   ${btn('askEntry',jewel('voice')+t('مساعد الطالب','Assistant étudiant','Ask Electra'))}
+   ${btn('reminderEntry',jewel('alerts')+t('التنبيهات','Rappels','Reminders'))}
+  </section>`)
+
   depthStudio.attach($('.labArt'));count()
  }
  function count(){
@@ -130,10 +146,10 @@ const programme=(()=>{
   }).join('')}</tbody></table>`
  }
  actions.moduleInfo=id=>{
-  const e=catalog?.find(e=>e.id===id)
+  const e=me&&catalog?.find(e=>e.id===id)
   if(!e)return
   for(const r of all('[data-exam]'))r.classList.toggle('selected',r.dataset.exam===id)
-  modal(date(e.d),`<div class="stack">${liveBadge()}${showName(e)}<strong>${period(e)} · ${when}</strong>${esc(e.c.map(c=>c.startsWith('M2')?levels[c]:podium[c]).join(' / '))}${notice()}${btn('enterStudent',n.student,'primary')}</div>`)
+  modal(date(e.d),`<div class="stack">${liveBadge()}${showName(e)}<strong>${period(e)} · ${when}</strong>${esc(e.c.map(c=>c.startsWith('M2')?levels[c]:podium[c]).join(' / '))}${notice()}${btn('enterStudent',n.student,'primary')}${btn('ics',t('إضافة للتقويم','Ajouter au calendrier','Add to calendar'),'light',id)}${e.room?btn('myRoute',esc(room(e.room)),'light',id):''}</div>`)
  }
  actions.grade=level=>{criteria={level,track:'',day:'',search:''};location.hash='schedule'}
  actions.clearCriteria=()=>{
@@ -168,7 +184,7 @@ const programme=(()=>{
     if(!['published','updating','postponed'].includes(info.status))throw Error('version')
     meta={rev:info.rev,status:info.status,approved:info.approved,next:me?.mine.map(e=>time(e)).find(ms=>ms>now())}
     lastRead=Date.now();failed=false
-    if(me?.preview&&me.rev!==info.rev){forget();note(t('تغيّر الجدول. أعد الدخول.','Reconnectez-vous.','The schedule changed. Sign in again.'))}
+    if(me?.preview&&(me.rev!==info.rev||(me.bulletinRev||0)!==(info.bulletinRev||0))){forget();note(t('تغيّر الجدول. أعد الدخول.','Reconnectez-vous.','The schedule changed. Sign in again.'))}
     if(!token){online=true;if(me?.preview&&$('#sync'))$('#sync').textContent=stamp()}
    }catch{if(me===current){failed=true;if(!token){online=false;if(me?.preview&&$('#sync'))$('#sync').textContent=stamp()}}}
    finally{fetchingInfo=null;refresh()}
@@ -176,5 +192,5 @@ const programme=(()=>{
   return fetchingInfo
  }
  actions.refreshFeed=()=>fetchInfo(true)
- return {reset,accept,notice,approved:()=>meta?.approved===true&&!failed,root,home,showSchedule,fetchInfo,count,forPaper:()=>({personal:true,rows:me&&!failed?visibleRows:[],plans:!!meta?.approved,status:scheduled()?publishedLabel:updatingLabel})}
+ return {reset,accept,notice,approved:()=>meta?.approved===true&&!failed,root,home,showSchedule,fetchInfo,count,forPaper:()=>({personal:true,rows:me&&!failed?visibleRows:[],plans:!!me?.approved,status:scheduled()?publishedLabel:updatingLabel})}
 })()

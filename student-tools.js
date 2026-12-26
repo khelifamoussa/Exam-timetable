@@ -23,14 +23,21 @@ const studyGuide=(()=>{
   const none=t('لم يُنشر مخطط لهذه القاعة بعد. راجع لوحة التوجيه عند المدخل أو اسأل أمانة الاختبارات.','Plan indisponible. Consultez l’affichage à l’entrée ou le secrétariat.','No map has been published for this room. Check the entrance notices or ask the exam office.')
   const url=typeof m?.url==='string'&&/^(https:\/\/|data:image\/(?:jpeg|png);base64,)/i.test(m.url)?m.url:''
   const position=v=>Math.min(100,Math.max(0,Number(v)||0))
+  const path=Array.isArray(m?.path)&&m.path.length>1?m.path.map(p=>position(p[0])+','+position(p[1])).join(' '):''
+  const details=[m?.building,m?.floor,m?.entry].filter(Boolean).map(esc).join(' · ')
+  const link=/^https:\/\/(?:www\.)?(?:google\.com\/maps\/|maps\.app\.goo\.gl\/|www\.openstreetmap\.org\/|openstreetmap\.org\/)/i.test(m?.link||'')?m.link:''
   modal(routeLabel,`<div class="routeCard"><strong>${lineIcon('pin',26)} ${esc(room(r))}</strong>${showName(e)}
     <div>${date(e.d)} · ${period(e)}</div></div>
+   ${details?`<div class="path27">${details}</div>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noreferrer">${t('فتح الخريطة','Carte','Open map')}</a>`:''}
    ${m?.text?`<p class="wayText" dir="auto">${esc(m.text)}</p>`:''}
-   ${url?`<div class="roomPlan"><img alt="${routeLabel}" referrerpolicy="no-referrer" src="${esc(url)}"><i style="left:${position(m.x)}%;top:${position(m.y)}%"></i></div>`:''}
+   ${url?`<div class="planScroll"><div role="button" tabindex="0" aria-label="${t('تكبير المخطط','Zoom','Zoom map')}" class="roomPlan"><img alt="${routeLabel}" referrerpolicy="no-referrer" src="${esc(url)}">${path?`<svg class="route27" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${path}" fill="none" stroke="#066f77" stroke-width="1.5"/></svg>`:''}<i style="left:${position(m.x)}%;top:${position(m.y)}%"></i></div></div>`:''}
    <p id="planMissing" ${url||m?.text?'hidden':''}>${none}</p>
    <div class="row">${btn('seats',title,'light')}${btn('studyGuide',portalWords.guide,'light')}</div>`)
   const img=$('.roomPlan img',dlg),msg=$('#planMissing',dlg)
   if(img){
+   const holder=img.parentNode
+   holder.onclick=()=>holder.classList.toggle('zoom27')
+   holder.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();holder.click()}}
    const fail=()=>{img.parentNode.hidden=true;msg.hidden=false}
    img.onerror=fail
    if(img.complete&&!img.naturalWidth)fail()

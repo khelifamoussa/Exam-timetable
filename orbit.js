@@ -7,11 +7,11 @@ function identify(){
  originIcon='profile'
  const message=t('أدخل الاسم واللقب كما في قائمة القسم، ورقم التسجيل كاملًا.','Saisissez le nom complet et le matricule figurant sur la liste.','Enter your full name as listed by the department and your complete registration number.')
  modal(portalWords.student,`<form id="identify" autocomplete="off">
-  <p>${message}</p><div class="entryProgress" aria-hidden="true"><i></i><i></i></div>
+  <p>${message}</p><div class="entryProgress" aria-hidden="true"><i></i><i></i><i></i></div>
   ${input('reg',t('رقم التسجيل','Matricule','Registration number'),'','required maxlength="25" inputmode="numeric" dir="ltr" autocomplete="off"')}
   <div class="identityFields">${input('name',t('الاسم','Prénom','First name'),'','required maxlength="100" dir="auto" autocomplete="off"')}
   ${input('surname',t('اللقب','Nom','Last name'),'','required maxlength="100" dir="auto" autocomplete="off"')}</div>
-  <div class="row">${btn('dictate',lineIcon('mic',17)+t('إملاء صوتي','Dicter','Dictate'),'thin')}${btn('halt',lineIcon('stop',16)+t('إيقاف','Arrêter','Stop'),'thin')}<span id="mic"></span></div>
+  <div class="row" hidden>${btn('dictate',lineIcon('mic',17)+t('إملاء صوتي','Dicter','Dictate'),'thin')}${btn('halt',lineIcon('stop',16)+t('إيقاف','Arrêter','Stop'),'thin')}<span id="mic"></span></div>
   <div role="alert" id="feedback"></div>
   <button class="primary enter">${signLabel()}${lineIcon(lang?'right':'left')}</button>
  </form>`)
@@ -23,7 +23,7 @@ function identify(){
  form.oninput=()=>{
   const first=!!form.elements.name.value.trim()&&!!form.elements.surname.value.trim()
   const second=/^[0-9]{4,25}$/.test(digits(form.elements.reg.value).replace(/\s/g,''))
-  all('.entryProgress i',form).forEach((x,i)=>x.classList.toggle('ok',i?second:first))
+  all('.entryProgress i',form).forEach((x,i)=>x.classList.toggle('ok',[second,!!form.elements.name.value.trim(),!!form.elements.surname.value.trim()][i]))
   visual.classList.toggle('prepared',first&&second)
   $('#feedback').textContent=''
  }
@@ -51,10 +51,10 @@ forms.identify=async(f,form)=>{
    return
   }
   filter='';selected=0;view='list';q='';online=true
-  me={schedulePublished:data.schedulePublished===true,approved:data.approved===true,rev:data.rev,preview:true,directions:data.approved===true?data.directions||{}:{},name:data.name,reg:data.reg,c:data.c,track:data.track,mine:data.mine.map(({id,m,ar,a,b,d,c,room})=>({id,m,ar,a,b,d,c,...(data.approved===true&&room?{room}:{})}))}
+  me={schedulePublished:data.schedulePublished===true,approved:data.approved===true,rev:data.rev,group:data.group,notices:data.notices||[],changes:data.changes||[],bulletinRev:data.bulletinRev,updated:data.updated,preview:true,directions:data.approved===true?data.directions||{}:{},name:data.name,reg:data.reg,c:data.c,track:data.track,mine:data.mine.map(({id,m,ar,a,b,d,c,room})=>({id,m,ar,a,b,d,c,...(data.approved===true&&room?{room}:{})}))}
   programme.accept(data);studyGuide.continueLogin();form.reset();dlg.close();history.replaceState(null,'','#student');draw()
   scrollTo(0,0);$('main h1')?.focus({preventScroll:true})
-  note(t('تم التحقق من بياناتك.','Identité vérifiée.','Your details matched.'))
+  companion.welcome();note(t('مرحبًا بك، ','Bienvenue, ','Welcome, ')+me.name)
  }catch(e){feedback.textContent=e.status===429?t('محاولات متكررة. أعد المحاولة بعد دقيقة.','Réessayez dans une minute.','Try again in a minute.'):unavailableLabel}
  finally{form.removeAttribute('aria-busy');submit.textContent=signLabel()}
 }
@@ -92,16 +92,16 @@ function drawOrbit(){
  if(!studentShell())return
  const a=filtered(),dates=[...new Set(a.map(x=>x.d))],d=selected||soon(a)?.d
  const shown=a.filter(e=>view==='week'?e.d>=d&&e.d<d+7:!selected||e.d===selected)
- const first=shown.find(x=>time(x,'b')>now())||shown[0]
+ const first=me.mine.find(x=>time(x,'b')>now())
  main.innerHTML=`<div class="flight">${networkView.shell()}<section class="pane next">
  <div class="row spread"><span class="session">${lineIcon('calendar')}${monthLabel}</span>${state()}</div>
  <h1 tabindex="-1">${t('جدول اختباراتي','Mes examens','My exams')}</h1>
- ${identityInfo()}
- ${first?`<div class="row spread"><strong>${date(first.d)}</strong>${period(first)}</div>${showName(first)}<div class="row">${clockBox(first)}${btn('detail',t('التفاصيل','Détails','Details'),'thin',first.id)}</div>`:''}
+ ${identityInfo()}${companion.count()}
+ ${first?`<div class="row spread"><strong>${date(first.d)}</strong>${period(first)}</div>${showName(first)}<div class="row"><div class="eta27" role="timer"></div>${btn('ics',t('إضافة للتقويم','Calendrier','Add to calendar'),'light',first.id)}${btn('detail',t('التفاصيل','Détails','Details'),'thin',first.id)}</div>`:''}
  <div class="guidance">${lineIcon('pin')}${first?.room?btn('myRoute',esc(room(first.room))+' · '+t('توجيه','Plan','Directions'),'light',first.id):first?roomHint():t('لا توجد مواعيد مطابقة.','Aucun résultat.','No matches.')}</div>
  <div class="row noprint">${btn('browse',t('عرض المواعيد','Voir les dates','See dates')+lineIcon('calendar',17),'primary')}${btn('print',lineIcon('print',17)+t('طباعة الجدول','Imprimer','Print schedule'),'light')}${btn('seats',portalWords.rooms,'light')}${btn('studyGuide',portalWords.guide,'light')}</div>
- </section></div>${dockBar()}<div class="pane roster">${selectionArea(a,shown,dates)}</div>`
- bindDock();networkView.bind(shown,first)
+ </section></div>${companion.tools()}${dockBar()}<div class="pane roster">${selectionArea(a,shown,dates)}</div>`
+ bindDock();networkView.bind(me.mine,first||me.mine[0]);companion.bind()
  if(!scheduleReady())for(const el of all('[data-i=timer]'))el.setAttribute('aria-label',t('العد التنازلي بعد الاعتماد','Après validation','Countdown after approval'))
  for(const el of all('[data-a=print]',main))el.disabled=!shown.length
  const search=$('#search')
@@ -120,5 +120,5 @@ document.addEventListener('click',e=>{
   identify()
  }
 },true)
-addEventListener('pagehide',()=>{if(me){programme.reset();me=null;token='';main.replaceChildren();dlg.close();$('#printBook')?.remove()}})
+addEventListener('pagehide',()=>{if(me){companion.reset();programme.reset();me=null;token='';main.replaceChildren();dlg.close();$('#printBook')?.remove()}})
 addEventListener('pageshow',e=>{if(e.persisted)openProgramme()})

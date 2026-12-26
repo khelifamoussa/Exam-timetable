@@ -140,7 +140,7 @@ const registers=(()=>{
    <div class="regBanner"><div><strong>${incident?'محضر تبليغ فردي':'محضر حضور الطلبة'}</strong><br><bdi dir="ltr">${esc(e.m)}</bdi></div><div><bdi>${esc(room(s.room))}</bdi><br>${s.closed?'نهائي':'مؤقت · الاختبار جارٍ'}</div></div>
    <div class="regMeta"><span>${date(e.d)} 2027</span><span>المستوى والتخصص · ${e.c.map(c=>'<bdi>'+esc(levels[c]||c)+'</bdi>').join(' · ')}</span>
    <span>المبرمج · ${period(e)}</span><span>البداية الفعلية · <bdi>${when(s.start)}</bdi> &nbsp; ${s.closed?'الإغلاق':'الإغلاق المتوقع'} · <bdi>${when(s.end)}</bdi></span></div>
-   ${incident?'':`<div class="counts">المسجلون <b>${s.total}</b> &nbsp; / &nbsp; الحضور <b>${s.present}</b> &nbsp; / &nbsp; الغياب <b>${s.absent}</b> &nbsp; / &nbsp; الملاحظات <b>${s.incidents}</b></div>`}
+   ${incident?'':`<div class="counts">المسجلون <b>${s.total}</b> &nbsp; / &nbsp; الحضور <b>${s.present}</b> &nbsp; / &nbsp; الغياب <b>${s.absent}</b> · ${Math.round(100*s.present/Math.max(s.total,1))}% ${Number.isInteger(s.papers)?` · الأوراق ${s.papers}`:''} &nbsp; / &nbsp; الملاحظات <b>${s.incidents}</b></div>`}
    ${body}
    <div class="regEnd"><p>المراقبون · ${esc(s.staff.join('، '))} &nbsp; / &nbsp; سجّل البداية · ${esc(s.lead)}</p>
    <div class="regBrand"><strong>إمضاء المراقب</strong><strong>تأشيرة أمانة الاختبارات</strong><strong>رئيس القسم</strong></div>
