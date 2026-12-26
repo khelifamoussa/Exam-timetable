@@ -122,3 +122,6 @@ document.addEventListener('click',e=>{
 },true)
 addEventListener('pagehide',()=>{if(me){companion.reset();programme.reset();me=null;token='';main.replaceChildren();dlg.close();$('#printBook')?.remove()}})
 addEventListener('pageshow',e=>{if(e.persisted)openProgramme()})
+addEventListener('pageshow',event=>{
+ if(event.persisted&&!me){draw();programme.fetchInfo(true);if(programme.root()!=='home'&&!dlg.open)identify()}
+})

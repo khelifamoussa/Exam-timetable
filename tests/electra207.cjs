@@ -17,7 +17,7 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
    if(!r.request().url().includes('/functions/v1/ee-january-27'))return r.abort()
    const b=r.request().postDataJSON()
    const meta={approved:released,rev:released?2:1,source:'pdf',status:'published',schedulePublished:true,next:now+1800000}
-   const result=b.action==='lookup'?(b.reg==='00001234'&&b.name==='Test'&&b.surname==='User'?{...meta,status:'ok',reg:b.reg,name:'Test User',c:'M1',directions:{'TEST-ROOM':{text:'Map text'}},mine:[{...exams[0],room:'TEST-ROOM'}]}:{status:'unknown'}):{...meta,exams:b.action==='catalog'?exams:[]}
+   const result=b.action==='lookup'?(b.reg==='00001234'&&b.name==='Test'&&b.surname==='User'?{...meta,status:'ok',reg:b.reg,name:'Test User',c:'M1',directions:{'TEST-ROOM':{text:'Map text'}},mine:['Computing','Control Theory','Network Design','Field Analysis','Power Systems','Signal Processing'].map((m,i)=>({...exams[0],m,d:i+6,id:'sample'+i,room:'TEST-ROOM'}))}:{status:'unknown'}):{...meta,exams:b.action==='catalog'?exams:[]}
    return r.fulfill({json:{result,now},headers:{'access-control-allow-origin':'*'}})
   })
   async function shot(name){
@@ -30,7 +30,7 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
    await p.addInitScript(()=>{
     window.bench={LCPms:0,CLS:0}
     new PerformanceObserver(l=>{for(const r of l.getEntries())bench.LCPms=Math.round(r.startTime)}).observe({type:'largest-contentful-paint',buffered:true})
-    new PerformanceObserver(l=>{for(const r of l.getEntries())if(!r.hadRecentInput)bench.CLS+=r.value}).observe({type:'layout-shift',buffered:true})
+    new PerformanceObserver(l=>{for(const r of l.getEntries())if(!r.hadRecentInput){bench.CLS+=r.value;if(r.value>.025)bench.sources=r.sources.map(z=>z.node?.className||z.node?.tagName).join(',')}}).observe({type:'layout-shift',buffered:true})
    })
    await p.goto(url+'?lang='+language)
    await shot('home');console.log('PASS metrics',tag,await p.evaluate(()=>bench))
@@ -52,23 +52,30 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
    await login()
    assert(!(await p.innerText('body')).includes('TEST-ROOM'))
    await shot('student')
-   await p.click('.console27 [data-a=assistant]');await p.waitForSelector('[data-a=response]');await p.keyboard.press('Escape')
+   await p.click('.console27 [data-a=assistant]');await p.waitForSelector('[data-a=response]')
+   await p.fill('[name=question]','Control Theory');await p.click('#consult button')
+   assert((await p.innerText('.answer27')).includes('Control Theory'))
+   await p.keyboard.press('Escape')
+   await p.click('.console27 [data-a=daily]');await p.fill('#addTodo input','Study');await p.click('#addTodo button')
+   await p.check('.todo27 input[type=checkbox]');await p.keyboard.press('Escape')
+   await p.click('.console27 [data-a=plan]');await p.waitForSelector('#study');await p.keyboard.press('Escape')
+   await p.click('.console27 [data-a=messages]');await p.waitForSelector('dialog .panel27');await p.keyboard.press('Escape')
    for(const x of ['calendar','timeline','list']){
     await p.click('.switch27 [data-i='+x+']')
     if(x==='calendar'){await p.waitForSelector('.calendar27');await shot('calendar')}
    }
    await p.evaluate(()=>location.hash='schedule')
    await p.waitForSelector('.browsing .moduleBtn')
-   assert.equal(await p.locator('.moduleBtn').count(),1)
+   assert.equal(await p.locator('.moduleBtn').count(),6)
    await p.fill('#criteria input','Circuits')
    assert.equal(await p.locator('.moduleBtn').count(),0)
    await p.click('[data-a=clearCriteria]');await p.selectOption('select[name=level]','M1')
-   assert.equal(await p.locator('.moduleBtn').count(),1)
+   assert.equal(await p.locator('.moduleBtn').count(),6)
    await p.click('.heading [data-a=print]');await p.waitForSelector('.pressPage')
-   assert.equal(await p.locator('.pressPage tbody tr').count(),1)
+   assert.equal(await p.locator('.pressPage tbody tr').count(),6)
    if(width===1366)await p.pdf({path:'/tmp/shots/Student.pdf',preferCSSPageSize:true,printBackground:true})
    await p.keyboard.press('Escape')
-   await p.click('.moduleBtn');await p.click('dialog [data-a=enterStudent]');await p.waitForSelector('.myRecord')
+   await p.locator('.moduleBtn').first().click();await p.click('dialog [data-a=enterStudent]');await p.waitForSelector('.myRecord')
    await p.click('[data-a=logout]');await p.waitForSelector('.revisionHero')
    assert.equal(await p.evaluate(()=>programme.forPaper().rows.length),0)
    assert(!(await p.innerText('body')).includes('Computing'))
@@ -102,7 +109,7 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
   const b=r.request().postDataJSON()
   const data={approved:true,schedulePublished:true,rev:2,role,name:'Sample facilitator',mine:[{...exam,room:'LAB'}]}
   let result=data
-  if(b.action==='admin')result={role:'owner',rev:2,referenceExams:exams,referenceChanges:1,info:{},value:{exams:[],students:added?[added]:[],plan:{seats:{},gaps:[]}},live:{approved:false,rev:1}}
+  if(b.action==='admin')result={role:'owner',bulletins:{value:[],rev:0},rev:2,referenceExams:exams,referenceChanges:1,info:{},value:{exams:[],students:added?[added]:[],plan:{seats:{},gaps:[]}},live:{approved:false,rev:1}}
   if(b.action==='addStudent'){
    const v=b.student
    if(b.rev!==2||b.live!==1||!b.confirm||v.reg!=='00002468'||v.first!=='Test'||v.last!=='Addition'||v.c!=='M1'||v.only.length!==0)return r.abort()
@@ -153,6 +160,7 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
  await p.pdf({path:'/tmp/shots/'+action+width+'.pdf',preferCSSPageSize:true,printBackground:true})
  await p.evaluate(()=>window.dispatchEvent(new Event('afterprint')))
  }
+ await p.click('[data-a=tab][data-i=messages]');await p.selectOption('#announce [name=scope]','student');await p.waitForSelector('#announce [name=to]')
  await p.click('[data-a=tab][data-i=calendar]')
  await p.click('[data-a=moveTime][data-i=sample0]');await p.fill('#moveTime input[name=d]','7')
  await p.click('#moveTime button');await p.waitForSelector('[data-a=sendTimes]');await p.click('[data-a=resetTimes]')

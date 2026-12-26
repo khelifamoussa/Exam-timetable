@@ -96,3 +96,18 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,
 .deepFocus dialog[open]{width:100vw!important;max-width:none!important;height:100dvh!important;max-height:none!important}.deepFocus #focusClock{display:block;text-align:center;font-size:clamp(3rem,10vw,9rem)}
 #identify [hidden]{display:none!important}
 }
+@media screen{
+.studentPortal header:empty{min-height:80px}
+.studentPortal .loadingLine{position:absolute;inset:29vh 6vw auto;text-align:center;color:#006468;font-size:1.1rem}
+.alertsLine [data-notice]{min-width:min(100%,370px)}
+.leadCopy h1,.edition,.leadCopy p{text-wrap:balance}
+@media(max-width:880px){
+.studentPortal header:empty{min-height:84px}
+.alertsLine [data-notice]{width:min(100%,490px)}
+.alertsLine .roomNews{min-height:52px}
+.horizon .labArt{flex-shrink:0}
+.leadCopy h1{font-size:clamp(1.37rem,6.85vw,2rem);line-height:1.4}
+.headEN{font-size:clamp(.92rem,4.28vw,1.3rem)}
+.leadCopy p{margin:9px auto 13px}
+.leadCopy .revisionActions button:nth-child(n+3){min-height:54px}
+}}
