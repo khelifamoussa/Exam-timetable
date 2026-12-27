@@ -92,7 +92,13 @@
  // End a private view on inactivity, even if the screen was left in the background.
  let expiry=0
  const reset=()=>{expiry=Date.now()+15*60*1000}
- const check=()=>{if(me&&expiry&&Date.now()>=expiry){forget();note(t('انتهت الجلسة لحماية بياناتك.','Session expirée.','Your session has expired.'))}}
+ const check=()=>{
+  if(!me||!expiry||Date.now()<expiry)return
+  // An open study clock is intentional use. A paused or closed clock never extends access.
+  if(dlg.open&&$('#focusClock',dlg)&&focusState.end>Date.now())return
+  forget()
+  note(t('انتهت الجلسة لحماية بياناتك.','Session expirée.','Your session has expired.'))
+ }
  for(const event of ['pointerdown','keydown','wheel'])document.addEventListener(event,()=>{check();reset()},{passive:true,capture:true})
  document.addEventListener('visibilitychange',check);setInterval(check,15000);reset()
 })()

@@ -107,6 +107,26 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
    await p.click('#myRooms [data-a=myRoute]');await p.waitForSelector('.wayText')
    await shot('directions');await p.click('dialog [data-a=seats]')
    await p.fill('[name=registration]','1234');assert(!(await p.innerText('#myRooms')).includes('TEST-ROOM'))
+   if(width===1366){
+    await p.keyboard.press('Escape');await p.waitForSelector('dialog[open]',{state:'hidden'})
+    await p.evaluate(()=>{
+     actions.progress();actions.cycleTime(25);actions.startFocus()
+     const time=Date.now()
+     Date.now=()=>time+16*60000
+     document.dispatchEvent(new Event('visibilitychange'))
+    })
+    assert(await p.evaluate(()=>!!me&&focusState.end>Date.now()))
+    await p.evaluate(()=>{
+     document.dispatchEvent(new Event('wheel'))
+     actions.startFocus()
+     if(!me||focusState.end)throw Error('focus pause')
+     const time=Date.now()
+     Date.now=()=>time+16*60000
+     document.dispatchEvent(new Event('visibilitychange'))
+    })
+    assert(await p.evaluate(()=>!me&&!dlg.open&&!programme.forPaper().rows.length))
+    console.log('PASS active focus continues at 16 minutes and idle privacy lock resumes on pause')
+   }
    console.log('PASS',tag,'schedule, rooms, privacy, filters, print and login')
   }catch(e){err(e.stack);await shot('fail')}
   await p.close()
