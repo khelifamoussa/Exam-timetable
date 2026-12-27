@@ -55,4 +55,4 @@ function shell(personal=false){
  $('footer').innerHTML=`<div class="row spread"><small>${t('كلية العلوم التطبيقية','Faculté des sciences appliquées','Faculty of Applied Sciences')} · <bdi dir="ltr">2026 / 2027</bdi></small><nav class="row"><a href="${base}archive/2025-2026/">${t('الأرشيف','Archives','Archive')} <bdi dir="ltr">2025 / 26</bdi></a><a href="${base}faculty/">الأساتذة</a><a href="${base}secretariat/">الأمانة</a><a href="${base}admin/">الإدارة</a></nav></div>`
 }
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
-shell()
+if(!document.body.classList.contains('studentPortal'))shell()

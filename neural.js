@@ -20,6 +20,18 @@ const networkView=(()=>{
   const current=$('.targetN',host),counter=$('.coreCount bdi',host)
   counter.textContent=String(list.length).padStart(2,'0')
   let index=Math.max(0,list.indexOf(first)),frame=0,tick=0,last=0,pan=.3,tilt=-.1,spin=.3,pitch=-.1,drag,rendered=false,visible=true,burst=0
+  // Each real exam is a keyboard-accessible point on the orbit.
+  const pointsLayer=document.createElement('div')
+  pointsLayer.className='signals208'
+  stage.append(pointsLayer)
+  const nodes=list.map((e,i)=>{
+   const b=document.createElement('button'),a=2*Math.PI*i/list.length-Math.PI/2
+   b.type='button';b.textContent=pad(i+1);b.title=e.m+' · '+date(e.d)+' · '+e.a
+   b.setAttribute('aria-label',b.title);b.style.left=50+Math.cos(a)*38+'%';b.style.top=50+Math.sin(a)*37+'%'
+   b.onfocus=()=>pick(i-index);b.onpointerenter=()=>pick(i-index)
+   b.onclick=()=>actions.detail(e.id)
+   pointsLayer.append(b);return b
+  })
   const total=innerWidth>780?186:112
   const points=Array.from({length:total},(_,i)=>{
    const v=(i+.5)*2/total-1,a=i*2.399963,r=Math.sqrt(1-v*v)
@@ -32,7 +44,7 @@ const networkView=(()=>{
   function pick(delta){
    if(!list.length){$('.explorer',host).hidden=true;return}
    index=(list.length+index+delta)%list.length
-   const exam=list[index]
+   const exam=list[index];nodes.forEach((b,i)=>b.classList.toggle('selected',index===i))
    $('b',current).textContent=exam.m
    $('span',current).textContent=(index+1)+' / '+list.length+'   ·   '+date(exam.d)+'   ·   '+exam.a
    current.onclick=()=>actions.detail(exam.id)
@@ -87,7 +99,7 @@ const networkView=(()=>{
   function animate(ms){
    frame=0
    if(!visible||document.hidden||!host.isConnected||paused||quiet||dlg.open)return
-   if(ms-last>=32){
+   if(ms-last>=(innerWidth<760?32:16)){
     const dt=Math.min(.08,(ms-last)/1000);last=ms;tick+=dt
     if(!drag)spin+=dt*.235
     pan+=(spin-pan)*.14;tilt+=(pitch-tilt)*.14;burst*=.92

@@ -42,7 +42,7 @@ function jewel(k){
  alerts:`<circle cx="41" cy="61" r="10" fill="${c}"/><circle cx="39" cy="12" r="7" fill="${g}"/><path d="M10 55q10-10 9-23C19 3 61 3 61 32q-1 13 9 23Q73 65 40 65T10 55" ${fill}/><path d="M27 35q0-11 9-15M17 54Q36 60 62 54" fill="none" stroke="${a}" stroke-width="4" stroke-linecap="round"/>`,
  progress:`${rect(9,39,16,28,5,g)}${rect(31,25,16,42,5,g)}${rect(53,10,16,57,5,g)}<path d="M9 29 32 9m-10 0h10v10" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
  export:`${rect(17,9,48,62,8,c)}${rect(13,6,48,60,8,g)}<path d="M45 6v15h16L45 6" fill="${a}"/><path d="M37 23v26m-11-9 11 10 11-10M24 57h26" fill="none" stroke="white" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`,
- profile:`<circle cx="40" cy="25" r="18" fill="${f}"/><path d="M9 63C13 35 67 35 71 63Q70 77 40 77T9 63Z" ${fill}/>`,
+ profile:`<path d="M17 35v19Q38 75 63 54V35" ${fill}/><path d="M3 32 40 12 77 32 40 51Z" fill="${c}"/><path d="M3 28 40 9 77 28 40 46Z" ${fill}/><path d="M40 27 69 36V55" stroke="#ffc055" stroke-width="3" fill="none"/><circle cx="69" cy="58" r="4" fill="#ffaf34"/>`,
  admin:`<path d="M40 4 71 15v23Q69 62 40 76 11 64 8 39V15Z" ${fill}/><path d="M40 10 65 19v19Q62 59 40 69 18 59 14 38V19Z" fill="none" stroke="#fff" stroke-opacity=".74" stroke-width="1.8"/><path d="M31 37v-5a9 9 0 1 1 18 0v5" fill="none" stroke="white" stroke-width="4"/>${rect(26,35,28,21,4,h)}${rect(38,40,4,11,2,c)}`,
  faculty:`${rect(9,21,62,50,9,c)}${rect(6,18,62,49,9,g)}<path d="M28 19v-8h19v8M7 36Q34 49 67 37" stroke="${a}" stroke-width="5" fill="none"/>${rect(32,37,12,13,3,h)}`,
  secretariat:`${rect(11,9,57,64,8,g)}${rect(17,15,44,52,5,h)}${rect(26,5,28,14,5,g)}<path d="M25 32h26M25 42h18m-18 9h10" stroke="${c}" stroke-width="4" stroke-linecap="round"/><circle cx="56" cy="55" r="15" fill="${g}"/><path d="M49 55l5 5 9-11" fill="none" stroke="white" stroke-width="3"/>`,
@@ -194,7 +194,7 @@ document.addEventListener('click',e=>{
 dlg.addEventListener('click',e=>{if(e.target===dlg)actions.close()})
 dlg.addEventListener('close',()=>{document.body.classList.remove('speaking','listening');$('.spatial.lit')?.classList.remove('lit')})
 
-if(window===window.top)shell()
+if(window===window.top&&!document.body.classList.contains('studentPortal'))shell()
 
 const nativeClose=actions.close
 actions.close=()=>{
