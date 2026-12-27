@@ -66,7 +66,7 @@ const companion=(()=>{
     all('b',el).forEach((b,i)=>{if(b.textContent!==pad(parts[i]))b.textContent=pad(parts[i])})
    }
   }
-  if(e&&sessionStorage.getItem('localReminder27')==='on'&&window.Notification?.permission==='granted'){
+  if(e&&!inLab&&sessionStorage.getItem('localReminder27')==='on'&&window.Notification?.permission==='granted'){
    const mins=(time(e)-now())/60000
    for(const n of leads())if(mins<=n&&mins>n-1&&!sent.has(e.id+n)){
     sent.add(e.id+n)
@@ -130,7 +130,7 @@ const companion=(()=>{
   const lines=(me.notices||[]).map(n=>`<article class="status27"><bdi>${esc(n.text)}</bdi><br><small>${new Date(n.at).toLocaleString(langs[lang],{timeZone:'Africa/Algiers'})}</small></article>`).join('')
   modal(news,`<div class="panel27">${lines}${roomHint()}<h3>${questions[6]}</h3>${changes()}
    <small>${t('تعمل التذكيرات أثناء فتح الصفحة. أضف الاختبارات إلى تقويم الهاتف للتذكير خارجها.','Rappels pendant la consultation. Utilisez votre calendrier pour les rappels hors ligne.','Reminders work while this page is open. Use your calendar for reminders outside the app.')}</small>
-   <div class="row">${!window.trial27&&'Notification' in window&&'serviceWorker' in navigator?btn('localAlerts',sessionStorage.getItem('localReminder27')==='on'?t('إيقاف التذكير','Désactiver','Disable reminders'):t('تفعيل التذكير','Activer','Enable reminders'),'primary'):''}${next()?btn('ics',t('إضافة القادم للتقويم','Ajouter au calendrier','Add next to calendar'),'light',next().id):''}</div></div>`)
+   <div class="row">${!window.trial27&&!inLab&&'Notification' in window&&'serviceWorker' in navigator?btn('localAlerts',sessionStorage.getItem('localReminder27')==='on'?t('إيقاف التذكير','Désactiver','Disable reminders'):t('تفعيل التذكير','Activer','Enable reminders'),'primary'):''}${next()?btn('ics',t('إضافة القادم للتقويم','Ajouter au calendrier','Add next to calendar'),'light',next().id):''}</div></div>`)
  }
  actions.localAlerts=async()=>{
   if(sessionStorage.getItem('localReminder27')==='on')sessionStorage.removeItem('localReminder27')

@@ -1,5 +1,5 @@
 const inLab=window!==window.top&&document.getElementById('trialPayload')!==null
-const gated=role==="student"&&!inLab
+const gated=role==="student"
 const available=()=>me&&!me.preview&&(me.approved||inLab)
 const key='ee27-'+role,student=role==='student',faculty=role==='faculty'
 let pub={exams:window.januaryDraft||[],approved:false,rev:0},me=null,filter=inLab?'':levels[param.get('level')]?param.get('level'):localStorage.getItem('ee27-level')||'',q='',selected=Number(param.get('day'))>=1&&Number(param.get('day'))<=31&&Number.isInteger(+param.get('day'))?Number(param.get('day')):0,view='list',online=false,reading=false,last='',rec=null
@@ -68,7 +68,7 @@ function renderHero(first,d,flip){
 function selectionArea(a,shown,dates){
  return `<section id="schedule"><div class="scheduleTitle"><div class="row"><h2>${me&&faculty?t('برنامج الحراسات','Surveillance','Invigilation schedule'):t('برنامج الاختبارات','Calendrier','Exam schedule')}</h2><span class="amount">${shown.length}</span></div>
  <div class="row tools"><label class="searchBox">${lineIcon('search',19)}<input aria-label="${t('بحث','Recherche','Search')}" id="search" type="search" placeholder="${t('ابحث عن مقياس أو قاعة…','Module ou salle…','Find a module or room…')}" value="${esc(q)}"></label>
- ${!me?btn('share',lineIcon('share'),'iconBtn'):''}${inLab?'':btn('print',lineIcon('print'),'iconBtn')}</div></div>
+ ${!me?btn('share',lineIcon('share'),'iconBtn'):''}${btn('print',lineIcon('print'),'iconBtn')}</div></div>
  <div class="row spread scheduleTabs"><div class="row">${btn('day',t('الكل','Tout','All'),'list'===view&&!selected?'active':'',0)}${btn('today',t('اليوم','Aujourd’hui','Today'))}${btn('week',t('أسبوع','Semaine','Week'),view==='week'?'active':'')}${inLab&&student?btn('plan',t('خطة المراجعة','Révisions','Study plan'),'light'):''}</div><small>${t('توقيت الجزائر','Heure d’Alger','Algiers time')} · <span id="sync">${stamp()}</span></small></div>
  <div class="days">${dates.map(n=>btn('day',`<span>${day(n)}</span><b>${n}</b>${jan}`,n===selected?'active':'',n)).join('')}</div>
  <div class="grid">${shown.map(card).join('')||`<p class="panel">${t('لا توجد اختبارات مطابقة','Aucun examen','No matching exams')}</p>`}</div></section>`
@@ -127,6 +127,7 @@ function draw(flip=false){
  if(gated)return drawOrbit()
  if(!inLab)shell(!!me)
  if(!student&&!me){main.innerHTML=`<section class="login"><span class="tag">${monthLabel}</span><h1>${title}</h1>${access()}</section>`;return}
+ if(me&&!student&&typeof duties209!=='undefined')return duties209.show()
  if(me&&role==='secretariat'){secretary();return}
  const a=filtered(),first=soon(selected?a.filter(e=>e.d===selected):a)||soon(a),d=selected||first?.d||5,dates=[...new Set(a.map(x=>x.d))]
  const shown=a.filter(e=>view==='week'?e.d>=d&&e.d<d+7:!selected||e.d===selected)
@@ -212,7 +213,7 @@ async function sync(force=false){
  try{
   const data=await api(sent?'me':'public')
   if(sent!==token)return
-  let changed=sent?(!me||data.rev!==me.rev||JSON.stringify(data.records)!==JSON.stringify(me.records)):data.rev!==pub.rev
+  let changed=sent?(!me||data.rev!==me.rev||JSON.stringify(data.records)!==JSON.stringify(me.records)||JSON.stringify(data.activity)!==JSON.stringify(me.activity)):data.rev!==pub.rev
   let newer=me&&data.rev!==me.rev
   const initialSync=!sent&&!pub.rev
   // Public revisions can change without changes to the fields displayed in the agenda.
@@ -252,7 +253,7 @@ forms.subscribe=async f=>{
 actions.off=async()=>{sessionStorage.removeItem(key+'voice');actions.stop();await api('unsubscribe',{rev:me.rev});dlg.close();note('✓')}
 function tick(){
  all('[data-count]').forEach(b=>{let e=find(b.dataset.count);if(e){b.textContent=countdown(e);b.hidden=!b.textContent}})
- if(!online||!me?.approved||!sessionStorage.getItem(key+'voice')||Date.now()-synchronized>45000)return
+ if(inLab||!online||!me?.approved||!sessionStorage.getItem(key+'voice')||Date.now()-synchronized>45000)return
  let messages=[]
  for(let e of me.mine)for(let n of leads()){
   let x=time(e)-now()-n*60000,k=key+me.rev+e.id+n
@@ -281,7 +282,7 @@ forms.study=f=>{
  }
  $('#studyPlan').innerHTML='<p>'+t('كل ساعة تشمل 20 دقيقة استرجاع و30 دقيقة تمارين و10 دقائق راحة. اترك ساعة للتنقل.','20 min rappel, 30 min exercices, 10 min pause.','20 min recall, 30 min practice, 10 min break.')+'</p>'+(html||'—');$('#studyPlan').scrollIntoView({block:'start'})
 }
-const stages={ready:'جاهزة',open:'استلام المواضيع وفتح الجلسة',received:'استلام الأوراق',closed:'مغلقة'}
+const stages={ready:t('جاهزة','Prête','Ready'),open:t('استلام المواضيع وفتح الجلسة','Sujets remis','Papers issued'),received:t('استلام الأوراق','Copies reçues','Scripts received'),closed:t('مغلقة','Clôturée','Closed')}
 function roomSummary(e){
  const done=e.r.filter(([r])=>me.records?.['log/'+me.rev+'/'+e.id+'/'+r]?.value?.stage==='closed').length
  return `<div class="secretRow"><b>${date(e.d)} · ${period(e)}</b><div class="row"><progress aria-label="القاعات المغلقة" value="${done}" max="${Math.max(1,e.r.length)}"></progress><small>أُغلقت ${done} من ${e.r.length} قاعات</small></div></div>`
@@ -291,11 +292,11 @@ function secretary(){
 }
 actions.log=i=>{
  let [exam,r]=i.split('/'),z=me.records['log/'+me.rev+'/'+i],v=z?.value||{},e=me.exams.find(x=>x.id===exam)
- let content=`<p>${esc(e.m)} · ${period(e)} · ${e.r.find(a=>a[0]===r)[2]} طالب</p>`
+ let content=`<p>${esc(e.m)} · ${period(e)} · ${e.r.find(a=>a[0]===r)[2]} ${t('طالب','étudiants','students')}</p>`
  if(!find(exam))return modal(room(r),content+esc([stages[v.stage],v.present,v.absent,v.papers,v.incident].join(' • ')))
- modal(room(r),content+form('log',inLab?'حفظ محضر تجريبي':'حفظ المحضر',input('key','',i,'type="hidden"')+input('version','',z?.rev||0,'type="hidden"')+sel('stage','سير الاختبار',stages,v.stage)+['present','absent','papers'].map((k,j)=>input(k,['الحضور','الغياب','الأوراق المستلمة'][j],v[k]||0,'required type="number" min="0"')).join('')+area('incident','محضر الحوادث أو الملاحظات',v.incident,'maxlength="800"')))
+ modal(room(r),content+form('log',inLab?t('حفظ محضر تجريبي','Simuler','Save simulation'):t('حفظ المحضر','Enregistrer','Save report'),input('key','',i,'type="hidden"')+input('version','',z?.rev||0,'type="hidden"')+sel('stage',t('سير الاختبار','Déroulement','Exam stage'),stages,v.stage)+['present','absent','papers'].map((k,j)=>input(k,[t('الحضور','Présents','Present'),t('الغياب','Absents','Absent'),t('الأوراق المستلمة','Copies reçues','Scripts received')][j],v[k]||0,'required type="number" min="0"')).join('')+area('incident',t('محضر الحوادث أو الملاحظات','Incidents ou remarques','Incidents or notes'),v.incident,'maxlength="800"')))
 }
-forms.log=async f=>{let [exam,r]=f.key.split('/');await api('log',{exam,room:r,rev:me.rev,version:+f.version,row:{stage:f.stage,present:+f.present,absent:+f.absent,papers:+f.papers,incident:f.incident}});dlg.close();await sync(true)}
+forms.log=async f=>{let [exam,r]=f.key.split('/');await api('log',{exam,room:r,rev:me.rev,version:+f.version,row:{stage:f.stage,present:+f.present,absent:+f.absent,papers:+f.papers,incident:f.incident}});dlg.close();if(inLab)draw();else await sync(true);note(t('حُفظ المحضر','Rapport enregistré','Report saved'))}
 if(!inLab){
 token=gated?'':sessionStorage.getItem(key)||localStorage.getItem(key)||''
 if(gated&&!token&&!location.hash&&(param.get('level')||param.get('day')))history.replaceState(null,'','#schedule')

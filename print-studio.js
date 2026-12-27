@@ -9,6 +9,7 @@ const paperStudio=(()=>{
  let single=null
  let current=null,doc=null,at=0,observer=null
  function take(){
+  if(document.body.classList.contains('workPrinting'))return null
   const pub=roleStudent&&programme.root()!=='student'
   if(single&&roleStudent&&me?.mine.some(x=>x===single))return {rows:[single],personal:true,plans:!!me.approved,status:scheduleReady()?publishedLabel:updatingLabel}
   if(pub)return programme.forPaper()
@@ -71,6 +72,11 @@ const paperStudio=(()=>{
   at=0
   const nav=`<div class="pressNav">${btn('backSheet',lineIcon(lang?'left':'right')+t('السابق','Précédent','Previous'),'light')}<bdi class="pressCounter" role="status"></bdi>${btn('nextSheet',t('التالي','Suivant','Next')+lineIcon(lang?'right':'left'),'light')}</div>`
   modal(t('معاينة الطباعة','Aperçu avant impression','Print preview'),`<div class="pressTools">${btn('doPrint',lineIcon('print')+printText,'primary')}<small>${t('النتائج المعروضة','Résultats','Current selection')} · ${data.rows.length} · A4</small></div>${nav}<div class="pressFrame">${html}</div>`)
+  const option=document.createElement('label')
+  option.className='eco209'
+  option.innerHTML=`<input type="checkbox" ${document.body.classList.contains('economy')?'checked':''}> ${t('طباعة اقتصادية','Encre noire','Economy print')}`
+  option.onchange=e=>document.body.classList.toggle('economy',e.target.checked)
+  $('.pressTools',dlg).append(option)
   current=$('.pressFrame')
   observer?.disconnect();observer=new ResizeObserver(fit);observer.observe(current);fit()
  }

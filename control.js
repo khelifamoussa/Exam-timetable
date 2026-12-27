@@ -331,7 +331,7 @@ forms.upload=async f=>{
  modal('نتيجة التحقق',`<p>${rows.length} سجلًا، منها ${S[k].length-keep.length} تحلّ محل سجلات سابقة. يبقى ${test.plan.gaps.length} مقياس يحتاج مطابقة. لا تُحذف السجلات الغائبة عن الملف.</p>${table(['المعرّف','قبل','بعد'],rows.map(x=>{let old=S[k].find(y=>y[id]===x[id]);return [esc(x[id]),esc(old?.name||old?.m),esc(x.name||x.m)+' '+esc(x.c)]}))}${btn('useImport','إضافة إلى التحرير دون نشر','primary')}`)
 }
 actions.useImport=()=>{S[proposal.k]=proposal.rows;proposal=null;S.confirmed=false;changed()}
-login()
+if(!$('#trialPayload'))login()
 setInterval(async()=>{if(!jwt||!A||document.hidden||tab!=='live'||dlg.open||$('#lab'))return;try{let a=await api('admin');if(a.rev!==A.rev)note('توجد نسخة أحدث. أعد التحميل.');A.records=a.records;A.requests=a.requests;$('#tab').innerHTML=panels.live()}catch(e){note(e.message)}},15000)
 
 actions.seats=reg=>{

@@ -93,7 +93,7 @@
  let expiry=0
  const reset=()=>{expiry=Date.now()+15*60*1000}
  const check=()=>{
-  if(!me||!expiry||Date.now()<expiry)return
+  if(inLab||!me||!expiry||Date.now()<expiry)return
   // An open study clock is intentional use. A paused or closed clock never extends access.
   if(dlg.open&&$('#focusClock',dlg)&&focusState.end>Date.now())return
   forget()
