@@ -10,6 +10,7 @@ const companion=(()=>{
  let mode='list',pending='',todos=[],announced='',sent=new Set()
  function reset(){mode='list';pending='';todos=[];announced='';sent.clear();document.body.classList.remove('deepFocus')}
  function enter(k){if(me)return actions[k]();pending=k;identify()}
+ actions.focusEntry=()=>enter('progress')
  actions.askEntry=()=>enter('assistant')
  actions.planEntry=()=>enter('plan')
  actions.reminderEntry=()=>enter('messages')
@@ -19,8 +20,8 @@ const companion=(()=>{
   const owner=me
   setTimeout(()=>{if(me===owner&&k&&!dlg.open)actions[k]()},90)
  }
- const count=()=>`<div class="stamp27"><span>${t('الاختبارات','Examens','Exams')} · ${me.mine.length}</span><span>${t('المتبقية','Restants','Remaining')} · ${left().length}</span>${me.group?'<span>'+t('الفوج','Groupe','Group')+' · '+esc(me.group)+'</span>':''}</div>`
- const tools=()=>`<div class="console27 noprint">${[['assistant','voice',title],['plan','plan',planner],['daily','progress',tasks],['messages','alerts',news+(me.notices?.length?' · '+me.notices.length:'')]].map(([k,icon,s])=>btn(k,jewel(icon)+s)).join('')}</div>`
+ const count=()=>`<div class="stamp27"><span>${t('المنتهية','Terminés','Completed')} · ${me.mine.length-left().length}</span><span>${t('الاختبارات','Examens','Exams')} · ${me.mine.length}</span><span>${t('المتبقية','Restants','Remaining')} · ${left().length}</span>${me.group?'<span>'+t('الفوج','Groupe','Group')+' · '+esc(me.group)+'</span>':''}</div>`
+ const tools=()=>`<div class="console27 noprint">${[['assistant','voice',title],['plan','plan',planner],['progress','timer',t('التركيز','Minuteur','Focus')],['daily','progress',tasks],['messages','alerts',news+(me.notices?.length?' · '+me.notices.length:'')]].map(([k,icon,s])=>btn(k,jewel(icon)+s)).join('')}</div>`
  const modes=()=>`<div class="switch27">${['list','calendar','timeline','table'].map((x,i)=>`<button type="button" data-a="layout" data-i="${x}" aria-pressed="${mode===x}">${[t('البطاقات','Cartes','Cards'),t('التقويم','Calendrier','Calendar'),t('التسلسل الزمني','Chronologie','Timeline'),t('الجدول','Tableau','Table')][i]}</button>`).join('')}</div>`
  function calendar(){
   const days=t(['أحد','إثن','ثلا','أرب','خمي','جمع','سبت'],['Di','Lu','Ma','Me','Je','Ve','Sa'],['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])
@@ -81,7 +82,7 @@ const companion=(()=>{
  const changes=()=> (me.changes||[]).map(c=>{const e=find(c.id);return !e?'':`<div class="status27">${showName(e)}<del>${date(c.before.d)} · ${period(c.before)}</del><br>${date(e.d)} · ${period(e)}<br><small>${new Date(c.at).toLocaleString(langs[lang],{timeZone:'Africa/Algiers'})}</small></div>`}).join('')||t('لا يوجد تعديل مسجّل لمواعيدك.','Aucun changement enregistré.','No recorded changes.')
  actions.assistant=()=>{
   if(!me)return
-  modal(title,`<div class="assistant27"><strong dir="ltr">ELECTRA Assistant</strong><div class="answer27" aria-live="polite"></div><div class="row">${questions.map((s,i)=>btn('response',s,'light',i)).join('')}</div>${form('consult',t('اسأل','Demander','Ask'),input('question',t('اسأل عن برنامجك','Votre question','Ask about your own schedule'),'','required maxlength="140" dir="auto"'))}</div>`)
+  modal(title,`<div class="assistant27"><strong dir="ltr">ELECTRA AI · ${t("مساعد محلي","Assistant local","Local assistant")}</strong><div class="answer27" aria-live="polite"></div><div class="row">${questions.map((s,i)=>btn('response',s,'light',i)).join('')}</div>${form('consult',t('اسأل','Demander','Ask'),input('question',t('اسأل عن برنامجك','Votre question','Ask about your own schedule'),'','required maxlength="140" dir="auto"'))}</div>`)
   actions.response(0)
  }
  actions.response=i=>{
@@ -98,9 +99,16 @@ const companion=(()=>{
   ][i]||t('اختر سؤالًا أعلاه أو اكتب اسم المقياس.','Choisissez une question ou un module.','Pick a question or enter a module name.')
  }
  forms.consult=f=>{
-  const s=fold(f.question)
+  const s=fold(f.question).replace(/[؟?]/g,'')
   if(!s||!me)return
-  const a=me.mine.filter(e=>matches(e,s))
+  const span=digits(s).match(/(\d+|خمسة|خمس|five|cinq)\s*(?:ايام|يوم|jours?|days?)/i)
+  if(span&&/مراجع|خطه|خطة|دراس|study|plan|révis/.test(s)){
+   focusState.values.span=String(Math.min(31,Math.max(1,+span[1]||5)))
+   actions.plan()
+   $('#study')?.requestSubmit()
+   return
+  }
+  const a=me.mine.filter(e=>matches(e,s)||s.includes(fold(e.m))||e.ar&&s.includes(fold(e.ar)))
   if(a.length){$('.answer27').innerHTML=a.map(summary).join('<hr>');return}
   const keys=[/مراجع|دراس|study|révis/,/تغير|تعديل|تأج|chang|modifi/,/عدد|كم اختبار|many|combien/,/اسبوع|week|semaine/,/اصل|طريق|اتجاه|direction|itin/,/قاعة|قاعتي|salle|room/,/بقي|متبقي|left|reste|temps/,/موعد|قادم|next|prochain/]
   const idx=keys.findIndex(r=>r.test(s));actions.response(idx<0?-1:7-idx)

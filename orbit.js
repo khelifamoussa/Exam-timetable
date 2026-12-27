@@ -1,7 +1,7 @@
 'use strict'
 const roomHint=()=>me?.approved?t('راجع القاعة المخصصة لكل مقياس.','Vérifiez votre salle.','Check your room for each exam.'):waitingRooms()
 const roomGuide=()=>actions.seats()
-const signLabel=()=>t('عرض جدولي','Afficher mon planning','View my schedule')
+const signLabel=()=>t('الدخول إلى فضائي الشخصي','Afficher mon planning','View my schedule')
 let attempt=0
 function identify(){
  originIcon='profile'
@@ -18,7 +18,7 @@ function identify(){
  const form=$('#identify')
  const visual=document.createElement('div')
  visual.className='academy';visual.setAttribute('aria-hidden','true')
- visual.innerHTML='<img src="revision-820.webp" alt=""><div class="beam"></div>'
+ visual.innerHTML='<img src="lumen-820.webp" alt=""><div class="beam"></div>'
  $('.glassSheet').append(visual)
  form.oninput=()=>{
   const first=!!form.elements.name.value.trim()&&!!form.elements.surname.value.trim()
@@ -54,7 +54,7 @@ forms.identify=async(f,form)=>{
   me={schedulePublished:data.schedulePublished===true,approved:data.approved===true,rev:data.rev,group:data.group,notices:data.notices||[],changes:data.changes||[],bulletinRev:data.bulletinRev,updated:data.updated,preview:true,directions:data.approved===true?data.directions||{}:{},name:data.name,reg:data.reg,c:data.c,track:data.track,mine:data.mine.map(({id,m,ar,a,b,d,c,room})=>({id,m,ar,a,b,d,c,...(data.approved===true&&room?{room}:{})}))}
   programme.accept(data);studyGuide.continueLogin();form.reset();dlg.close();history.replaceState(null,'','#student');draw()
   scrollTo(0,0);$('main h1')?.focus({preventScroll:true})
-  companion.welcome();note(t('مرحبًا بك، ','Bienvenue, ','Welcome, ')+me.name)
+  companion.welcome();note(t('مرحبًا بك، ','Bienvenue, ','Welcome, ')+me.name+t('، نتمنى لك التوفيق والنجاح.',' · Bonne réussite !',' · Best of luck!'))
  }catch(e){feedback.textContent=e.status===429?t('محاولات متكررة. أعد المحاولة بعد دقيقة.','Réessayez dans une minute.','Try again in a minute.'):unavailableLabel}
  finally{form.removeAttribute('aria-busy');submit.textContent=signLabel()}
 }
@@ -96,7 +96,7 @@ function drawOrbit(){
  main.innerHTML=`<div class="flight">${networkView.shell()}<section class="pane next">
  <div class="row spread"><span class="session">${lineIcon('calendar')}${monthLabel}</span>${state()}</div>
  <h1 tabindex="-1">${t('جدول اختباراتي','Mes examens','My exams')}</h1>
- ${identityInfo()}${companion.count()}
+ ${identityInfo()}${companion.count()}<div class="nextFlag">${first?t("اختبارك القادم","Prochain examen","Next exam"):""}</div>
  ${first?`<div class="row spread"><strong>${date(first.d)}</strong>${period(first)}</div>${showName(first)}<div class="row"><div class="eta27" role="timer"></div>${btn('ics',t('إضافة للتقويم','Calendrier','Add to calendar'),'light',first.id)}${btn('detail',t('التفاصيل','Détails','Details'),'thin',first.id)}</div>`:''}
  <div class="guidance">${lineIcon('pin')}${first?.room?btn('myRoute',esc(room(first.room))+' · '+t('توجيه','Plan','Directions'),'light',first.id):first?roomHint():t('لا توجد مواعيد مطابقة.','Aucun résultat.','No matches.')}</div>
  <div class="row noprint">${btn('browse',t('عرض المواعيد','Voir les dates','See dates')+lineIcon('calendar',17),'primary')}${btn('print',lineIcon('print',17)+t('طباعة الجدول','Imprimer','Print schedule'),'light')}${btn('seats',portalWords.rooms,'light')}${btn('studyGuide',portalWords.guide,'light')}</div>

@@ -25,24 +25,29 @@ const programme=(()=>{
   return `<div class="roomNews">${lineIcon('pin',20)}<span>${copy}</span>${failed?btn('refreshFeed',retry,'thin'):''}</div>`
  }
  const lead=()=>`<span class="term">${lineIcon('calendar',18)} ${monthLabel} <span>·</span> <bdi>2026 / 2027</bdi></span>`
+ const phrases=[t('كل ساعة مراجعة اليوم تقرّبك من نجاح الغد.','Chaque heure de révision vous rapproche de la réussite.','Every hour of study brings success closer.'),t('كل مسألة تحلّها اليوم تبني ثقتك بالغد.','Chaque exercice renforce votre confiance.','Every problem you solve builds confidence.'),t('مهندس الغد يبدأ بخطوة اليوم.','Devenez dès aujourd’hui l’ingénieur de demain.','Your next step shapes the engineer you will become.')]
+ const motto=()=>phrases[Math.floor(Date.now()/86400000)%phrases.length]
  function home(){
   main.innerHTML=`<section class="revisionHero horizon">
-   <div class="labArt"><div class="flux"><img width="1600" height="800" fetchpriority="high" src="revision-1600.webp" srcset="revision-820.webp 820w, revision-1600.webp 1600w" sizes="(max-width:800px) 100vw, 60vw" alt="">
-     <svg class="lightTrail" viewBox="0 0 820 410" aria-hidden="true" preserveAspectRatio="xMaxYMin slice"><defs>
+   <div class="labArt"><div class="flux"><img width="1600" height="900" fetchpriority="high" src="lumen-1600.webp" srcset="lumen-820.webp 820w, lumen-1600.webp 1600w" sizes="(max-width:800px) 100vw, 60vw" alt="">
+     <svg class="lightTrail" viewBox="0 0 820 461" aria-hidden="true" preserveAspectRatio="xMaxYMin slice"><defs>
       <radialGradient id="lampGlow"><stop stop-color="#ffec94" stop-opacity=".52"/><stop offset="1" stop-color="#ffb547" stop-opacity="0"/></radialGradient></defs>
-      <circle cx="278" cy="98" r="78" fill="url(#lampGlow)"/>
+      <circle cx="208" cy="103" r="78" fill="url(#lampGlow)"/>
       <g fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round">
-      <path d="M455 219q12 -11 0 -23t3 -27"/><path d="M466 219q-10 -8 1 -24t-3 -30"/></g>
-     </svg></div></div>
+      <path d="M510 253q12 -11 0 -23t3 -27"/><path d="M518 253q-10 -8 1 -24t-3 -30"/></g>
+     </svg>
+    <svg aria-hidden="true" class="field208" viewBox="0 0 820 461" preserveAspectRatio="xMaxYMin slice">
+    <path d="M214 77 Q290 33 352 97 T529 147 Q598 145 665 209"/><path d="M257 97 Q305 51 360 106 T512 170 T630 199"/>
+    <circle cx="494" cy="132" r="4"/><circle cx="568" cy="111" r="3"/></svg></div></div>
    <div class="leadCopy" dir="${lang?'ltr':'rtl'}">
-    <div class="edition"><span dir="ltr"><svg viewBox="0 0 40 20" width="38" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M0 11h9l5 -9 6 16 5 -13 4 6h11"/></svg>ELECTRA 3D</span> <bdi>2026/2027</bdi></div>
-    <h1 lang="ar" dir="rtl" tabindex="-1">اختبارات السداسي الأول <bdi>2026/2027</bdi></h1>
+    <div class="word208" dir="ltr"><svg width="46" height="24" viewBox="0 0 46 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M0 13H9L14 3L20 21L25 8L30 15H45"/></svg>ELECTRA <b>2027</b></div>
+    <h1 lang="ar" dir="rtl" tabindex="-1">اختبارات <span>السداسي الأول</span> <bdi>2026/2027</bdi></h1>
     <div class="headEN" lang="en" dir="ltr">First-Semester Examinations 2026/2027</div>
-    <p>${t('كل ساعة مراجعة اليوم تقرّبك من نجاح الغد.','Chaque heure de révision vous rapproche de la réussite.','Every hour of study brings you closer to success.')}</p>
+    <p>${motto()}</p>
     <div class="revisionActions">
      <a href="#schedule">${lineIcon('calendar',23)} ${viewLabel}</a>
-     ${btn('enterStudent',lineIcon('profile',22)+n.student)}
-     ${btn('seats',lineIcon('pin',22)+t('معرفة قاعة الاختبار','Ma salle','Find my exam room'))}
+     ${btn('enterStudent',lineIcon('profile',22)+t('فضاء الطالب','Mon espace','Student area'))}
+     ${btn('seats',lineIcon('pin',22)+t('معرفة قاعتي','Ma salle','Find my room'))}
      ${btn('studyGuide',lineIcon('book',22)+n.guide)}
     </div>
    </div>
@@ -54,7 +59,8 @@ const programme=(()=>{
    <div><h2>${t('استعدّ ليوم الاختبار','Préparez votre examen','Prepare for exam day')}</h2>
    <p>${t('أدخل رقم التسجيل والاسم واللقب لعرض جدولك الشخصي وطباعته.','Saisissez votre matricule, prénom et nom pour consulter et imprimer votre calendrier.','Use your registration number, first name and surname to view and print your own schedule.')}</p></div>
    ${btn('planEntry',jewel('plan')+t('خطة المراجعة','Plan de révision','Study plan'))}
-   ${btn('askEntry',jewel('voice')+t('مساعد الطالب','Assistant étudiant','Ask Electra'))}
+   ${btn('askEntry',jewel('voice')+t('مساعد الطالب','Assistant','Assistant'))}
+   ${btn('focusEntry',jewel('timer')+t('وقت التركيز','Concentration','Focus timer'))}
    ${btn('reminderEntry',jewel('alerts')+t('التنبيهات','Rappels','Reminders'))}
   </section>`)
 

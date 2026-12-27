@@ -6,9 +6,11 @@ const paperStudio=(()=>{
  const fields={'M2-I':t('إلكتروتقني صناعي','Électrotechnique industrielle','Industrial Electrotechnics'),'M2-N':t('شبكات كهربائية','Réseaux électriques','Electrical Networks'),'M2-M':t('آلات كهربائية','Machines électriques','Electrical Machines')}
  const common=t('كل التخصصات','Toutes spécialités','All specialisations')
  const roleStudent=role==='student'
+ let single=null
  let current=null,doc=null,at=0,observer=null
  function take(){
   const pub=roleStudent&&programme.root()!=='student'
+  if(single&&roleStudent&&me?.mine.some(x=>x===single))return {rows:[single],personal:true,plans:!!me.approved,status:scheduleReady()?publishedLabel:updatingLabel}
   if(pub)return programme.forPaper()
   if(!me||roleStudent&&programme.root()!=='student'||!$('.roster,#schedule'))return null
   const rows=all('#schedule article.exam [data-a=detail]').map(el=>find(el.dataset.i)).filter(Boolean)
@@ -82,8 +84,11 @@ const paperStudio=(()=>{
  function cleanup(){doc?.remove();doc=null}
  actions.backSheet=()=>{at=Math.max(0,at-1);fit()}
  actions.nextSheet=()=>{at=Math.min(at+1,all('.pressFrame .pressPage').length-1);fit()}
- actions.doPrint=()=>{if(!current?.isConnected)return;dlg.close();requestAnimationFrame(()=>{if(take()?.rows.length)window.print();else note(none)})}
- actions.print=actions.makePDF=preview
+ actions.doPrint=()=>{if(!current?.isConnected)return;sending=true;dlg.close();requestAnimationFrame(()=>{if(take()?.rows.length)window.print();else note(none);sending=false;single=null})}
+ actions.printExam=id=>{single=me?.mine.find(e=>e.id===id);if(single)preview()}
+ actions.print=actions.makePDF=()=>{single=null;preview()}
+ dlg.addEventListener('close',()=>{if(!sending)single=null})
+ let sending=false
  window.addEventListener('beforeprint',build)
  window.addEventListener('afterprint',cleanup)
  dlg.addEventListener('close',()=>{observer?.disconnect();current=null})

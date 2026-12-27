@@ -195,7 +195,7 @@ forms.ask=f=>{
  let msg=a.map(e=>speech(e)+' • '+countdown(e)).join('\n')||t('لا يوجد موعد مطابق','Aucun résultat','No matching appointment')
  $('#answer').innerText=msg;if(f.say)say(msg)
 }
-function forget(){if(gated){companion.reset();sessionStorage.removeItem("localReminder27");focusState.duration=1500;programme.reset();$('#printBook')?.remove();history.replaceState(null,'','#home');attempt++;view='list';if(typeof focusState!=='undefined'){focusState.values={};focusState.end=0;focusState.count=0;focusState.left=1500;focusState.rest=false}}localStorage.removeItem(key);sessionStorage.removeItem(key);sessionStorage.removeItem(key+'voice');token='';me=null;stopMic();actions.stop();dlg.close();filter='';selected=0;q='';draw()}
+function forget(){if(gated){companion.reset();sessionStorage.removeItem("localReminder27");focusState.duration=1500;focusState.minutes=0;programme.reset();$('#printBook')?.remove();history.replaceState(null,'','#home');attempt++;view='list';if(typeof focusState!=='undefined'){focusState.values={};focusState.end=0;focusState.count=0;focusState.left=1500;focusState.rest=false}}localStorage.removeItem(key);sessionStorage.removeItem(key);sessionStorage.removeItem(key+'voice');token='';me=null;stopMic();actions.stop();dlg.close();filter='';selected=0;q='';draw()}
 actions.logout=async()=>{if(gated&&!token){forget();scrollTo(0,0);return}if(!confirm(t('إلغاء ربط هذا الجهاز؟ ستحتاج رمزًا جديدًا.','Se déconnecter et révoquer cet appareil ?','Revoke this device? You will need a new code.')))return;await api('logout');forget();location.replace(base+(student?'':role+'/'))}
 forms.activate=async f=>{
  let reg=digits(f.reg||'').replace(/\s/g,''),name=f.name?.trim()||''
@@ -261,13 +261,13 @@ function tick(){
  if(messages.length)say(messages.join('، '))
 }
 actions.plan=()=>{
- const es=filtered().filter(e=>time(e)>now())
+ const es=(gated&&me?me.mine:filtered()).filter(e=>time(e)>now())
  if(!es.length)return note(t('لا توجد اختبارات قادمة','Aucun examen','No upcoming exams'))
- modal(t('خطة المراجعة','Révisions','Study plan'),state()+form('study',t('احسب الخطة','Calculer','Calculate'),input('hours',t('عدد الساعات المتاحة يوميًا','Heures par jour','Hours per day'),2,'type="number" min="1" max="10" required')+input('start',t('أول يوم متاح','Dès le','First available date'),new Date(now()+3600000).toISOString().slice(0,10),'type="date" required')+es.map(e=>`<details><summary>${esc(e.m)}</summary>${input('d'+e.id,t('الصعوبة 1–5','Difficulté','Difficulty'),3,'type="number" min="1" max="5"')}${input('p'+e.id,t('الإنجاز %','Progrès %','Progress %'),0,'type="number" min="0" max="100"')}${input('w'+e.id,t('المعامل','Coefficient','Weight'),1,'type="number" min="1" max="20"')}</details>`).join(''))+'<div id="studyPlan"></div>')
+ modal(t('خطة المراجعة','Révisions','Study plan'),state()+form('study',t('احسب الخطة','Calculer','Calculate'),input('hours',t('عدد الساعات المتاحة يوميًا','Heures par jour','Hours per day'),2,'type="number" min="1" max="10" required')+input('span',t('مدة الخطة بالأيام','Durée en jours','Plan length in days'),31,'type="number" min="1" max="31" required')+input('start',t('أول يوم متاح','Dès le','First available date'),new Date(now()+3600000).toISOString().slice(0,10),'type="date" required')+es.map(e=>`<details><summary>${esc(e.m)}</summary>${input('d'+e.id,t('الصعوبة 1–5','Difficulté','Difficulty'),3,'type="number" min="1" max="5"')}${input('p'+e.id,t('الإنجاز %','Progrès %','Progress %'),0,'type="number" min="0" max="100"')}${input('w'+e.id,t('المعامل','Coefficient','Weight'),1,'type="number" min="1" max="20"')}</details>`).join(''))+'<div id="studyPlan"></div>')
 }
 forms.study=f=>{
- let es=filtered(),used={},html='',start=Math.max(Date.parse(f.start+'T00:00:00+01:00'),Math.floor((now()+3600000)/86400000)*86400000-3600000)
- for(let d=start;d<=Math.max(...es.map(e=>time(e)));d+=86400000){
+ let es=gated&&me?me.mine:filtered(),used={},html='',start=Math.max(Date.parse(f.start+'T00:00:00+01:00'),Math.floor((now()+3600000)/86400000)*86400000-3600000)
+ for(let d=start;d<start+Math.min(31,+f.span||31)*86400000&&d<=Math.max(...es.map(e=>time(e)));d+=86400000){
   let n=0,items=[]
   for(let h=8;h<=20&&n<+f.hours;h++){
    let x=d+h*3600000
@@ -279,7 +279,7 @@ forms.study=f=>{
   }
   if(n)html+=' <hr><b>'+new Date(d+3600000).toISOString().slice(0,10)+'</b>'+items.join('')
  }
- $('#studyPlan').innerHTML='<p>'+t('كل ساعة تشمل 20 دقيقة استرجاع و30 دقيقة تمارين و10 دقائق راحة. اترك ساعة للتنقل.','20 min rappel, 30 min exercices, 10 min pause.','20 min recall, 30 min practice, 10 min break.')+'</p>'+(html||'—');$('#studyPlan').scrollIntoView()
+ $('#studyPlan').innerHTML='<p>'+t('كل ساعة تشمل 20 دقيقة استرجاع و30 دقيقة تمارين و10 دقائق راحة. اترك ساعة للتنقل.','20 min rappel, 30 min exercices, 10 min pause.','20 min recall, 30 min practice, 10 min break.')+'</p>'+(html||'—');$('#studyPlan').scrollIntoView({block:'start'})
 }
 const stages={ready:'جاهزة',open:'استلام المواضيع وفتح الجلسة',received:'استلام الأوراق',closed:'مغلقة'}
 function roomSummary(e){

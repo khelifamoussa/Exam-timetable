@@ -4,14 +4,14 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome'})
  const errors=[]
- for(const [width,height,language] of [[1366,920,'ar'],[360,800,'ar'],[390,844,'en'],[1440,950,'en'],[768,990,'ar'],[1210,830,'fr'],[320,765,'ar']]){
+ for(const [width,height,language] of [[1366,920,'ar'],[360,800,'ar'],[390,844,'en'],[1440,950,'en'],[768,990,'ar'],[1210,830,'fr'],[320,765,'ar'],[430,932,'ar'],[1024,920,'en'],[1920,1080,'ar'],[2560,1440,'ar']]){
   const p=await browser.newPage({viewport:{width,height},reducedMotion:width===390?'no-preference':'reduce',hasTouch:width<800})
   const tag=language+width
   const err=e=>{errors.push(tag+' '+e);console.log('ERR',tag,String(e).slice(0,450))}
   p.setDefaultTimeout(3700)
   p.on('pageerror',e=>err(e.stack))
   let released=false
-  const now=Date.parse('2026-12-18T09:00:00Z')
+  const now=Date.parse('2027-01-04T08:00:00Z')
   await p.route('**/*',r=>{
    if(r.request().url().startsWith(url))return r.continue()
    if(!r.request().url().includes('/functions/v1/ee-january-27'))return r.abort()
@@ -32,6 +32,7 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
     new PerformanceObserver(l=>{for(const r of l.getEntries())bench.LCPms=Math.round(r.startTime)}).observe({type:'largest-contentful-paint',buffered:true})
     new PerformanceObserver(l=>{for(const r of l.getEntries())if(!r.hadRecentInput){bench.CLS+=r.value;if(r.value>.025)bench.sources=r.sources.map(z=>z.node?.className||z.node?.tagName).join(',')}}).observe({type:'layout-shift',buffered:true})
    })
+   await p.addInitScript(()=>{window.events208=[];new PerformanceObserver(l=>{for(const r of l.getEntries())if(r.interactionId)events208.push(r.duration)}).observe({type:'event',durationThreshold:16,buffered:true})})
    await p.goto(url+'?lang='+language)
    await shot('home');console.log('PASS metrics',tag,await p.evaluate(()=>bench))
    assert.equal(await p.locator('.moduleBtn,#listing,#allPDF').count(),0)
@@ -52,9 +53,24 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
    await login()
    assert(!(await p.innerText('body')).includes('TEST-ROOM'))
    await shot('student')
+   assert.equal(await p.locator('.signals208 button').count(),6)
+   await p.locator('.signals208 button').first().click()
+   await p.click('[data-a=printExam]')
+   assert.equal(await p.locator('.pressPage tbody tr').count(),1)
+   await p.keyboard.press('Escape')
+   await p.waitForSelector('dialog[open]',{state:'hidden'})
+   await p.click('.console27 [data-a=progress]')
+   await p.fill('#customFocus input','7');await p.click('#customFocus button')
+   await p.waitForFunction(()=>document.querySelector('#focusClock')?.textContent==='07:00')
+   if(width===1366)await shot('focus')
+   await p.keyboard.press('Escape')
    await p.click('.console27 [data-a=assistant]');await p.waitForSelector('[data-a=response]')
    await p.fill('[name=question]','Control Theory');await p.click('#consult button')
    assert((await p.innerText('.answer27')).includes('Control Theory'))
+   if(width===1366||width===360)await shot('assistant')
+   await p.fill('[name=question]','خطة مراجعة خمسة أيام');await p.click('#consult button')
+   await p.waitForSelector('#studyPlan b')
+   assert.equal(await p.inputValue('#study input[name=span]'),'5')
    await p.keyboard.press('Escape')
    await p.click('.console27 [data-a=daily]');await p.fill('#addTodo input','Study');await p.click('#addTodo button')
    await p.check('.todo27 input[type=checkbox]');await p.keyboard.press('Escape')
@@ -79,6 +95,7 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
    await p.click('[data-a=logout]');await p.waitForSelector('.revisionHero')
    assert.equal(await p.evaluate(()=>programme.forPaper().rows.length),0)
    assert(!(await p.innerText('body')).includes('Computing'))
+   console.log('PASS events',tag,await p.evaluate(()=>Math.max(0,...events208)))
    await p.goto(url+'?lang='+language+'#schedule')
    await p.waitForSelector('#identify');assert.equal(await p.locator('.moduleBtn,#listing').count(),0)
    await p.keyboard.press('Escape')
@@ -109,6 +126,7 @@ const exams=['M1','L2','M2-N','M2-M'].map((x,i)=>({c:[x],id:'sample'+i,d:6+i,a:'
   const b=r.request().postDataJSON()
   const data={approved:true,schedulePublished:true,rev:2,role,name:'Sample facilitator',mine:[{...exam,room:'LAB'}]}
   let result=data
+  if(b.action==='public')result={...data,status:'published'}
   if(b.action==='admin')result={role:'owner',bulletins:{value:[],rev:0},rev:2,referenceExams:exams,referenceChanges:1,info:{},value:{exams:[],students:added?[added]:[],plan:{seats:{},gaps:[]}},live:{approved:false,rev:1}}
   if(b.action==='addStudent'){
    const v=b.student
