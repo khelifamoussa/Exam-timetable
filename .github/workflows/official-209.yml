@@ -1,0 +1,73 @@
+name: Official ELECTRA 209 privacy and navigation
+on:
+  push:
+    branches: [qa/electra-live-209]
+permissions:
+  contents: read
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the published routes without a student or staff session
+        run: |
+          npm install --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          node <<'JS'
+          const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
+          const base='https://khelifamoussa.github.io/Exam-timetable/'
+          ;(async()=>{
+           const browser=await chromium.launch({channel:'chrome'})
+           try{
+            for(const width of [390,1366]){
+             const p=await browser.newPage({viewport:{width,height:900},hasTouch:width<700})
+             const errors=[]
+             p.on('pageerror',e=>errors.push(e.message.slice(0,100)))
+             p.setDefaultTimeout(16000)
+             for(const [path,form] of [['faculty/','#activate'],['admin/','#signin'],['secretariat/','#activate'],['','.revisionHero']]){
+              let ok=false
+              for(let i=0;i<15;i++){
+               const response=await p.goto(base+path+(i?'?release=209&check='+i:''),{waitUntil:'domcontentloaded'})
+               assert(response.ok(),path+' status '+response.status())
+               if(await p.locator('script[src*="lumen.js?v=209"]').count()){ok=true;break}
+               await p.waitForTimeout(6000)
+              }
+              assert(ok,path+' still stale')
+              await p.waitForSelector(form)
+              assert.equal(await p.locator('script[src*="practice.js"]').count(),0)
+              if(path)assert.equal(await p.locator('script[src*="suite.js?v=209"]').count(),1)
+              if(path&&path!=='admin/')assert.equal(await p.locator('script[src*="duties.js?v=209"]').count(),1)
+              await p.evaluate(()=>document.fonts.ready)
+              assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),path+' overflow')
+              console.log('PASS route',width,base+path,form)
+             }
+             await p.waitForFunction(()=>document.querySelector('.flux img')?.naturalWidth>0)
+             assert(await p.locator('.flux img').evaluate(e=>e.currentSrc.includes('lumen-')))
+             for(const a of ['public','catalog']){
+              const safe=await p.evaluate(async action=>{
+               const s=await api(action)
+               return s.approved===false&&s.schedulePublished===true&&s.status==='published'&&s.exams?.length===0&&s.next===null&&typeof s.bulletinRev==='number'&&!s.students&&!s.plan&&!s.directions
+              },a)
+              assert(safe,a+' privacy')
+             }
+             assert.equal(await p.locator('a[href*="faculty/"],a[href*="admin/"],a[href*="secretariat/"],a[href*="archive/"]').count(),0)
+             assert.equal(await p.locator('script[src*="practice.js"]').count(),0)
+             assert.equal(await p.locator('.moduleBtn,#listing,#allPDF,.myRecord,.pressPage,#myRooms').count(),0)
+             assert.equal(await p.evaluate(()=>programme.forPaper().rows.length),0)
+             await p.click('.revisionActions a[href="#schedule"]')
+             await p.waitForSelector('#identify')
+             for(const k of ['reg','name','surname'])assert(await p.locator('#identify input[name='+k+']').isVisible())
+             await p.keyboard.press('Escape')
+             await p.waitForSelector('dialog[open]',{state:'hidden'})
+             await p.click('.revisionActions [data-a=seats]')
+             await p.waitForSelector('dialog .roomNews')
+             assert((await p.innerText('dialog .roomNews')).includes('لاحق'))
+             await p.click('dialog [data-a=enterStudent]')
+             await p.waitForSelector('#identify')
+             assert.equal(await p.locator('.moduleBtn,#myRooms,.roomPlan').count(),0)
+             assert.deepEqual(errors,[])
+             console.log('PASS schedule hidden until identification, rooms hidden, public service v9 and student fields',width)
+             await p.close()
+            }
+           }finally{await browser.close()}
+          })().catch(e=>{console.error(e.message.slice(0,400),e.stack.split('\n').slice(-3));process.exitCode=1})
+          JS
