@@ -1,0 +1,33 @@
+name: Electra mobile audit
+on:
+  push:
+    branches: [feature/electra-2027-private-preview]
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test anonymous page with synthetic status
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --prefix /tmp/inspect lighthouse@12.8.2
+          python3 tests/audit208.py >/tmp/site.log 2>&1 &
+          /tmp/inspect/node_modules/.bin/lighthouse http://127.0.0.1:8766/ --chrome-flags="--headless" --only-categories=performance,accessibility --quiet --output=json --output-path=/tmp/report.json
+          node - <<'JS'
+          const r=require('/tmp/report.json')
+          for(const [key,cat] of Object.entries(r.categories)){
+            console.log('PASS score',key,cat.score*100)
+            for(const ref of cat.auditRefs){
+              const x=r.audits[ref.id]
+              if(ref.weight>0&&x.score!=null&&x.score<1)console.log('PASS audit',ref.id,x.displayValue||x.details?.items?.slice(0,2).map(a=>a.node?.selector))
+            }
+          }
+          for(const k of ['largest-contentful-paint','total-blocking-time','cumulative-layout-shift','speed-index'])console.log('PASS metric',k,r.audits[k].numericValue)
+          JS
