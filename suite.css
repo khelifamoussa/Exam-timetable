@@ -142,3 +142,8 @@ body.workPrinting #dutyPaper{display:block!important;padding:10mm;font:12pt "Tim
 body.economy *{background:white!important;color:black!important;border-color:#666!important;box-shadow:none!important;text-shadow:none!important}
 body.economy :is(img,svg){filter:grayscale(1)}
 }
+
+@media screen{
+.regTimes #rollTime{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.regTimes #rollTime::before{content:"";width:22px;height:22px;border-radius:50%;background:conic-gradient(#00827e var(--remaining,0%),#cbd4e1 0);mask:radial-gradient(transparent 48%,black 51%)}
+}

@@ -68,7 +68,7 @@ function renderHero(first,d,flip){
 function selectionArea(a,shown,dates){
  return `<section id="schedule"><div class="scheduleTitle"><div class="row"><h2>${me&&faculty?t('برنامج الحراسات','Surveillance','Invigilation schedule'):t('برنامج الاختبارات','Calendrier','Exam schedule')}</h2><span class="amount">${shown.length}</span></div>
  <div class="row tools"><label class="searchBox">${lineIcon('search',19)}<input aria-label="${t('بحث','Recherche','Search')}" id="search" type="search" placeholder="${t('ابحث عن مقياس أو قاعة…','Module ou salle…','Find a module or room…')}" value="${esc(q)}"></label>
- ${!me?btn('share',lineIcon('share'),'iconBtn'):''}${inLab?'':btn('print',lineIcon('print'),'iconBtn')}</div></div>
+ ${!me?btn('share',lineIcon('share'),'iconBtn'):''}${btn('print',lineIcon('print'),'iconBtn')}</div></div>
  <div class="row spread scheduleTabs"><div class="row">${btn('day',t('الكل','Tout','All'),'list'===view&&!selected?'active':'',0)}${btn('today',t('اليوم','Aujourd’hui','Today'))}${btn('week',t('أسبوع','Semaine','Week'),view==='week'?'active':'')}${inLab&&student?btn('plan',t('خطة المراجعة','Révisions','Study plan'),'light'):''}</div><small>${t('توقيت الجزائر','Heure d’Alger','Algiers time')} · <span id="sync">${stamp()}</span></small></div>
  <div class="days">${dates.map(n=>btn('day',`<span>${day(n)}</span><b>${n}</b>${jan}`,n===selected?'active':'',n)).join('')}</div>
  <div class="grid">${shown.map(card).join('')||`<p class="panel">${t('لا توجد اختبارات مطابقة','Aucun examen','No matching exams')}</p>`}</div></section>`

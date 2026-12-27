@@ -13,3 +13,12 @@ body.trying{overflow:hidden}
 .newStudent .courseChoices{max-height:35vh;overflow:auto;display:grid;gap:8px;direction:ltr}
 .newStudent .courseChoices label{background:#f7f8ff;display:flex;padding:10px;border-radius:12px;align-items:center;gap:12px}
 #enroll button.primary{width:100%;min-height:46px;margin-top:10px}
+
+#lab .labPanel{max-height:42dvh;overflow:auto;padding:10px 3%}
+#lab .labTools{gap:6px;flex-wrap:wrap;max-width:100%}
+#lab .labRoles{flex:1 1 420px;min-width:0;flex-wrap:wrap}
+#lab .labRoles button{flex:1;min-width:62px;white-space:normal;padding:6px}
+#lab .labTools :is(input,select){width:170px;min-width:0;flex:1 1 176px}
+#lab .labTools [hidden]{display:none!important}
+#labView,#labView iframe{min-height:0;min-width:0}
+@media(max-width:500px){#lab .labPanel small{font-size:.71rem}#lab .labPanel{padding:5px 2%}#lab .labTools :is(input,select){flex-basis:130px;width:130px}}

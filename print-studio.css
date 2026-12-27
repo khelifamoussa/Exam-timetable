@@ -59,3 +59,10 @@ dialog:has(.pressFrame) .dialogHead{margin:0 0 9px}
  .paper th{color:white;background:#126a95}.paper tr:nth-child(even) td{background:#eaf5ff}
  .paper table{width:100%;border-collapse:collapse}.paper th,.paper td{padding:7pt;border:1px solid #bacedf}
 }
+
+.eco209{display:inline-flex!important;align-items:center;gap:6px;margin:4px;font-size:.9rem;color:#334958}
+.eco209 input{min-height:0;width:18px;height:18px;accent-color:#00685f}
+@media print{
+body.economy *{background:white!important;color:black!important;border-color:#666!important;box-shadow:none!important;text-shadow:none!important}
+body.economy :is(img,svg){filter:grayscale(1)}
+}

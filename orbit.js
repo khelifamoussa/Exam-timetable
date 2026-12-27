@@ -106,7 +106,7 @@ function drawOrbit(){
  for(const el of all('[data-a=print]',main))el.disabled=!shown.length
  const search=$('#search')
  search.oninput=()=>{q=search.value;selected=0;view='list';let pos=search.selectionStart;draw();$('#search').focus({preventScroll:true});$('#search').setSelectionRange(pos,pos)}
- $('.tools [data-a=print]').setAttribute('aria-label',t('طباعة','Imprimer','Print'))
+ $('.tools [data-a=print]')?.setAttribute('aria-label',t('طباعة','Imprimer','Print'))
  const current=$('.days .active')
  if(current)current.parentElement.scrollLeft+=current.getBoundingClientRect().left+current.offsetWidth/2-innerWidth/2
 }

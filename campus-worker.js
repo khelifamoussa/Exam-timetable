@@ -4,7 +4,7 @@ self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=
 self.addEventListener('fetch',event=>{
  const r=event.request,u=new URL(r.url)
  if(r.method!=='GET'||u.origin!==location.origin||!u.href.startsWith(self.registration.scope))return
- if(!/^(?:lumen-(?:820|1600)\.webp|type\.css|electra(?:-192|-512)\.png|return\.svg)$/.test(u.pathname.slice(new URL(self.registration.scope).pathname.length)))return
+ if(!/^(?:lumen-(?:640|820|1600)\.webp|type\.css|electra(?:-192|-512)\.png|return\.svg)$/.test(u.pathname.slice(new URL(self.registration.scope).pathname.length)))return
  event.respondWith((async()=>{
   const c=await caches.open(version)
   const hit=await c.match(r)
