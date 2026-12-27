@@ -17,6 +17,7 @@ const registers=(()=>{
  function stamp(){
   if(!current||!allowed())return
   const left=Math.ceil((current.end-now())/1000)
+  $('#rollTime')?.style.setProperty('--remaining',Math.max(0,100*left*1000/(current.end-current.start))+'%')
   if(office&&!updating&&!dlg.open&&((left<=0&&!current.closed)||(!current.printable&&now()>=current.start+3600000))){update(true);return}
   if(left<=0&&!office){
    ++serial;current=null;chosen=null
@@ -88,9 +89,17 @@ const registers=(()=>{
  async function change(action,p={}){
   if(!allowed()||!chosen||office)return
   const n=++serial,target=box()
-  const data=await api(action,{...refs(chosen),rev:chosen.revision,version:current?.version,...p})
+  let data
+  try{data=await api(action,{...refs(chosen),rev:chosen.revision,version:current?.version,...p})}
+  catch(e){
+   if(allowed()&&target===box()){
+    const formEl=$('form',dlg)
+    if(formEl&&!$('#pending209',formEl))formEl.insertAdjacentHTML('beforeend','<p id="pending209" role="alert">'+t('تعذّر تأكيد الحفظ. بقي الإدخال هنا. تحقّق من الاتصال وأعد المحاولة، أو حدّث المحضر بعد إغلاق النافذة.','Enregistrement non confirmé. Réessayez ou vérifiez le registre.','Save not confirmed. Retry or check the register before re-entering.')+'</p>')
+   }
+   throw e
+  }
   if(n!==serial||target!==box()||!ready())return
-  current=data;dlg.close();render()
+  current=data;dlg.close();render();if(!office)window.dispatchEvent(new CustomEvent('dutyRecord',{detail:{id:data.exam.id,start:data.start,end:data.end,staff:data.staff}}))
   note(L('حُفظ في المحضر','Saved to the register'))
  }
  actions.refreshRoll=()=>update()

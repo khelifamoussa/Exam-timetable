@@ -1,5 +1,5 @@
 // Only cache public assets. No API calls, forms, HTML, maps, reports or student data.
-const version='electra-public-208'
+const version='electra-public-209'
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('electra-public-')&&k!==version).map(k=>caches.delete(k))))))
 self.addEventListener('fetch',event=>{
  const r=event.request,u=new URL(r.url)

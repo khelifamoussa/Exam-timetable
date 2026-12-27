@@ -1,59 +1,65 @@
 'use strict'
-// This script only runs in an opaque, network-restricted sandbox. No account tokens.
-if(inLab){
+// Only an opaque sandbox with an owner-selected projection may initialise this preview.
+if(window.top!==window&&$('#trialPayload')){
  const config=JSON.parse($('#trialPayload').textContent)
- dlg.addEventListener('input',()=>{$('aside').hidden=true})
- $('#trialPayload').remove()
- me=config.data
+ $('#trialPayload').textContent=''
+ const msg=$('.trialNote')
+ msg.textContent='محاكاة معزولة • لا يُحفظ أي إجراء على المنصة الرسمية'
  clock=config.clock
- const requests=new Map(),message=$('.trialNote')
- $('header').replaceChildren()
- $('footer').replaceChildren()
- if(config.useReference)message.textContent='البرنامج المنشور · التوزيع غير متاح للمحاكاة حتى مطابقة المسودة.'
- else if(config.sample)message.textContent='طالب افتراضي • القاعات أمثلة من قاعات المستوى للتجربة فقط.'
- else if(role==='secretariat')message.textContent='يمكنك فتح القاعات المميزة وتسجيل الحضور والأوراق ضمن مناوباتك. تبدأ المحاضر فارغة.'
- else message.textContent='التكليفات من المسودة الخاصة. لا تتغيّر جلسة صاحب الحساب.'
- if(!me.mine.length)message.textContent='لا توجد مواعيد مسندة في المسودة لهذا الاختيار.'
- api=async()=>{throw Error('الإرسال متوقف في وضع التجربة')}
- actions.logout=()=>{}
- actions.login=()=>{}
- actions.map=id=>{
-  const r=find(id).room,m=config.maps[r]
-  modal(room(r),state()+`<p>${esc(m?.text||'لا توجد تعليمات وصول لهذه القاعة في المسودة.')}</p>`+(m?.url?`<div class="map"><img src="${esc(m.url)}" alt="مخطط تجريبي"><i class="pin" style="left:${+m.x}%;top:${+m.y}%"></i></div>`:''))
- }
- actions.ics=id=>{
-  const e=find(id)
-  modal('معاينة حدث التقويم',state()+showName(e)+`<p>${date(e.d)} · ${period(e)} · ${esc(room(e.room))}</p><small>لم يُضف شيء إلى تقويمك.</small>`)
- }
- actions.pdf=()=>modal('معاينة استدعاء غير موقّع',state()+`<p>${esc(me.name)} • حراسات جانفي 2027</p>`+me.mine.map(e=>`<hr><b>${date(e.d)} · ${period(e)} · ${esc(room(e.room))}</b>${showName(e)}`).join('')+'<p>للتجربة فقط. لم تصدر وثيقة رسمية.</p>')
- actions.alerts=()=>{
-  const e=soon(me.mine)
-  if(!e)return note('لا يوجد موعد للتجربة')
-  modal('تجربة التنبيهات',state()+showName(e)+`<p>${date(e.d)} · ${period(e)} · ${esc(room(e.room))}</p>`+sel('lead','جرّب التنبيه قبل الموعد',{1440:'24 ساعة',120:'ساعتين',30:'30 دقيقة'},30)+`<div class="row">${btn('tryNotice','عرض تنبيه تجريبي','primary',e.id)}${btn('speak','اسمع الموعد','',e.id)}${btn('stop','إيقاف')}</div><p id="example" role="status"></p><small>لا تُفعّل إشعارات الجهاز ولا يتلقى أي شخص رسالة.</small>`)
- }
- actions.tryNotice=id=>{
-  const e=find(id)
-  $('#example').textContent='تجربة • بقي '+$('select[name=lead]').selectedOptions[0].textContent+' على '+e.m+' • '+room(e.room)
- }
- forms.request=f=>{
-  if(!find(f.exam)||!faculty||!f.reason.trim())throw Error('أدخل سبب التعذّر')
-  requests.set(f.exam,f.reason)
-  dlg.close()
-  message.textContent='تمت محاكاة طلب التعذّر عن '+find(f.exam).m+' دون إرساله. عدد الطلبات التجريبية '+requests.size
-  message.scrollIntoView()
- }
- forms.log=f=>{
-  const [id,r]=f.key.split('/'),target=me.exams?.find(e=>e.id===id)?.r.find(x=>x[0]===r)
-  if(role!=='secretariat'||!find(id)||!target)throw Error('خارج المناوبة')
-  const {stage,incident}=f,present=+f.present,absent=+f.absent,papers=+f.papers
-  if(!Object.hasOwn(stages,stage)||![present,absent,papers].every(x=>Number.isInteger(x)&&x>=0)||present+absent>target[2]||papers>present)throw Error('تحقق من الأعداد ومحضر الحادث')
-  if(stage==='closed'&&(present+absent!==target[2]||papers!==present&&!incident.trim()))throw Error('أكمل العدد وبرّر أي نقص في الأوراق')
-  me.records['log/'+me.rev+'/'+f.key]={rev:+f.version+1,value:{stage,present,absent,papers,incident}}
-  dlg.close()
+ const registers209={},offline=()=>{throw Error('هذا الإجراء متاح في البوابة الرسمية فقط')}
+ actions.logout=offline
+ if(role==='admin'){
+  jwt='';A=config.model;S=structuredClone(A.value);tab='calendar'
+  api=async a=>a==='registers'?[]:offline()
+  auth=offline;render()
+  document.addEventListener('click',e=>{
+   const b=e.target.closest('button[data-a]')
+   if(b&&!['tab','adminCheck','close','individual','seats','prefs','flat'].includes(b.dataset.a)){
+    e.preventDefault();e.stopImmediatePropagation();note('وضع مشاهدة رئيس القسم فقط')
+   }
+  },true)
+  document.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation()},true)
+ }else{
+  me=config.data;token='preview';me.rev=1;me.schedulePublished=true
+  me.approved=!config.useReference
+  if(student){
+   if(config.useReference)for(const e of me.mine)delete e.room
+   me.reg='—';me.directions=config.maps;me.preview=true
+   programme.accept(me)
+  }
+  api=async(action,p={})=>{
+   if(action==='me')return me
+   if(action==='map')return config.maps[p.room]||{text:'لم يُضف مخطط'}
+   if(action==='log'){
+    const k='log/'+me.rev+'/'+p.exam+'/'+p.room
+    const cap=me.exams.find(e=>e.id===p.exam)?.r.find(r=>r[0]===p.room)?.[2]
+    const {present,absent,papers,stage}=p.row
+    if(!find(p.exam)||present+absent>cap||papers>present||stage==='closed'&&present+absent!==cap)throw Error('تحقق من الأعداد')
+    me.records[k]={rev:p.version+1,value:p.row}
+    return true
+   }
+   if(action==='request')return true
+   if(!faculty||!find(p.exam))return offline()
+   const exam=find(p.exam)
+   let s=registers209[p.exam]
+   if(action==='roll'&&!s)return {pending:true,canStart:time(exam)<=now()&&now()<time(exam,'b'),missed:time(exam,'b')<=now()}
+   if(action==='beginRoll'&&!s&&time(exam)<=now()&&now()<time(exam,'b')){
+    const start=now()
+    s=registers209[p.exam]={exam,start,room:p.room,end:start+time(exam,'b')-time(exam),version:1,lead:me.name,staff:[me.name],total:8,present:0,absent:8,incidents:0,rows:Array.from({length:8},(_,i)=>({id:'lab'+i,reg:'DEMO-'+(i+1),name:'طالب تجريبي '+(i+1),present:false}))}
+   }
+   if(!s)return offline()
+   if(action==='roll'||action==='beginRoll')return structuredClone(s)
+   const r=s.rows.find(x=>x.id===p.student)
+   if(!r||now()>=s.end)return offline()
+   if(action==='markRoll')Object.assign(r,{present:p.present,by:me.name,when:now()})
+   else if(action==='noteRoll')Object.assign(r,{note:p.note,kind:p.kind,author:me.name,noted:now()})
+   else return offline()
+   s.present=s.rows.filter(x=>x.present).length;s.absent=s.total-s.present;s.incidents=s.rows.filter(x=>x.note).length;s.version++
+   return structuredClone(s)
+  }
+  actions.alerts=()=>note('الإشعارات معطلة في المحاكاة')
+  actions.pdf=()=>actions.workPrint()
+  actions.ics=()=>note('محاكاة إضافة موعد')
   draw()
-  message.textContent='تم حفظ محضر تجريبي في هذه المعاينة فقط. يمكنك فتح القاعة مرة أخرى لمراجعته.'
-  message.scrollIntoView()
  }
- draw()
- setInterval(tick,1000)
 }

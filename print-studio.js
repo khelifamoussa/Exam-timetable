@@ -9,6 +9,7 @@ const paperStudio=(()=>{
  let single=null
  let current=null,doc=null,at=0,observer=null
  function take(){
+  if(document.body.classList.contains('workPrinting'))return null
   const pub=roleStudent&&programme.root()!=='student'
   if(single&&roleStudent&&me?.mine.some(x=>x===single))return {rows:[single],personal:true,plans:!!me.approved,status:scheduleReady()?publishedLabel:updatingLabel}
   if(pub)return programme.forPaper()

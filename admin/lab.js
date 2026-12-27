@@ -1,6 +1,6 @@
 'use strict'
 // The owner has already authenticated. Only projections of the saved draft go into the sandbox.
-const labRoles={student:'طالب',faculty:'أستاذ',secretariat:'أمانة'}
+const labRoles={student:'طالب',faculty:'أستاذ',secretariat:'أمانة',head:'رئيس القسم'}
 actions.lab=async()=>{
  if(!jwt||A?.role!=='owner'||$('#lab'))return
  const snapshot=await api('admin')
@@ -13,7 +13,7 @@ actions.lab=async()=>{
  <div class="row spread"><div class="row"><strong>تجربة المنصة</strong><span class="tag warn">مسودة محفوظة رقم ${+snapshot.rev}</span></div>
  <button type="button" id="labExit" class="light">العودة إلى الإدارة</button></div>
  <div class="labTools"><div role="group" aria-label="اختيار البوابة" class="labRoles">${Object.entries(labRoles).map(([key,name])=>`<button type="button" data-portal="${key}">${name}</button>`).join('')}</div>
- <select id="person" aria-label="اختيار المستوى أو الشخص"></select><button type="button" id="labReset">إعادة التجربة</button></div>
+ <select id="person" aria-label="اختيار المستوى أو الشخص"></select><input type="datetime-local" id="labClock" aria-label="التوقيت التجريبي"><button type="button" id="labApply">تطبيق الوقت</button><button type="button" id="labReset">إعادة التجربة</button></div>
  <small>تجربة معزولة • تُمسح بيانات التجربة عند التبديل أو الخروج. لا تُرسل أي إشعارات.${dirty?' تعديلاتك غير المحفوظة باقية خارج التجربة.':''}</small>
  </section><div id="labView"></div>`
  document.body.append(windowEl)
@@ -21,7 +21,7 @@ actions.lab=async()=>{
  let mode='student'
  const members=()=>mode==='student'?s.students.filter(p=>p.c!=='ING-2'):s.staff.filter(u=>u.role===mode)
  function choose(next){
-  mode=next
+  mode=next;$('#labClock',windowEl).value='';pick.hidden=mode==='head'
   for(let b of all('[data-portal]',windowEl)){
    const on=b.dataset.portal===mode
    b.classList.toggle('active',on)
@@ -33,6 +33,7 @@ actions.lab=async()=>{
   loadProfile()
  }
  function loadProfile(){
+  if(mode==='head')return project({role:'admin'},false,false,{})
   const person=members().find(p=>p.id===pick.value)
   const sample=mode==='student'&&!person&&pick.value.startsWith('sample-')
   if(!person&&!sample){host.textContent='لا توجد حسابات لهذا الدور في المسودة.';return}
@@ -66,23 +67,38 @@ actions.lab=async()=>{
    data.exams=exams
    data.records={}
   }
-  const payload=JSON.stringify({data,maps,sample,clock,useReference}).replaceAll('<','\\u003c')
+  project(data,sample,useReference,maps)
+ }
+ function project(data,sample,useReference,maps){
+  const input=$('#labClock',windowEl)
+  const exam=data.mine?.[0]
+  const start=exam?time(exam)+300000:now()
+  if(!input.value)input.value=new Date(start+3600000).toISOString().slice(0,16)
+  const offset=Date.parse(input.value+':00+01:00')-Date.now()
+  const model=mode==='head'?{...snapshot,role:'head',info:{...snapshot.info,entries:[]}}:null
+  const payload=JSON.stringify({data,maps,sample,clock:Number.isFinite(offset)?offset:clock,useReference,model,language:lang}).replaceAll('<','\\u003c')
   const frame=document.createElement('iframe')
-  frame.setAttribute('sandbox','allow-scripts allow-forms')
+  frame.setAttribute('sandbox','allow-scripts allow-forms allow-modals')
   frame.title='تجربة بوابة '+labRoles[mode]
   frame.referrerPolicy='no-referrer'
-  frame.srcdoc=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${location.origin}; style-src ${location.origin} 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-  <meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="../campus.css?v=29">
-  <style>body{min-height:100vh}main{padding-top:12px}.trialNote{width:min(1180px,92%);margin:12px auto 0;padding:8px 12px;background:#edf2ff;border-radius:12px;color:#35338f}.trialNote:empty,header,footer{display:none} .paper{display:none!important}</style>
-  <link rel="stylesheet" href="../type.css"><link rel="stylesheet" href="../electra.css?v=94"></head><body data-role="${mode}"><header></header><div class="trialNote" role="status"></div><main>جارٍ فتح التجربة…</main><footer></footer><dialog></dialog><aside hidden role="status"></aside>
+  const common=['portal','electra','campus-nav','depth']
+  const extra=mode==='student'?['neural','programme','orbit','student-tools','agenda','focus','print-studio','companion']:mode==='head'?['admin/deny','control','admin/operations','register']:['duties','agenda','focus','reactor','print-studio','register']
+  const scripts=[...common,...extra,'lumen','suite','admin/trial'].filter(k=>k!=='admin/deny')
+  const css=['campus','type','electra','orbit','aurora','neural','semester','print-studio','register','horizon','lumen','suite']
+  const root=new URL('../',location.href).href
+  frame.srcdoc=`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${location.origin}; style-src ${location.origin} 'unsafe-inline'; img-src data: ${location.origin}; font-src data: ${location.origin}; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  ${css.map(k=>'<link rel="stylesheet" href="'+root+k+'.css?v=209">').join('')}
+  <style>body{min-height:100vh}header,footer{display:none!important}.trialNote{text-align:center;color:#654486;padding:8px}.paper{display:none!important}</style></head>
+  <body data-role="${data.role}" class="${mode==='student'?'studentPortal':''}"><header></header><a class="skip" hidden></a><div class="trialNote" role="status"></div><main>جارٍ فتح التجربة…</main><footer></footer><dialog></dialog><aside hidden role="status"></aside>
   <script type="application/json" id="trialPayload">${payload}</script>
-  <script src="../portal.js?v=94"></script><script src="../electra.js?v=94"></script><script src="../agenda.js?v=94"></script><script src="../focus.js?v=94"></script><script src="./trial.js?v=94"></script><script defer src="../reactor.js?v=94"></script></body></html>`
+  ${scripts.map(k=>'<script src="'+root+k+'.js?v=209"></script>').join('')}</body></html>`
   host.replaceChildren(frame)
  }
  windowEl.onclose=()=>{host.replaceChildren();windowEl.remove();document.body.classList.remove('trying');window.speechSynthesis?.cancel()}
  $('#labExit',windowEl).onclick=()=>windowEl.close()
- $('#labReset',windowEl).onclick=loadProfile
+ $('#labReset',windowEl).onclick=()=>{$('#labClock',windowEl).value='';loadProfile()};$('#labApply',windowEl).onclick=loadProfile
  for(const el of all('[data-portal]',windowEl))el.onclick=()=>choose(el.dataset.portal)
  pick.onchange=loadProfile
  document.body.classList.add('trying')

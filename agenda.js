@@ -1,5 +1,5 @@
 const inLab=window!==window.top&&document.getElementById('trialPayload')!==null
-const gated=role==="student"&&!inLab
+const gated=role==="student"
 const available=()=>me&&!me.preview&&(me.approved||inLab)
 const key='ee27-'+role,student=role==='student',faculty=role==='faculty'
 let pub={exams:window.januaryDraft||[],approved:false,rev:0},me=null,filter=inLab?'':levels[param.get('level')]?param.get('level'):localStorage.getItem('ee27-level')||'',q='',selected=Number(param.get('day'))>=1&&Number(param.get('day'))<=31&&Number.isInteger(+param.get('day'))?Number(param.get('day')):0,view='list',online=false,reading=false,last='',rec=null
@@ -127,6 +127,7 @@ function draw(flip=false){
  if(gated)return drawOrbit()
  if(!inLab)shell(!!me)
  if(!student&&!me){main.innerHTML=`<section class="login"><span class="tag">${monthLabel}</span><h1>${title}</h1>${access()}</section>`;return}
+ if(me&&!student&&typeof duties209!=='undefined')return duties209.show()
  if(me&&role==='secretariat'){secretary();return}
  const a=filtered(),first=soon(selected?a.filter(e=>e.d===selected):a)||soon(a),d=selected||first?.d||5,dates=[...new Set(a.map(x=>x.d))]
  const shown=a.filter(e=>view==='week'?e.d>=d&&e.d<d+7:!selected||e.d===selected)
@@ -212,7 +213,7 @@ async function sync(force=false){
  try{
   const data=await api(sent?'me':'public')
   if(sent!==token)return
-  let changed=sent?(!me||data.rev!==me.rev||JSON.stringify(data.records)!==JSON.stringify(me.records)):data.rev!==pub.rev
+  let changed=sent?(!me||data.rev!==me.rev||JSON.stringify(data.records)!==JSON.stringify(me.records)||JSON.stringify(data.activity)!==JSON.stringify(me.activity)):data.rev!==pub.rev
   let newer=me&&data.rev!==me.rev
   const initialSync=!sent&&!pub.rev
   // Public revisions can change without changes to the fields displayed in the agenda.
@@ -252,7 +253,7 @@ forms.subscribe=async f=>{
 actions.off=async()=>{sessionStorage.removeItem(key+'voice');actions.stop();await api('unsubscribe',{rev:me.rev});dlg.close();note('✓')}
 function tick(){
  all('[data-count]').forEach(b=>{let e=find(b.dataset.count);if(e){b.textContent=countdown(e);b.hidden=!b.textContent}})
- if(!online||!me?.approved||!sessionStorage.getItem(key+'voice')||Date.now()-synchronized>45000)return
+ if(inLab||!online||!me?.approved||!sessionStorage.getItem(key+'voice')||Date.now()-synchronized>45000)return
  let messages=[]
  for(let e of me.mine)for(let n of leads()){
   let x=time(e)-now()-n*60000,k=key+me.rev+e.id+n

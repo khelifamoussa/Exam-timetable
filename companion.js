@@ -66,7 +66,7 @@ const companion=(()=>{
     all('b',el).forEach((b,i)=>{if(b.textContent!==pad(parts[i]))b.textContent=pad(parts[i])})
    }
   }
-  if(e&&sessionStorage.getItem('localReminder27')==='on'&&window.Notification?.permission==='granted'){
+  if(e&&!inLab&&sessionStorage.getItem('localReminder27')==='on'&&window.Notification?.permission==='granted'){
    const mins=(time(e)-now())/60000
    for(const n of leads())if(mins<=n&&mins>n-1&&!sent.has(e.id+n)){
     sent.add(e.id+n)

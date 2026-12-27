@@ -17,7 +17,7 @@ const programme=(()=>{
  const initial=param.has('level')&&Object.hasOwn(levels,param.get('level'))?param.get('level'):''
  let criteria={level:initial.split('-')[0],track:initial.split('-')[1]||'',day:/^\d{1,2}$/.test(param.get('day'))?param.get('day'):'',search:''}
  let visibleRows=[],fetchingInfo=null,catalog=null,meta=null,failed=false,lastRead=0,timer=0
- const root=()=>location.hash==='#schedule'?'schedule':location.hash==='#student'?'student':'home'
+ const root=()=>$('#trialPayload')?'student':location.hash==='#schedule'?'schedule':location.hash==='#student'?'student':'home'
  const scheduled=()=>meta?.status==='published'&&!failed
  const liveBadge=()=>`<span class="signal ${scheduled()?'released':''}">${failed?t('دون اتصال','Hors ligne','Offline'):!meta?pendingLabel:scheduled()?publishedLabel:meta.status==='postponed'?t('مؤجل','Reporté','Postponed'):updatingLabel}</span>`
  function notice(){

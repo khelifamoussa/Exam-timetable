@@ -3,7 +3,7 @@ const $=(q,c=document)=>c.querySelector(q),all=(q,c=document)=>Array.from(c.quer
 const service='https://yvxbqeavtdoerfbdjyvo.supabase.co',publishKey='sb_publishable_Gv57r9aWgFNKTtiweB94SQ_qNmpnHTV'
 const esc=x=>String(x??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]))
 const langs=['ar','fr','en'],param=new URL(location.href).searchParams
-let lang=Math.max(0,langs.indexOf(param.get('lang'))),t=(...v)=>v[lang]||v[0]
+let lang=Math.max(0,$('#trialPayload')?JSON.parse($('#trialPayload').textContent).language:langs.indexOf(param.get('lang'))),t=(...v)=>v[lang]||v[0]
 const title={student:t('مفكرة الاختبارات','Calendrier des examens','Exam planner'),faculty:t('حراساتي','Surveillances','Invigilation'),admin:t('إدارة الدورة','Administration','Administration'),secretariat:t('أمانة الاختبارات','Secrétariat','Secretariat')}[role]
 const levels={'L2':'L2','L3':'L3','M1':t('ماستر 1 • كل التخصصات','M1 • Toutes spécialités','M1 • All tracks'),'M2-I':t('ماستر 2 • إلكتروتقني صناعي','M2 • Électrotechnique industrielle','M2 • Industrial Electrotechnics'),'M2-N':t('ماستر 2 • شبكات كهربائية','M2 • Réseaux électriques','M2 • Electrical Networks'),'M2-M':t('ماستر 2 • آلات كهربائية','M2 • Machines électriques','M2 • Electrical Machines')}
 const draft=t('قيد التحديث','En révision','Updating'),approved=t('برنامج معتمد','Approuvé','Approved')
