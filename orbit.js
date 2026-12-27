@@ -96,9 +96,11 @@ function drawOrbit(){
  main.innerHTML=`<div class="flight">${networkView.shell()}<section class="pane next">
  <div class="row spread"><span class="session">${lineIcon('calendar')}${monthLabel}</span>${state()}</div>
  <h1 tabindex="-1">${t('جدول اختباراتي','Mes examens','My exams')}</h1>
- ${identityInfo()}${companion.count()}<div class="nextFlag">${first?t("اختبارك القادم","Prochain examen","Next exam"):""}</div>
+ ${identityInfo()}${companion.count()}
+ <div class="journey209" aria-hidden="true">${me.mine.map(e=>'<i class="'+(e===first?'upNext':time(e,'b')<=now()?'complete':'')+'"></i>').join('')}</div>
+ <section class="nextExam209"><div class="nextFlag">${first?t("اختبارك القادم","Prochain examen","Next exam"):""}</div>
  ${first?`<div class="row spread"><strong>${date(first.d)}</strong>${period(first)}</div>${showName(first)}<div class="row"><div class="eta27" role="timer"></div>${btn('ics',t('إضافة للتقويم','Calendrier','Add to calendar'),'light',first.id)}${btn('detail',t('التفاصيل','Détails','Details'),'thin',first.id)}</div>`:''}
- <div class="guidance">${lineIcon('pin')}${first?.room?btn('myRoute',esc(room(first.room))+' · '+t('توجيه','Plan','Directions'),'light',first.id):first?roomHint():t('لا توجد مواعيد مطابقة.','Aucun résultat.','No matches.')}</div>
+ </section><div class="guidance">${lineIcon('pin')}${first?.room?btn('myRoute',esc(room(first.room))+' · '+t('توجيه','Plan','Directions'),'light',first.id):first?roomHint():t('لا توجد مواعيد مطابقة.','Aucun résultat.','No matches.')}</div>
  <div class="row noprint">${btn('browse',t('عرض المواعيد','Voir les dates','See dates')+lineIcon('calendar',17),'primary')}${btn('print',lineIcon('print',17)+t('طباعة الجدول','Imprimer','Print schedule'),'light')}${btn('seats',portalWords.rooms,'light')}${btn('studyGuide',portalWords.guide,'light')}</div>
  </section></div>${companion.tools()}${dockBar()}<div class="pane roster">${selectionArea(a,shown,dates)}</div>`
  bindDock();networkView.bind(me.mine,first||me.mine[0]);companion.bind()

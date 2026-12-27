@@ -59,7 +59,8 @@ actions.lab=async()=>{
     assigned='الأمانة'
    }
    const {id,d,a,b,m,ar,c:cohorts}=e
-   data.mine.push({id,d,a,b,m,ar,c:cohorts,room:assigned||'غير مسندة'})
+   data.mine.push({id,d,a,b,m,ar,c:cohorts,...(mode==='student'?{}:{room:assigned||'غير مسندة'})})
+   if(mode==='student')continue
    const map=s.maps?.[assigned]
    if(map)maps[assigned]={text:map.text,x:map.x,y:map.y,url:/^data:image\/(png|jpeg);base64,/.test(map.url)?map.url:''}
   }

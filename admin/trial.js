@@ -11,10 +11,17 @@ if(window.top!==window&&$('#trialPayload')){
  if(role==='admin'){
   jwt='';A=config.model;S=structuredClone(A.value);tab='calendar'
   api=async a=>a==='registers'?[]:offline()
-  auth=offline;render()
+  msg.textContent='محاكاة رئيس القسم • للقراءة فقط'
+  const readOnly=b=>!['tab','adminCheck','close','individual','seats','prefs','flat'].includes(b.dataset.a)
+  const lock=()=>{
+   for(const b of all('button[data-a]',main))if(readOnly(b)){b.disabled=true;b.title=msg.textContent}
+   for(const b of all('form button, input:not([type=search]), textarea',main))b.disabled=true
+  }
+  new MutationObserver(lock).observe(main,{childList:true,subtree:true})
+  auth=offline;render();lock()
   document.addEventListener('click',e=>{
    const b=e.target.closest('button[data-a]')
-   if(b&&!['tab','adminCheck','close','individual','seats','prefs','flat'].includes(b.dataset.a)){
+   if(b&&readOnly(b)){
     e.preventDefault();e.stopImmediatePropagation();note('وضع مشاهدة رئيس القسم فقط')
    }
   },true)

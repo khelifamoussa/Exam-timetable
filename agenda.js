@@ -282,7 +282,7 @@ forms.study=f=>{
  }
  $('#studyPlan').innerHTML='<p>'+t('كل ساعة تشمل 20 دقيقة استرجاع و30 دقيقة تمارين و10 دقائق راحة. اترك ساعة للتنقل.','20 min rappel, 30 min exercices, 10 min pause.','20 min recall, 30 min practice, 10 min break.')+'</p>'+(html||'—');$('#studyPlan').scrollIntoView({block:'start'})
 }
-const stages={ready:'جاهزة',open:'استلام المواضيع وفتح الجلسة',received:'استلام الأوراق',closed:'مغلقة'}
+const stages={ready:t('جاهزة','Prête','Ready'),open:t('استلام المواضيع وفتح الجلسة','Sujets remis','Papers issued'),received:t('استلام الأوراق','Copies reçues','Scripts received'),closed:t('مغلقة','Clôturée','Closed')}
 function roomSummary(e){
  const done=e.r.filter(([r])=>me.records?.['log/'+me.rev+'/'+e.id+'/'+r]?.value?.stage==='closed').length
  return `<div class="secretRow"><b>${date(e.d)} · ${period(e)}</b><div class="row"><progress aria-label="القاعات المغلقة" value="${done}" max="${Math.max(1,e.r.length)}"></progress><small>أُغلقت ${done} من ${e.r.length} قاعات</small></div></div>`
@@ -292,11 +292,11 @@ function secretary(){
 }
 actions.log=i=>{
  let [exam,r]=i.split('/'),z=me.records['log/'+me.rev+'/'+i],v=z?.value||{},e=me.exams.find(x=>x.id===exam)
- let content=`<p>${esc(e.m)} · ${period(e)} · ${e.r.find(a=>a[0]===r)[2]} طالب</p>`
+ let content=`<p>${esc(e.m)} · ${period(e)} · ${e.r.find(a=>a[0]===r)[2]} ${t('طالب','étudiants','students')}</p>`
  if(!find(exam))return modal(room(r),content+esc([stages[v.stage],v.present,v.absent,v.papers,v.incident].join(' • ')))
- modal(room(r),content+form('log',inLab?'حفظ محضر تجريبي':'حفظ المحضر',input('key','',i,'type="hidden"')+input('version','',z?.rev||0,'type="hidden"')+sel('stage','سير الاختبار',stages,v.stage)+['present','absent','papers'].map((k,j)=>input(k,['الحضور','الغياب','الأوراق المستلمة'][j],v[k]||0,'required type="number" min="0"')).join('')+area('incident','محضر الحوادث أو الملاحظات',v.incident,'maxlength="800"')))
+ modal(room(r),content+form('log',inLab?t('حفظ محضر تجريبي','Simuler','Save simulation'):t('حفظ المحضر','Enregistrer','Save report'),input('key','',i,'type="hidden"')+input('version','',z?.rev||0,'type="hidden"')+sel('stage',t('سير الاختبار','Déroulement','Exam stage'),stages,v.stage)+['present','absent','papers'].map((k,j)=>input(k,[t('الحضور','Présents','Present'),t('الغياب','Absents','Absent'),t('الأوراق المستلمة','Copies reçues','Scripts received')][j],v[k]||0,'required type="number" min="0"')).join('')+area('incident',t('محضر الحوادث أو الملاحظات','Incidents ou remarques','Incidents or notes'),v.incident,'maxlength="800"')))
 }
-forms.log=async f=>{let [exam,r]=f.key.split('/');await api('log',{exam,room:r,rev:me.rev,version:+f.version,row:{stage:f.stage,present:+f.present,absent:+f.absent,papers:+f.papers,incident:f.incident}});dlg.close();await sync(true)}
+forms.log=async f=>{let [exam,r]=f.key.split('/');await api('log',{exam,room:r,rev:me.rev,version:+f.version,row:{stage:f.stage,present:+f.present,absent:+f.absent,papers:+f.papers,incident:f.incident}});dlg.close();if(inLab)draw();else await sync(true);note(t('حُفظ المحضر','Rapport enregistré','Report saved'))}
 if(!inLab){
 token=gated?'':sessionStorage.getItem(key)||localStorage.getItem(key)||''
 if(gated&&!token&&!location.hash&&(param.get('level')||param.get('day')))history.replaceState(null,'','#schedule')
