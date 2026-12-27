@@ -29,7 +29,8 @@ const studyGuide=(()=>{
   modal(routeLabel,`<div class="routeCard"><strong>${lineIcon('pin',26)} ${esc(room(r))}</strong>${showName(e)}
     <div>${date(e.d)} · ${period(e)}</div></div>
    ${details?`<div class="path27">${details}</div>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noreferrer">${t('فتح الخريطة','Carte','Open map')}</a>`:''}
-   ${m?.text?`<p class="wayText" dir="auto">${esc(m.text)}</p>`:''}
+   ${m?.text?`<ol class="wayText">${m.text.split(/\r?\n/).filter(z=>z.trim()).map(z=>`<li dir="auto">${esc(z)}</li>`).join('')}</ol>`:''}
+   ${/^https:\/\/[^\s]+$/.test(m?.photo||'')?`<img class="wayPhoto" loading="lazy" referrerpolicy="no-referrer" alt="${t('مدخل القاعة','Entrée de la salle','Room entrance')}" src="${esc(m.photo)}">`:''}
    ${url?`<div class="planScroll"><div role="button" tabindex="0" aria-label="${t('تكبير المخطط','Zoom','Zoom map')}" class="roomPlan"><img alt="${routeLabel}" referrerpolicy="no-referrer" src="${esc(url)}">${path?`<svg class="route27" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${path}" fill="none" stroke="#066f77" stroke-width="1.5"/></svg>`:''}<i style="left:${position(m.x)}%;top:${position(m.y)}%"></i></div></div>`:''}
    <p id="planMissing" ${url||m?.text?'hidden':''}>${none}</p>
    <div class="row">${btn('seats',title,'light')}${btn('studyGuide',portalWords.guide,'light')}</div>`)

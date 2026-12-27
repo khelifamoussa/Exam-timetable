@@ -42,7 +42,7 @@
   closing=dlg.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translate(${dx}px,${dy}px) scale(.78)`}],{duration:165,easing:'ease-in'})
   closing.onfinish=()=>dlg.close()
  }
- dlg.addEventListener('cancel',e=>{if(permitted()&&anchor){e.preventDefault();actions.close()}})
+ // Escape uses the browser's immediate native dismissal, also during an opening animation.
  dlg.addEventListener('close',()=>{
   closing?.cancel()
   if(dlg.open)return

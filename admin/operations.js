@@ -28,17 +28,18 @@
  actions.room=id=>{
   previous(id)
   const m=S.maps?.[id]||{},field=$('#room [name=image]')
-  field.closest('label').insertAdjacentHTML('beforebegin',input('building','المبنى',m.building,'maxlength="100"')+input('floor','الطابق',m.floor,'maxlength="100"')+input('entry','المدخل',m.entry,'maxlength="100"')+input('link','رابط موقع معتمد من Google Maps أو OpenStreetMap',m.link,'type="url" dir="ltr"')+area('path','مسار الوصول على المخطط. أدخل إحداثيات النسب المئوية من اليسار والأعلى لكل نقطة في سطر مستقل مثل 10,35',(m.path||[]).map(p=>p.join(',')).join('\n'),'dir="ltr"'))
+  field.closest('label').insertAdjacentHTML('beforebegin',input('building','المبنى',m.building,'maxlength="100"')+input('floor','الطابق',m.floor,'maxlength="100"')+input('entry','المدخل',m.entry,'maxlength="100"')+input('photo','صورة مدخل القاعة المعتمدة (رابط HTTPS اختياري)',m.photo,'type="url" maxlength="300" dir="ltr"')+input('link','رابط موقع معتمد من Google Maps أو OpenStreetMap',m.link,'type="url" dir="ltr"')+area('path','مسار الوصول على المخطط. أدخل إحداثيات النسب المئوية من اليسار والأعلى لكل نقطة في سطر مستقل مثل 10,35',(m.path||[]).map(p=>p.join(',')).join('\n'),'dir="ltr"'))
  }
  const baseRoom=forms.room
  forms.room=async f=>{
   const path=f.path.trim()?f.path.trim().split(/\n+/).map(p=>p.split(',').map(Number)):[]
   if(path.length===1||path.length>=80||path.some(p=>p.length!==2||p.some(n=>!Number.isFinite(n)||n<0||n>100)))throw Error('راجع نقاط المسار بالنسب المئوية')
   if(path.length&&!f.image.size&&!f.url)throw Error('أرفق صورة المخطط لتحديد المسار')
+  if(f.photo&&!/^https:\/\/[^\s]+$/.test(f.photo))throw Error('استخدم رابط صورة آمنًا')
   if(f.link&&!/^https:\/\/(?:www\.)?(google\.com\/maps\/|maps\.app\.goo\.gl\/|openstreetmap\.org\/)/.test(f.link))throw Error('تحقق من رابط الموقع')
   await baseRoom(f)
-  if(!f.remove&&(f.building||f.floor||f.entry||f.link||path.length||S.maps[f.room])){
-   S.maps[f.room]={text:f.text,url:f.url,x:+f.x,y:+f.y,...S.maps[f.room],building:f.building,floor:f.floor,entry:f.entry,link:f.link,path}
+  if(!f.remove&&(f.building||f.floor||f.entry||f.photo||f.link||path.length||S.maps[f.room])){
+   S.maps[f.room]={text:f.text,url:f.url,x:+f.x,y:+f.y,...S.maps[f.room],building:f.building,floor:f.floor,entry:f.entry,photo:f.photo,link:f.link,path}
    render()
   }
  }

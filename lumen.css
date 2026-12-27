@@ -98,10 +98,11 @@ body dialog #focusClock,body.deepFocus dialog #focusClock{display:grid;place-con
 body.deepFocus dialog.layered .glassSheet{background:linear-gradient(110deg,#ffffffeb,#f5fffbdf),url(lumen-820.webp) center/cover}
 body.deepFocus dialog #focusClock{width:min(49vw,37vh,380px);font-size:clamp(2rem,6vw,4.7rem)}
 .dayActions208{display:grid;gap:10px}
-@media(min-width:1050px) and (prefers-reduced-motion:no-preference){
-body:not(.still) main{transition:scale .28s,filter .28s}
-body:not(.still):has(>dialog[open]) main{scale:.989;filter:saturate(.8)}
-}
+body dialog::backdrop{background:linear-gradient(110deg,#16405352,#37175454);backdrop-filter:none!important}
+body dialog.layered .glassSheet{backdrop-filter:none}
+body .phantom{display:none!important}
+.wayPhoto{width:100%;max-height:45vh;object-fit:contain;border-radius:14px}
+@media(prefers-reduced-motion:reduce),(min-width:1200px){.neuralStage svg,.neuralStage svg *{filter:none!important}}
 @media(max-width:1170px){
 .horizon .leadCopy{width:46%;padding:30px 2% 30px 2.5%}
 .horizon .leadCopy h1{font-size:3rem}

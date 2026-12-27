@@ -1,8 +1,17 @@
 """Serve the branch locally with a synthetic availability response for the anonymous page audit."""
-import http.server, json, re, time
+import gzip, http.server, json, re, time
 from pathlib import Path
 class Audit(http.server.SimpleHTTPRequestHandler):
  def do_GET(self):
+  asset=self.path.split('?')[0][1:]
+  if asset.endswith(('.css','.js')) and asset!='portal.js' and re.fullmatch(r'[a-z0-9.-]+',asset) and Path(asset).is_file():
+   payload=gzip.compress(Path(asset).read_bytes(),compresslevel=6)
+   self.send_response(200)
+   self.send_header('Content-Type', 'text/css' if asset.endswith('.css') else 'text/javascript')
+   self.send_header('Content-Encoding','gzip')
+   self.send_header('Content-Length',str(len(payload)))
+   self.end_headers()
+   return self.wfile.write(payload)
   if self.path.split('?')[0] not in ['/portal.js','/index.html','/']:
    return super().do_GET()
   path='portal.js' if self.path.startswith('/portal.js') else 'index.html'

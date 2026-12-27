@@ -29,7 +29,7 @@ const programme=(()=>{
  const motto=()=>phrases[Math.floor(Date.now()/86400000)%phrases.length]
  function home(){
   main.innerHTML=`<section class="revisionHero horizon">
-   <div class="labArt"><div class="flux"><img width="1600" height="900" fetchpriority="high" src="lumen-1600.webp" srcset="lumen-820.webp 820w, lumen-1600.webp 1600w" sizes="(max-width:800px) 100vw, 60vw" alt="">
+   <div class="labArt"><div class="flux"><img width="1600" height="900" fetchpriority="high" src="${matchMedia('(max-width: 880px)').matches?'lumen-820.webp':'lumen-1600.webp'}" alt="">
      <svg class="lightTrail" viewBox="0 0 820 461" aria-hidden="true" preserveAspectRatio="xMaxYMin slice"><defs>
       <radialGradient id="lampGlow"><stop stop-color="#ffec94" stop-opacity=".52"/><stop offset="1" stop-color="#ffb547" stop-opacity="0"/></radialGradient></defs>
       <circle cx="208" cy="103" r="78" fill="url(#lampGlow)"/>
