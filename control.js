@@ -210,11 +210,11 @@ actions.newStudent=()=>{
  if(dirty||timingEdits.size)throw Error('راجع التعديلات غير المحفوظة قبل إضافة طالب')
  const modules=(A.referenceExams||[]).map(e=>check('exam_'+e.id,esc(e.c.join(' / ')+' · '+e.m),false)).join('')
  const fields=`<div class="newStudent">
- <p>يستطيع الطالب الاطّلاع على جدوله بعد الحفظ والتحقق من بياناته. تبقى القاعة محجوبة حتى اعتماد تعيينه.</p>
+ <p>يُوزَّع الطالب بحسب تخصصه في قاعة مخصصة لتخصص واحد. تبقى القاعة محجوبة حتى اعتماد تعيينه.</p>
  ${input('reg','رقم التسجيل','','dir="ltr" inputmode="numeric" maxlength="32" required autocomplete="off"')}
  <div class="pairBox">${input('first','الاسم','','dir="auto" required maxlength="100"')+input('last','اللقب','','dir="auto" required maxlength="100"')}</div>
  ${sel('c','المستوى والتخصص',{'':'اختر المستوى',...levels},'')}
- <div class="pairBox">${input('track','التخصص','','dir="auto" maxlength="95"')+input('group','الفوج','','dir="auto" maxlength="25"')}</div>
+ <div class="pairBox">${sel('track','التخصص',{'':'اختر التخصص','electrotechnique':'إلكتروتقني','electrotechnique industrielle':'إلكتروتقني صناعي','réseaux électriques':'شبكات كهربائية','machines électriques':'آلات كهربائية'},'')+input('group','الفوج','','dir="auto" maxlength="25"')}</div>
  <details><summary>بيانات إضافية ومقاييس الديون أو الإعادة</summary>
  ${input('alias','الاسم واللقب بالكتابة البديلة','','dir="auto" maxlength="120"')}
  ${input('rank','الترتيب داخل الفوج',0,'type="number" min="0" max="99999"')}
@@ -224,6 +224,14 @@ actions.newStudent=()=>{
  modal('إضافة طالب',form('enroll','مراجعة الإضافة وحفظها',fields))
  const f=$('#enroll')
  f.elements.c.required=true
+ f.elements.track.required=true
+ const tracksByLevel={L2:['electrotechnique'],L3:['electrotechnique'],M1:['electrotechnique industrielle','réseaux électriques','machines électriques'],'M2-I':['electrotechnique industrielle'],'M2-N':['réseaux électriques'],'M2-M':['machines électriques']}
+ const trackChoice=()=>{
+  const allowed=tracksByLevel[f.elements.c.value]||[]
+  for(const o of f.elements.track.options)o.disabled=!!o.value&&!allowed.includes(o.value)
+  if(allowed.length===1)f.elements.track.value=allowed[0];else if(!allowed.includes(f.elements.track.value))f.elements.track.value=''
+ }
+ trackChoice();f.elements.c.addEventListener('change',trackChoice)
  f.setAttribute('autocomplete','off')
  f.onchange=()=>{
   const count=all('.courseChoices input:checked',f).length
@@ -234,6 +242,7 @@ forms.enroll=async f=>{
  const reg=f.reg.normalize('NFKC').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt()&15)).replace(/\s/g,'')
  if(!/^\d{4,25}$/.test(reg)||!f.first.trim()||!f.last.trim()||!Object.hasOwn(levels,f.c))throw Error('راجع رقم التسجيل والاسم واللقب والمستوى')
  if(S.students.some(p=>p.reg===reg))throw Error('رقم التسجيل موجود مسبقًا. ابحث عنه في قائمة الطلبة')
+ if(!f.track)throw Error('حدد التخصص الصحيح لضمان فصل أوراق الاختبار')
  const only=A.referenceExams.filter(e=>f['exam_'+e.id]).map(e=>e.id)
  const student={reg,first:f.first.trim(),last:f.last.trim(),track:f.track,group:f.group,alias:f.alias,rank:+f.rank,c:f.c,only}
  if(!confirm('تأكيد إضافة '+student.first+' '+student.last+' · '+reg+' · '+levels[f.c]+'؟\n'+(only.length?'عدد المقاييس المختارة فقط · '+only.length:'جميع مقاييس المستوى')+'\nلا تتغير القاعات المنشورة أو محاضر الحضور.'))return

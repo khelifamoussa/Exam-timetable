@@ -5,18 +5,18 @@
  const keys=()=>[...new Set((A.referenceExams||S.exams).map(key))].sort((a,b)=>+a.split('|')[0]-+b.split('|')[0]||a.localeCompare(b))
  function ensure(){
   if(revision===A.rev&&cfg)return
-  const early=['112','113','114','200','201','202','203','204','208'],later=['109','110','111','112','113','114','210','D']
+  const early=['112','113','114','200','201','202','203','204','208'],later=['109','110','111','112','113','114','205','210','D']
   cfg=structuredClone(S.allocationAvailability||Object.fromEntries(keys().map(k=>[k,Object.fromEntries((+k.split('|')[0]<=7?early:later).filter(r=>S.caps[r]>0).map(r=>[r,S.caps[r]]))])))
   revision=A.rev;report=null;selected=keys().includes(selected)?selected:keys()[0]
  }
  const fmt=k=>{const [d,a,b]=k.split('|');return date(+d)+' · '+a+' — '+b}
  const total=row=>Object.values(row||{}).reduce((a,b)=>a+b,0)
  const count=k=>S.exams.filter(e=>key(e)===k).reduce((a,e)=>a+e.r.reduce((n,r)=>n+r[2],0),0)
- const reportHtml=x=>`<div class="allocationStats"><div><b>${x.students}</b><span>طالب</span></div><div><b>${x.exams}</b><span>مقياس</span></div><div><b>${x.assigned}</b><span>مقعد اختبار</span></div><div><b>${x.gaps}</b><span>فجوات</span></div></div><div class="allocResult">${x.periods.map(p=>`<details><summary>${esc(fmt(p.slot))} · ${p.students} / ${p.capacity}</summary>${table(['القاعة','المقياس','المستوى','التعداد / السعة'],p.rooms.map(r=>[esc(room(r.room)),esc(r.module),esc(r.level),r.count+' / '+r.capacity]))}</details>`).join('')}</div>`
+ const reportHtml=x=>`<div class="allocationStats"><div><b>${x.students}</b><span>طالب</span></div><div><b>${x.exams}</b><span>مقياس</span></div><div><b>${x.assigned}</b><span>مقعد اختبار</span></div><div><b>${x.gaps}</b><span>فجوات</span></div></div><div class="allocResult">${x.periods.map(p=>`<details><summary>${esc(fmt(p.slot))} · ${p.students} / ${p.capacity}</summary>${table(['القاعة','المقياس','المستوى','التخصص','التعداد / السعة'],p.rooms.map(r=>[esc(room(r.room)),esc(r.module),esc(r.level),esc(r.specialty||'—'),r.count+' / '+r.capacity]))}</details>`).join('')}</div>`
  panels.allocation=()=>{
   ensure()
   const rows=keys(),avail=cfg[selected]||{}
-  return `<section class="allocHero"><div><h2>التوزيع الذكي للطلبة</h2><p>البرنامج الرسمي ثابت. اختر القاعات المتاحة لكل فترة، ثم عاين التوزيع واحفظه في المسودة الخاصة فقط.</p></div><div class="allocationStats"><div><b>${S.students.filter(u=>u.c!=='ING-2').length}</b><span>الطلبة</span></div><div><b>${A.referenceExams.length}</b><span>المقاييس</span></div><div><b>${rows.length}</b><span>الفترات</span></div><div><b>${S.plan.gaps.length}</b><span>فجوات محفوظة</span></div></div></section>
+  return `<section class="allocHero"><div><h2>التوزيع الذكي للطلبة</h2><p>البرنامج الرسمي ثابت. لكل قاعة تخصص واحد فقط. اختر الإتاحة والسعات ثم عاين التوزيع واحفظه في المسودة الخاصة.</p></div><div class="allocationStats"><div><b>${S.students.filter(u=>u.c!=='ING-2').length}</b><span>الطلبة</span></div><div><b>${A.referenceExams.length}</b><span>المقاييس</span></div><div><b>${rows.length}</b><span>الفترات</span></div><div><b>${S.plan.gaps.length}</b><span>فجوات محفوظة</span></div></div></section>
   <section class="panel allocPanel"><h3>إتاحة القاعات حسب اليوم والتوقيت</h3><label>الفترة<select id="allocationSlot">${rows.map(k=>`<option value="${esc(k)}" ${k===selected?'selected':''}>${esc(fmt(k))} · ${total(cfg[k])} مقعدًا</option>`).join('')}</select></label>
   <div class="allocRooms">${Object.keys(S.caps).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(r=>`<label class="allocRoom ${avail[r]?'chosen':''}"><span><input class="allocToggle" type="checkbox" data-room="${esc(r)}" ${avail[r]?'checked':''}> ${esc(room(r))}</span><small>السعة القصوى: ${S.caps[r]}</small><input class="allocCapacity" aria-label="سعة ${esc(r)}" data-room="${esc(r)}" type="number" min="1" max="${S.caps[r]}" value="${avail[r]||S.caps[r]}" ${avail[r]?'':'disabled'}></label>`).join('')}</div>
   <div class="row spread"><strong>المقاعد المتاحة: ${total(avail)} · التعداد السابق للفترة: ${count(selected)}</strong>${btn('allocCopyDay','تطبيق على باقي فترات اليوم','light')}</div>
