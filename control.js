@@ -97,7 +97,7 @@ function render(){
  main.innerHTML=`<div class="row spread"><div class="row"><h1>إدارة دورة جانفي</h1>${A.role==='owner'?btn('lab','تجربة المنصة','primary noprint'):''}</div><div class="row"><b class="tag warn">مسودة داخلية # ${A.rev} ${dirty?' • تغييرات محلية':''}</b><span class="tag">${A.schedulePublished||A.live.approved?approved:draft}</span></div></div>
  <div class="row noprint">${Object.entries(tabs).map(([k,v])=>btn('tab',v,tab===k?'active':'',k)).join('')}</div>
  <section class="panel"><div class="row">${btn('newStudent','＋ إضافة طالب','primary')}${btn('tab','التوزيع الذكي','light','allocation')}${btn('preview','فحص الحراسات وحفظ التعديلات','light')}${btn('reload','إعادة التحميل')}${!dirty?btn('publish','نشر المسودة مع توزيع القاعات','light'):''}<small>${A.role==='owner'?'المالك':'رئيس القسم'} • تظهر نتائج آخر حفظ إلى حين إعادة الفحص.</small></div></section>
- <section role="status" class="adminStatus">${A.live.approved?'برنامج منشور · توزيع القاعات منشور':A.schedulePublished?'برنامج رسمي متاح · توزيع القاعات غير منشور':'برنامج قيد المراجعة · توزيع القاعات غير منشور'}${!A.live.approved&&A.referenceChanges?' · مسودة الإدارة تختلف عن جدول الطلبة، راجع المواعيد قبل الاعتماد.':''}</section>${compareReference()}<section id="tab">${panels[tab]()}</section>`
+ <section role="status" class="adminStatus">${A.issued?'الحراسات منشورة للطاقم · ':''}${A.live.approved?'برنامج منشور · توزيع القاعات منشور':A.schedulePublished?'برنامج رسمي متاح · توزيع القاعات غير منشور':'برنامج قيد المراجعة · توزيع القاعات غير منشور'}${!A.live.approved&&A.referenceChanges?' · مسودة الإدارة تختلف عن جدول الطلبة، راجع المواعيد قبل الاعتماد.':''}</section>${compareReference()}<section id="tab">${panels[tab]()}</section>`
  if(tab==='minutes')registers.mount()
 }
 actions.tab=i=>{
@@ -151,7 +151,7 @@ const panels={
  minutes:()=>'<section id="registers" class="panel" aria-live="polite"></section>',
  summary:()=>`<div class="grid">${[['المقاييس',S.exams.length],['الفترات',slots().length],['طلبة الدورة',S.students.filter(p=>p.c!=='ING-2').length],['مهندسون خارج الدورة',S.students.filter(p=>p.c==='ING-2').length],['إشغالات القاعات',S.exams.reduce((n,e)=>n+e.r.length,0)],['الحراسات',S.plan.duties.length],['مقاييس تحتاج مطابقة',S.plan.gaps.length]].map(([h,n],i)=>`<article class="exam statTile"><span class="glassSeal">${jewel(['plan','timer','profile','settings','rooms','faculty','alerts'][i])}</span><span>${h}<h2>${n}</h2></span></article>`).join('')}</div>
  <div class="panel"><h2>شروط الاعتماد</h2><p>الفرق بين المتوقع والمسجّل يظهر أسفل الصفحة لكل مقياس بعد الحفظ. لا يدخل طلبة شعبة المهندسين في هذه الدورة. سعة المدرج D تقديرية حتى تأكيدها.</p>
- ${form('policy','تطبيق على المسودة',sel('rule','عدد الحراس للقاعة من 21 إلى 25 طالبًا',{'strict':'حارسان • حارس لكل 20 أو جزء منها',grace:'حارس واحد حتى 25 ثم حارسان حتى 40'},S.grace?'grace':'strict')+check('ok','راجعت السعات وتوفّر الأساتذة والقوائم وقاعدة الحراسة',S.confirmed))}
+ ${form('policy','تطبيق على المسودة','<p>حتى 20 طالبًا حارس واحد، ومن 21 إلى 39 حارسان، ومن 40 إلى 59 ثلاثة. القاعة 205 بحارسين على الأقل.</p>'+check('ok','راجعت السعات وتوفّر الأساتذة والقوائم وقاعدة الحراسة',S.confirmed))}
  <hr>${table(['المقياس','المتوقع','المسجل','دون مقعد'],S.plan.gaps.map(g=>[esc(ex(g.exam)?.m||g.exam),g.expected,g.actual,g.unassigned]))}</div>`,
  exams:()=>`<section class="panel"><div class="row">${btn('exam','إضافة مقياس','primary')}${btn('import','استيراد المقاييس','','exams')}${btn('export','نسخة JSON','','exams')}${btn('alternative','تجربة بديل المدرج D ليوم 14')}</div>
  ${table(['المرجع','اليوم','الفترة','المقياس','المستوى','القاعات • التعداد',''],S.exams.map(e=>[esc(e.id),e.d,period(e),esc(e.m),esc(e.c.join(' / ')),e.r.map(r=>esc(r[0])+' × '+esc(r[2])).join('، '),btn('exam','تعديل','',e.id)]))}</section>`,
@@ -163,7 +163,7 @@ const panels={
  return [esc(u.name),a.length,a.reduce((n,e)=>n+(time(e,'b')-time(e))/3600000,0).toFixed(1),new Set(a.map(e=>e.d)).size,(a[0]?.d||'')+' • '+(a.at(-1)?.d||''),a.filter((e,i)=>i&&time(e)-time(a[i-1],'b')<=1800000).length,btn('availability','التوفر','',u.id)+btn('individual','عرض','',u.id)+issueBtn(u)]}))}</div>`,
  shifts:()=>`<section class="panel">${table(['الاسم','الفترات',''],team().map(u=>[esc(u.name),S.plan.shifts.filter(z=>z.who===u.id).length,btn('availability','التوفر','',u.id)+issueBtn(u)]))}${table(['الفترة','المناوبون',''],slots().map(k=>[esc(k),S.plan.shifts.filter(z=>z.slot===k).map(z=>esc(staff(z.who).name)).join('، '),btn('shift','تخصيص','',k)]))}</section>`,
  live:()=>`<div class="panel"><h2>متابعة القاعات</h2><p>يتجدد العرض كل 15 ثانية.</p>${table(['المرجع','الحالة','حاضر','غائب','الأوراق','الحوادث'],Object.entries(A.records||{}).map(([k,{value:v}])=>[esc(k),esc(v.stage),v.present,v.absent,v.papers,esc(v.incident)]))}<h2>طلبات التعذّر</h2>${table(['الأستاذ','المقياس','الطلب'],Object.entries(A.requests||{}).map(([k,v])=>[esc(staff(k.split('/')[2])?.name),esc(k.split('/')[3]),esc(v.value.reason)]))}</div>`,
- docs:()=>draftNoticePanel()+`<div class="panel"><p>تُتاح الاستدعاءات الشخصية بعد النشر الرسمي. يرفع رئيس القسم الملف بعد توقيعه وفق إجراءات الجامعة.</p>${A.live.approved?table(['الأستاذ','الاستدعاء'],faculty().map(u=>[esc(u.name),btn('letter','طباعة','',u.id)+(A.role==='head'?btn('sign','إيداع الموقّع','light',u.id):'')])):'مسودة غير موقعة'}</div>`,
+ docs:()=>issuedNoticePanel()+(!A.issued||dirty||A.rev!==A.issued.source?draftNoticePanel():''),
  account:()=>`<div class="panel"><strong>المالك الوحيد · التحقق الثنائي مفعل</strong><hr>${A.rev>1?form('restore','استرجاع كنسخة جديدة',input('version','إصدار سابق',A.rev-1,'type="number" min="1" max="'+(A.rev-1)+'" required')):''}${table(['الوقت','الحساب','الإجراء','المرجع'],(A.info.entries||[]).map(t=>[esc(t.at),esc(t.actor),esc(t.action),esc(t.k)]))}</div>`
 }
 function filterRows(f){all('tbody tr',f.closest('.panel')).forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(f.value.toLowerCase()))}
@@ -388,6 +388,22 @@ actions.stageReference=()=>{
 }
 
 
+function issuedNoticePanel(){
+ if(A.role!=='owner'||!jwt||!A.issued)return ''
+ const team=A.issued.staff
+ const count=role=>team.filter(u=>u.role===role).reduce((n,u)=>n+u.count,0)
+ const rows=team.map(u=>[esc(u.name),'<bdi dir="ltr">'+esc(u.nameEn)+'</bdi>',u.role==='faculty'?'حراسة':'أمانة',u.count,u.hours,
+  btn('issuedPDF','تحميل PDF','primary',u.id)+issueBtn(u)])
+ return '<section class="panel"><h2>الاستدعاءات المنشورة للطاقم</h2><p>المجاميع للإدارة فقط. يظهر لكل أستاذ جدوله واستدعاؤه الشخصي. رمز التفعيل فردي ويُستخدم مرة واحدة.</p><div class="row"><b class="tag">'+count('faculty')+' حراسة</b><b class="tag">'+count('secretariat')+' مناوبة أمانة</b><b class="tag">المجموع '+(count('faculty')+count('secretariat'))+'</b></div>'+table(['الاسم','Name in English','المهمة','مجموع الحصص','الساعات','الاستدعاء والدخول'],rows)+'</section>'
+}
+actions.issuedPDF=async id=>{
+ if(!jwt||A.role!=='owner'||!A.issued)return
+ const person=A.issued.staff.find(u=>u.id===id)
+ if(!person)return
+ const result=await api('issuedNotice',{rev:A.issued.rev,who:id})
+ if(!jwt||result.rev!==A.issued?.rev)return
+ download('EE27-'+person.nameEn.replace(/[^a-z0-9]+/gi,'-')+'.pdf',Uint8Array.from(atob(result.pdf),x=>x.charCodeAt(0)),'application/pdf')
+}
 function draftNoticePanel(){
  if(A.role!=='owner'||!jwt)return ''
  const rows=S.staff.map(u=>[esc(u.name),'<bdi dir="ltr">'+esc(u.nameEn||'—')+'</bdi>',u.role==='faculty'?'حراسة':'أمانة',

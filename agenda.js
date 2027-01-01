@@ -66,7 +66,7 @@ function renderHero(first,d,flip){
  <div class="sceneHero">${glassStage('day',leaf)}<div class="stageNav">${btn('nextDate',lineIcon(lang?'left':'right',17),'prevDate','-1')}${btn('flat',quiet?'3D':'2D','modes')}${btn('nextDate',lineIcon(lang?'right':'left',17),'nextDate','1')}</div></div></section>`
 }
 function selectionArea(a,shown,dates){
- return `<section id="schedule"><div class="scheduleTitle"><div class="row"><h2>${me&&faculty?t('برنامج الحراسات','Surveillance','Invigilation schedule'):t('برنامج الاختبارات','Calendrier','Exam schedule')}</h2><span class="amount">${shown.length}</span></div>
+ return `<section id="schedule"><div class="scheduleTitle"><div class="row"><h2>${me&&faculty?t('برنامج الحراسات','Surveillance','Invigilation schedule'):t('برنامج الاختبارات','Calendrier','Exam schedule')}</h2>${student?'<span class="amount">'+shown.length+'</span>':''}</div>
  <div class="row tools"><label class="searchBox">${lineIcon('search',19)}<input aria-label="${t('بحث','Recherche','Search')}" id="search" type="search" placeholder="${t('ابحث عن مقياس أو قاعة…','Module ou salle…','Find a module or room…')}" value="${esc(q)}"></label>
  ${!me?btn('share',lineIcon('share'),'iconBtn'):''}${btn('print',lineIcon('print'),'iconBtn')}</div></div>
  <div class="row spread scheduleTabs"><div class="row">${btn('day',t('الكل','Tout','All'),'list'===view&&!selected?'active':'',0)}${btn('today',t('اليوم','Aujourd’hui','Today'))}${btn('week',t('أسبوع','Semaine','Week'),view==='week'?'active':'')}${inLab&&student?btn('plan',t('خطة المراجعة','Révisions','Study plan'),'light'):''}</div><small>${t('توقيت الجزائر','Heure d’Alger','Algiers time')} · <span id="sync">${stamp()}</span></small></div>
@@ -162,7 +162,7 @@ Object.assign(actions,{
  map:async id=>{let r=find(id).room,m=await api('map',{room:r});modal(room(r),`<p>${esc(m.text)}</p>${m.url?`<div class="map"><img src="${esc(m.url)}" alt="مخطط القاعة"><i class="pin" style="left:${+m.x}%;top:${+m.y}%"></i></div><a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">تكبير المخطط</a>`:''}`)},
  ics:id=>{const e=find(id),stamp=x=>new Date(x).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),clean=x=>x.replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/[\r\n]+/g,'\\n')
  download(id+'.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//UKMO//EE27//AR','BEGIN:VEVENT','UID:'+role+'-'+id+'@ee.ukmo','SEQUENCE:'+me.rev,'DTSTAMP:'+stamp(now()),'DTSTART:'+stamp(time(e)),'DTEND:'+stamp(time(e,'b')),'SUMMARY:'+clean(e.m),...(e.room?['LOCATION:'+clean(room(e.room))]:[]),...leads().flatMap(n=>['BEGIN:VALARM','TRIGGER:-PT'+n+'M','ACTION:DISPLAY','DESCRIPTION:Exam','END:VALARM']),'END:VEVENT','END:VCALENDAR',''].join('\r\n'),'text/calendar')},
- pdf:async()=>{let f=await api('document',{rev:me.rev});download('Convocation-'+me.rev+'.pdf',Uint8Array.from(atob(f.pdf),c=>c.charCodeAt(0)),'application/pdf')}
+ pdf:async()=>{let f=await api('document',{rev:me.rev});download('EE27-'+me.name.replace(/[^a-z0-9]+/gi,'-')+'.pdf',Uint8Array.from(atob(f.pdf),c=>c.charCodeAt(0)),'application/pdf')}
 })
 forms.request=async f=>{await api('request',{...f,rev:me.rev});dlg.close();note(t('سُجّل الطلب','Demande enregistrée','Request received'))}
 function say(v){if(!window.speechSynthesis)return note(v);actions.stop();let a=new SpeechSynthesisUtterance(v);a.lang=['ar-DZ','fr-FR','en-GB'][lang];speechSynthesis.speak(a)}

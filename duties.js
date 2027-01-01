@@ -33,7 +33,6 @@ const duties209=(()=>{
  function renderRows(){
   if(!$('#dutyResults'))return
   visible=filterRows()
-  $('#match209').textContent=visible.length+' / '+rows.length
   const keys=['dates','period','module','level','room','status',...(desk?['papers']:[])]
   function cell(x){
    const e=x.e,info=log(x),i=rows.indexOf(x)
@@ -53,24 +52,20 @@ const duties209=(()=>{
   rows.sort((a,b)=>time(a.e)-time(b.e)||a.e.m.localeCompare(b.e.m))
   const assigned=rows.filter(x=>!desk||x.own)
   next=assigned.find(x=>end(x)>now())||null
-  const done=assigned.filter(x=>end(x)<=now()).length,hours=assigned.reduce((n,x)=>n+time(x.e,'b')-time(x.e),0)/3600000
-  const stats=desk?[[w.mine,new Set(assigned.map(x=>slot(x.e))).size],[w.closed,rows.filter(x=>status(x)==='closed').length],[w.papers,rows.reduce((s,x)=>s+(log(x)?.papers||0),0)],[w.note,rows.filter(x=>log(x)?.incident).length]]:
-   [[t('الحراسات','Surveillances','Duties'),assigned.length],[t('المنجزة زمنيًا','Passées','Past'),done],[t('المتبقية','Restantes','Remaining'),assigned.length-done],[t('ساعات الحراسة','Heures','Hours'),+hours.toFixed(2)]]
   const stageOptions=desk?Object.fromEntries(stages209.map((s,i)=>[s,w.stage[i]])):Object.fromEntries(['next','later','live','past'].map(k=>[k,w[k]]))
   const heading=next?`<button type="button" class="spot209" data-a="workDetail" data-i="${rows.indexOf(next)}">${tag(phase(next),w[phase(next)])} ${mod(next.e)}<span>${date(next.e.d)} · ${period(next.e)} · ${esc(room(next.r))}</span><bdi id="until209" dir="ltr"></bdi></button>`:`<p class="spot209">${allowed?t('لا توجد مناوبة قادمة','Aucune permanence à venir','No upcoming duty'):t('في انتظار اعتماد التكليفات','Affectations à valider','Assignments pending approval')}</p>`
   main.innerHTML=`<div class="work209">
     <section class="banner209"><div><small dir="ltr">ELECTRA &nbsp; / &nbsp; ${desk?'EXAM OFFICE':'FACULTY'} &nbsp; · &nbsp; 2027</small><h1>${w.title}</h1>
     <p><bdi dir="ltr">${esc(me.name)}</bdi> · ${jan} 2027</p>
     <div class="bar209">${allowed?(me.mine.length?btn('pdf',t('تحميل استدعائي PDF','Télécharger ma convocation PDF','Download my notice (PDF)'),'primary'):'')+btn('workPrint',lineIcon('print')+t('طباعة','Imprimer','Print'),'light')+btn('alerts',portalWords.alerts||t('التنبيهات','Alertes','Alerts'),'light')+btn('workHelp',t('المساعد','Assistant','Assistant'),'light'):''}</div></div>${heading}</section>
-    ${allowed?`<section class="stats209">${stats.map(([name,v])=>`<div><span>${name}</span><b>${v}</b></div>`).join('')}</section>
-     <section class="desk209" id="schedule"><div class="tools209">
+    ${allowed?`<section class="desk209" id="schedule"><div class="tools209">
       <div class="views209">${['list','calendar','timeline'].map(v=>btn('view209',w[v],v===viewMode?'active':'light',v)).join('')}</div>
       ${desk?btn('own209',w.mine,own?'active':'light'):btn('openRoll',t('الحضور الإلكتروني','Présences','Attendance'),'primary')}
-      <span id="match209" aria-live="polite"></span></div>
+      </div>
       <div class="filters209"><input type="search" id="lookup209" placeholder="${w.search}" aria-label="${w.search}" value="${esc(text)}">
       <select id="date209" aria-label="${w.dates}">${options({'':w.all,...Object.fromEntries(rows.map(x=>[x.e.d,date(x.e.d)]))},whichDay)}</select>
       <select id="state209" aria-label="${w.status}">${options({'':w.allStates,...stageOptions},statusFilter)}</select></div>
-      <div id="dutyResults"></div></section>
+      <div id="dutyResults" aria-live="polite"></div></section>
       ${desk?'':'<section id="registers" hidden class="panel noprint"></section>'}`:''}
     <small id="sync">${stamp()}</small></div>`
   if(!allowed)return

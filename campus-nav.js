@@ -19,11 +19,11 @@ const unavailableLabel=t('تعذّر الاتصال. تحقّق من الشبك�
 const campusLocation=k=>role==='student'&&['home','schedule','student'].includes(k)?'#'+k:base+(['faculty','admin','secretariat'].includes(k)?k+'/':'')+(lang?'?lang='+langs[lang]:'')+(['schedule','student','home'].includes(k)?'#'+k:'')
 function campusHeader(signed){
  const n=portalWords,root=role==='student',current=root?location.hash.slice(1)||'home':role
- const keys=root?['home','schedule','rooms','guide','faculty','secretariat','admin']:['home','schedule','faculty','secretariat','admin']
+ const keys=root?['home','schedule','rooms','guide']:role==='admin'?['admin','faculty','secretariat']:[role]
  const icons={home:'home',schedule:'calendar',rooms:'pin',guide:'book',faculty:'profile',secretariat:'book',admin:'settings'}
  const nav=keys.map(k=>`<a href="${['rooms','guide'].includes(k)?'#'+k:campusLocation(k)}" ${k==='rooms'?'data-a="seats"':k==='guide'?'data-a="studyGuide"':''} ${k===current?'aria-current="page"':''}>${lineIcon(icons[k])}${n[k]}</a>`).join('')
  $('header').innerHTML=`<div class="campusBar">
- <a class="campusBrand" href="${campusLocation('home')}">${root?'<svg viewBox="0 0 70 65" aria-hidden="true"><path fill="#009e9b" d="M10 12 36 2l27 10-27 10zM21 19v8q15 7 30 0v-8l-15 6zM58 14h3v13h-3z"/><path d="M18 27C-10 49 7 68 39 57M54 30C85 10 60 61 22 61" fill="none" stroke="#684592" stroke-width="3"/><path fill="#ed9d26" d="M33 33h12L34 43h7L23 59l7-13h-6z"/></svg>':eMark}<span><strong>${n.uni}</strong><small>${n.school}</small><small>${n.department}</small></span></a>
+ <a class="campusBrand" href="${campusLocation(root?'home':role)}">${root?'<svg viewBox="0 0 70 65" aria-hidden="true"><path fill="#009e9b" d="M10 12 36 2l27 10-27 10zM21 19v8q15 7 30 0v-8l-15 6zM58 14h3v13h-3z"/><path d="M18 27C-10 49 7 68 39 57M54 30C85 10 60 61 22 61" fill="none" stroke="#684592" stroke-width="3"/><path fill="#ed9d26" d="M33 33h12L34 43h7L23 59l7-13h-6z"/></svg>':eMark}<span><strong>${n.uni}</strong><small>${n.school}</small><small>${n.department}</small></span></a>
  <nav id="campusLinks" aria-label="${t('التنقل','Menu','Navigation')}">${nav}</nav>
  <div class="barActions"><label class="locale">${lineIcon('globe',17)}<select id="language" aria-label="Language / اللغة">${options({ar:'عربي',en:'EN',fr:'FR'},langs[lang])}</select></label>
  ${signed?btn('logout',lineIcon('exit',18)+n.out,'light'):''}
@@ -31,7 +31,7 @@ function campusHeader(signed){
  $('#language').onchange=e=>{
   const u=new URL(location.href);u.searchParams.set('lang',e.target.value);location.assign(u)
  }
- $('footer').innerHTML=`<div class="campusFoot"><span>${n.uni} · <bdi>2026 / 2027</bdi></span><nav>${root?'':`<a href="${campusLocation('faculty')}">${n.faculty}</a><a href="${campusLocation('secretariat')}">${n.secretariat}</a><a href="${campusLocation('admin')}">${n.admin}</a><a href="${base}archive/2025-2026/">${t('الأرشيف','Archives','Archive')} <bdi>2025 / 26</bdi></a>`}${btn('prefs',lineIcon('settings',16)+t('العرض','Affichage','Display'),'thin')}</nav></div>`
+ $('footer').innerHTML=`<div class="campusFoot"><span>${n.uni} · <bdi>2026 / 2027</bdi></span><nav>${role!=='admin'?'':`<a href="${campusLocation('faculty')}">${n.faculty}</a><a href="${campusLocation('secretariat')}">${n.secretariat}</a><a href="${campusLocation('admin')}">${n.admin}</a><a href="${base}archive/2025-2026/">${t('الأرشيف','Archives','Archive')} <bdi>2025 / 26</bdi></a>`}${btn('prefs',lineIcon('settings',16)+t('العرض','Affichage','Display'),'thin')}</nav></div>`
 }
 shell=campusHeader
 actions.menu=()=>{
@@ -53,8 +53,8 @@ document.addEventListener('keydown',e=>{
 })
 $('.skip').textContent=t('انتقل إلى المحتوى','Contenu','Skip to content')
 $('.skip').onclick=e=>{e.preventDefault();main.focus()}
-if(role!=='student'&&!$('#trialPayload')){
- shell(false)
+if(role!=='student'&&!$('#trialPayload'))shell(false)
+if(role==='admin'&&!$('#trialPayload')){
  const summary=document.createElement('div')
  summary.id='publication';summary.setAttribute('role','status');summary.textContent=pendingLabel
  $('header').after(summary)

@@ -40,7 +40,7 @@ const paperStudio=(()=>{
    return `<section class="pressPage grade${code} ${'M2'===code&&rows.length>=10?'dense':''}" style="--line:${rowSize}mm">
     <div class="pressBrand">${eMark}<div><b>${n.uni}</b><span>${n.school}</span><strong>${n.department}</strong></div><div class="academic">${t('السنة الجامعية','Année universitaire','Academic year')}<bdi>2026 / 2027</bdi></div></div>
     <div class="pressBanner"><div><small>${monthLabel}</small><strong>${title}</strong><span>${esc(subtitle)}</span></div>${wave}<b dir="ltr">${code}</b></div>
-    <div class="pressMeta"><b>${data.personal?t('جدولي الشخصي','Mon planning','Personal schedule'):n.schedule} · ${rows.length}</b><span>${esc(data.status)} · ${t('توقيت الجزائر','Heure d’Alger','Algiers time')}</span></div>
+    <div class="pressMeta"><b>${data.personal?t('جدولي الشخصي','Mon planning','Personal schedule'):n.schedule}${roleStudent?' · '+rows.length:''}</b><span>${esc(data.status)} · ${t('توقيت الجزائر','Heure d’Alger','Algiers time')}</span></div>
     <table><colgroup><col style="width:19%"><col style="width:18%"><col>${cols.length===4?'<col style="width:22%">':''}</colgroup>
     <thead><tr>${cols.map(s=>`<th scope="col">${s}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(e=>`<tr><td>${date(e.d)}</td><td>${period(e)}</td><td dir="ltr">${esc(e.m)}</td>${tracks?`<td>${esc(e.c.length>1?common:fields[e.c[0]])}</td>`:rooms?`<td>${esc(e.room?room(e.room):'—')}</td>`:''}</tr>`).join('')}</tbody></table>

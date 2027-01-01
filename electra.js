@@ -67,7 +67,7 @@ const mountOptics=()=>{if(typeof reactor==='function')reactor($('.optics'))}
 function accountStage(){
  const el=$('main>.login')
  if(!el||$('.gateway')||!['admin','faculty','secretariat'].includes(role))return
- const [label,sub]=lang===2?({admin:['Administration','Manage the exam timetable, rooms and invigilation.'],faculty:['Faculty area','Check your duties and download your assignment after approval.'],secretariat:['Secretariat','Follow attendance and exam paper collection during your shift.']})[role]:lang===1?({admin:['Administration','Gérez les examens, les salles et les surveillances.'],faculty:['Espace enseignant','Consultez vos surveillances après validation.'],secretariat:['Secrétariat','Suivez les présences et la collecte des copies.']})[role]:({admin:['بوابة الإدارة','إدارة البرنامج والقاعات والحراسات ومتابعة سير الاختبارات.'],faculty:['بوابة الأساتذة','اطّلع على حراساتك الشخصية واستدعائك بعد اعتماد البرنامج.'],secretariat:['بوابة الأمانة','تابع جاهزية القاعات والحضور واستلام الأوراق خلال مناوبتك.']})[role]
+ const [label,sub]=lang===2?({admin:['Administration','Manage the exam timetable, rooms and invigilation.'],faculty:['Faculty area','View your personal schedule and download your stamped notice (PDF).'],secretariat:['Secretariat','Follow attendance and exam paper collection during your shift.']})[role]:lang===1?({admin:['Administration','Gérez les examens, les salles et les surveillances.'],faculty:['Espace enseignant','Consultez vos surveillances et téléchargez votre convocation signée (PDF).'],secretariat:['Secrétariat','Suivez les présences et la collecte des copies.']})[role]:({admin:['بوابة الإدارة','إدارة البرنامج والقاعات والحراسات ومتابعة سير الاختبارات.'],faculty:['بوابة الأساتذة','سجّل الدخول لعرض جدول حراساتك وتحميل استدعائك المختوم بصيغة PDF.'],secretariat:['بوابة الأمانة','تابع جاهزية القاعات والحضور واستلام الأوراق خلال مناوبتك.']})[role]
  const box=document.createElement('div')
  box.className='gateway'
  box.innerHTML=`<section class="gateInfo"><div class="capLabel">ELECTRA 3D &nbsp; / &nbsp; ${role.toUpperCase()}</div><h2>${label}</h2><p>${sub}</p></section>`
@@ -194,7 +194,7 @@ document.addEventListener('click',e=>{
 dlg.addEventListener('click',e=>{if(e.target===dlg)actions.close()})
 dlg.addEventListener('close',()=>{document.body.classList.remove('speaking','listening');$('.spatial.lit')?.classList.remove('lit')})
 
-if(window===window.top&&!document.body.classList.contains('studentPortal'))shell()
+if(window===window.top&&!document.querySelector('script[src*="campus-nav"]')&&!document.body.classList.contains('studentPortal'))spatialShell(false)
 
 const nativeClose=actions.close
 actions.close=()=>{

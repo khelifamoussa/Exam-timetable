@@ -10,7 +10,7 @@ actions.lab=async()=>{
  windowEl.id='lab'
  windowEl.setAttribute('aria-label','تجربة المنصة')
  windowEl.innerHTML=`<section class="labPanel">
- <div class="row spread"><div class="row"><strong>تجربة المنصة</strong><span class="tag warn">مسودة محفوظة رقم ${+snapshot.rev}</span></div>
+ <div class="row spread"><div class="row"><strong>تجربة المنصة</strong><span class="tag warn">${snapshot.issued?.source===snapshot.rev?'بيانات الحراسات المنشورة':'مسودة محفوظة'}</span></div>
  <button type="button" id="labExit" class="light">العودة إلى الإدارة</button></div>
  <div class="labTools"><div role="group" aria-label="اختيار البوابة" class="labRoles">${Object.entries(labRoles).map(([key,name])=>`<button type="button" data-portal="${key}">${name}</button>`).join('')}</div>
  <select id="person" aria-label="اختيار المستوى أو الشخص"></select><input type="datetime-local" id="labClock" aria-label="التوقيت التجريبي"><button type="button" id="labApply">تطبيق الوقت</button><button type="button" id="labReset">إعادة التجربة</button></div>
@@ -74,6 +74,7 @@ actions.lab=async()=>{
     const result=await api('previewNotice',{who:person.id,rev:snapshot.rev})
     if(current!==generation||!windowEl.open)return
     data.noticePDF=result.pdf
+    if(mode==='faculty'&&result.groups)for(const e of data.mine)if(result.groups[e.id])e.c=[result.groups[e.id]]
    }catch(error){
     if(current!==generation||!windowEl.open)return
     data.noticeError=error.message
@@ -105,7 +106,7 @@ actions.lab=async()=>{
   <style>body{min-height:100vh}header,footer{display:none!important}.trialNote{text-align:center;color:#654486;padding:8px}.paper{display:none!important}</style></head>
   <body data-role="${data.role}" class="${mode==='student'?'studentPortal':''}"><header></header><a class="skip" hidden></a><div class="trialNote" role="status"></div><main>جارٍ فتح التجربة…</main><footer></footer><dialog></dialog><aside hidden role="status"></aside>
   <script type="application/json" id="trialPayload">${payload}</script>
-  ${scripts.map(k=>'<script src="'+root+k+'.js?v=329"></script>').join('')}</body></html>`
+  ${scripts.map(k=>'<script src="'+root+k+'.js?v=341"></script>').join('')}</body></html>`
   host.replaceChildren(frame)
  }
  windowEl.onclose=()=>{host.replaceChildren();windowEl.remove();document.body.classList.remove('trying');window.speechSynthesis?.cancel()}
