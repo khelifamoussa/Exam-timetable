@@ -18,7 +18,7 @@ actions.lab=async()=>{
  </section><div id="labView"></div>`
  document.body.append(windowEl)
  const pick=$('#person',windowEl),host=$('#labView',windowEl)
- let mode='student'
+ let mode='student',generation=0
  const members=()=>mode==='student'?s.students.filter(p=>p.c!=='ING-2'):s.staff.filter(u=>u.role===mode)
  function choose(next){
   mode=next;$('#labClock',windowEl).value='';pick.hidden=mode==='head'
@@ -27,18 +27,20 @@ actions.lab=async()=>{
    b.classList.toggle('active',on)
    b.setAttribute('aria-pressed',String(on))
   }
-  const profiles=members().map(u=>`<option value="${esc(u.id)}">${esc(u.name)}${u.reg?' · '+esc(u.reg):''}</option>`).join('')
+  const profiles=members().map(u=>`<option value="${esc(u.id)}">${esc(u.nameEn||u.name)}${u.reg?' · '+esc(u.reg):''}</option>`).join('')
   pick.innerHTML=mode==='student'?`<optgroup label="طالب افتراضي">${Object.entries(levels).map(([id,name])=>`<option value="sample-${id}">تجريبي • ${esc(name)}</option>`).join('')}</optgroup>${profiles?'<optgroup label="الطلبة في المسودة">'+profiles+'</optgroup>':''}`:profiles
   if(mode==='student')pick.value='sample-M1'
   loadProfile()
  }
- function loadProfile(){
+ async function loadProfile(){
+  const current=++generation
+  host.textContent='جارٍ تحميل المعاينة…'
   if(mode==='head')return project({role:'admin'},false,false,{})
   const person=members().find(p=>p.id===pick.value)
   const sample=mode==='student'&&!person&&pick.value.startsWith('sample-')
   if(!person&&!sample){host.textContent='لا توجد حسابات لهذا الدور في المسودة.';return}
   const c=sample?pick.value.slice(7):person.c
-  const data={role:mode,rev:snapshot.rev,name:sample?'طالب تجريبي':person.name,c,group:person?.group,track:person?.track,mine:[],approved:false}
+  const data={role:mode,rev:snapshot.rev,name:sample?'طالب تجريبي':(person.nameEn||person.name),c,group:person?.group,track:person?.track,mine:[],approved:false}
   const maps={}
   const useReference=mode==='student'&&snapshot.referenceChanges>0
   const exams=(useReference?snapshot.referenceExams:s.exams).slice().sort((a,b)=>time(a)-time(b))
@@ -67,6 +69,16 @@ actions.lab=async()=>{
    data.exams=exams
    data.records={}
   }
+  if(mode==='faculty'||mode==='secretariat'){
+   try{
+    const result=await api('previewNotice',{who:person.id,rev:snapshot.rev})
+    if(current!==generation||!windowEl.open)return
+    data.noticePDF=result.pdf
+   }catch(error){
+    if(current!==generation||!windowEl.open)return
+    data.noticeError=error.message
+   }
+  }
   project(data,sample,useReference,maps)
  }
  function project(data,sample,useReference,maps){
@@ -78,7 +90,7 @@ actions.lab=async()=>{
   const model=mode==='head'?{...snapshot,role:'owner',info:{...snapshot.info,entries:[]}}:null
   const payload=JSON.stringify({data,maps,sample,clock:Number.isFinite(offset)?offset:clock,useReference,model,language:lang}).replaceAll('<','\\u003c')
   const frame=document.createElement('iframe')
-  frame.setAttribute('sandbox','allow-scripts allow-forms allow-modals')
+  frame.setAttribute('sandbox','allow-scripts allow-forms allow-modals'+(data.noticePDF?' allow-downloads':''))
   frame.title='تجربة بوابة '+labRoles[mode]
   frame.referrerPolicy='no-referrer'
   const common=['portal','electra','campus-nav','depth']
@@ -93,7 +105,7 @@ actions.lab=async()=>{
   <style>body{min-height:100vh}header,footer{display:none!important}.trialNote{text-align:center;color:#654486;padding:8px}.paper{display:none!important}</style></head>
   <body data-role="${data.role}" class="${mode==='student'?'studentPortal':''}"><header></header><a class="skip" hidden></a><div class="trialNote" role="status"></div><main>جارٍ فتح التجربة…</main><footer></footer><dialog></dialog><aside hidden role="status"></aside>
   <script type="application/json" id="trialPayload">${payload}</script>
-  ${scripts.map(k=>'<script src="'+root+k+'.js?v=316"></script>').join('')}</body></html>`
+  ${scripts.map(k=>'<script src="'+root+k+'.js?v=329"></script>').join('')}</body></html>`
   host.replaceChildren(frame)
  }
  windowEl.onclose=()=>{host.replaceChildren();windowEl.remove();document.body.classList.remove('trying');window.speechSynthesis?.cancel()}
@@ -103,7 +115,7 @@ actions.lab=async()=>{
  pick.onchange=loadProfile
  document.body.classList.add('trying')
  windowEl.showModal()
- choose('student')
+ choose(['faculty','secretariat'].includes(param.get('preview'))?param.get('preview'):'student')
 }
 
 

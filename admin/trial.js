@@ -65,7 +65,10 @@ if(window.top!==window&&$('#trialPayload')){
    return structuredClone(s)
   }
   actions.alerts=()=>note('الإشعارات معطلة في المحاكاة')
-  actions.pdf=()=>actions.workPrint()
+  actions.pdf=()=>{
+   if(!['faculty','secretariat'].includes(role)||!me.noticePDF)throw Error(me.noticeError||'الاستدعاء غير متاح في هذه المعاينة')
+   download('EE27-Preview-'+me.name.replace(/[^a-z0-9]+/gi,'-')+'.pdf',Uint8Array.from(atob(me.noticePDF),x=>x.charCodeAt(0)),'application/pdf')
+  }
   actions.ics=()=>note('محاكاة إضافة موعد')
   draw()
  }

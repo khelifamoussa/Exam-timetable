@@ -1,4 +1,4 @@
-let A,S,tab=location.hash==='#allocation'?'allocation':location.hash==='#minutes'?'minutes':location.hash==='#calendar'?'calendar':['#students','#add-student'].includes(location.hash)?'students':'summary',authToken='',factor,dirty=false,proposal=null
+let A,S,tab=location.hash==='#docs'?'docs':location.hash==='#allocation'?'allocation':location.hash==='#minutes'?'minutes':location.hash==='#calendar'?'calendar':['#students','#add-student'].includes(location.hash)?'students':'summary',authToken='',factor,dirty=false,proposal=null
 const studentLevels={...levels,'ING-2':'مهندس سنة ثانية • خارج الدورة'}
 const tabs={allocation:'التوزيع الذكي',calendar:'مواعيد الطلبة',minutes:lang?'Attendance':'محاضر الحضور',summary:'نظرة عامة',exams:'المقاييس',rooms:'القاعات',students:'الطلبة',duties:'الحراسات',shifts:'الأمانة',live:'المتابعة',docs:'الاستدعاءات',account:'الحسابات والسجل'}
 const table=(head,rows)=>`<div class="scroll"><table><thead><tr>${head.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`
@@ -157,13 +157,13 @@ const panels={
  ${table(['المرجع','اليوم','الفترة','المقياس','المستوى','القاعات • التعداد',''],S.exams.map(e=>[esc(e.id),e.d,period(e),esc(e.m),esc(e.c.join(' / ')),e.r.map(r=>esc(r[0])+' × '+esc(r[2])).join('، '),btn('exam','تعديل','',e.id)]))}</section>`,
  rooms:()=>`<section class="panel">${btn('room','قاعة جديدة','primary')}${table(['القاعة','السعة','أقصى إشغال','المخطط',''],Object.entries(S.caps).map(([r,n])=>[esc(r),n,roomLoad(r,n),S.maps[r]?'✓':'—',btn('room','تعديل','',r)]))}</section>`,
  students:()=>`<div class="panel"><div class="row">${btn('fit','اقتراح مطابقة الأعداد في المسودة','light')+btn('student','إضافة متقدمة للمسودة','light')}${btn('import','استيراد القوائم','','students')}${btn('export','تصدير خاص','','students')}<input id="studentSearch" oninput="filterRows(this)" placeholder="الاسم أو الرقم"></div>${table(['رقم التسجيل','الاسم','الفئة والفوج','مقاعد مقترحة',''],S.students.map(p=>[esc(p.reg)+(p.reg.length!==12?'<br><small>راجع الطول</small>':''),esc(p.name)+(p.addedByOffice&&!Object.keys(S.plan.seats[p.id]||{}).length?'<br><small>بانتظار تعيين مقعد</small>':'')+'<br><small>'+esc(p.alias)+'</small>',esc([p.c,p.group,p.track].filter(Boolean).join(' • ')),p.c==='ING-2'?'خارج الدورة':btn('seats','عرض المقاعد','thin',p.reg),btn('student','تعديل','',p.reg)+issueBtn(p)]))}</div>`,
- duties:()=>`<div class="panel">${btn('lock','تثبيت حراسة','primary')} ${btn('export','تصدير خاص','','plan')}<p>يشمل الفحص التغطية والتعارضات وعدم التوفر. استعمل «التوفر» لمنع الحراسة في فترة محددة وإعادة توزيعها.</p>${S.locks.map((l,i)=>btn('unlock','× '+esc(staff(l.who)?.name)+' '+esc(l.exam)+' '+esc(l.room),'danger',i)).join('')}
+ duties:()=>`<div class="panel">${btn('lock','تثبيت حراسة','primary')} ${btn('export','تصدير خاص','','plan')}<p>يشمل الفحص التغطية والتعارضات وعدم التوفر. استعمل «التوفر» لمنع الحراسة في فترة محددة وإعادة توزيعها.</p><details><summary>الحراسات المثبّتة (${S.locks.length})</summary>${S.locks.map((l,i)=>btn('unlock','× '+esc(staff(l.who)?.name)+' '+esc(l.exam)+' '+esc(l.room)+(l.support?' • دعم':''),'danger',i)).join('')}</details>
  ${table(['الأستاذ','الحراسات','الساعات','الأيام','أول وآخر يوم','متتالية',''],faculty().map(u=>{
  const a=S.plan.duties.filter(x=>x.who===u.id).map(x=>ex(x.exam)).filter(Boolean).sort((a,b)=>time(a)-time(b))
  return [esc(u.name),a.length,a.reduce((n,e)=>n+(time(e,'b')-time(e))/3600000,0).toFixed(1),new Set(a.map(e=>e.d)).size,(a[0]?.d||'')+' • '+(a.at(-1)?.d||''),a.filter((e,i)=>i&&time(e)-time(a[i-1],'b')<=1800000).length,btn('availability','التوفر','',u.id)+btn('individual','عرض','',u.id)+issueBtn(u)]}))}</div>`,
  shifts:()=>`<section class="panel">${table(['الاسم','الفترات',''],team().map(u=>[esc(u.name),S.plan.shifts.filter(z=>z.who===u.id).length,btn('availability','التوفر','',u.id)+issueBtn(u)]))}${table(['الفترة','المناوبون',''],slots().map(k=>[esc(k),S.plan.shifts.filter(z=>z.slot===k).map(z=>esc(staff(z.who).name)).join('، '),btn('shift','تخصيص','',k)]))}</section>`,
  live:()=>`<div class="panel"><h2>متابعة القاعات</h2><p>يتجدد العرض كل 15 ثانية.</p>${table(['المرجع','الحالة','حاضر','غائب','الأوراق','الحوادث'],Object.entries(A.records||{}).map(([k,{value:v}])=>[esc(k),esc(v.stage),v.present,v.absent,v.papers,esc(v.incident)]))}<h2>طلبات التعذّر</h2>${table(['الأستاذ','المقياس','الطلب'],Object.entries(A.requests||{}).map(([k,v])=>[esc(staff(k.split('/')[2])?.name),esc(k.split('/')[3]),esc(v.value.reason)]))}</div>`,
- docs:()=>`<div class="panel"><p>تُطبع الاستدعاءات من النسخة المعتمدة فقط. يرفع رئيس القسم الملف بعد توقيعه وفق إجراءات الجامعة.</p>${A.live.approved?table(['الأستاذ','الاستدعاء'],faculty().map(u=>[esc(u.name),btn('letter','طباعة','',u.id)+(A.role==='head'?btn('sign','إيداع الموقّع','light',u.id):'')])):'مسودة غير موقعة'}</div>`,
+ docs:()=>draftNoticePanel()+`<div class="panel"><p>تُتاح الاستدعاءات الشخصية بعد النشر الرسمي. يرفع رئيس القسم الملف بعد توقيعه وفق إجراءات الجامعة.</p>${A.live.approved?table(['الأستاذ','الاستدعاء'],faculty().map(u=>[esc(u.name),btn('letter','طباعة','',u.id)+(A.role==='head'?btn('sign','إيداع الموقّع','light',u.id):'')])):'مسودة غير موقعة'}</div>`,
  account:()=>`<div class="panel"><strong>المالك الوحيد · التحقق الثنائي مفعل</strong><hr>${A.rev>1?form('restore','استرجاع كنسخة جديدة',input('version','إصدار سابق',A.rev-1,'type="number" min="1" max="'+(A.rev-1)+'" required')):''}${table(['الوقت','الحساب','الإجراء','المرجع'],(A.info.entries||[]).map(t=>[esc(t.at),esc(t.actor),esc(t.action),esc(t.k)]))}</div>`
 }
 function filterRows(f){all('tbody tr',f.closest('.panel')).forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(f.value.toLowerCase()))}
@@ -271,8 +271,8 @@ forms.availability=f=>{let u=staff(f.id);if(u.first)u.first=+f.first;u.blocked=s
 actions.lock=()=>modal('تثبيت يدوي',form('lock','تثبيت',sel('who','الأستاذ',names(faculty()))+sel('exam','المقياس',examOptions())+sel('room','القاعة',roomOptions())))
 forms.lock=f=>{S.locks.push(f);S.confirmed=false;changed()}
 actions.unlock=i=>{S.locks.splice(+i,1);S.confirmed=false;changed()}
-actions.shift=k=>modal(k,form('shift','تطبيق',input('slot','',k,'type="hidden"')+'<p>حدّد المناوبين أو اترك الاختيار فارغًا للتوزيع التلقائي.</p>'+team().map(u=>check(u.id,esc(u.name),S.shiftPrefs[k]?.includes(u.id))).join('')))
-forms.shift=f=>{let a=team().filter(u=>f[u.id]).map(u=>u.id);if(a.length)S.shiftPrefs[f.slot]=a;else delete S.shiftPrefs[f.slot];changed()}
+actions.shift=k=>modal(k,form('shift','تطبيق',input('slot','',k,'type="hidden"')+'<p>حدّد عضوين للأمانة أو اترك الاختيار فارغًا للتوزيع التلقائي.</p>'+team().map(u=>check(u.id,esc(u.name),S.shiftPrefs[k]?.includes(u.id))).join('')))
+forms.shift=f=>{let a=team().filter(u=>f[u.id]).map(u=>u.id);if(a.length&&a.length!==2)throw Error('اختر عضوين للأمانة');if(a.length)S.shiftPrefs[f.slot]=a;else delete S.shiftPrefs[f.slot];changed()}
 function dutyTable(es){return table(['اليوم','الفترة','المقياس','المستوى','القاعة'],es.sort((a,b)=>time(a)-time(b)).map(e=>[date(e.d),period(e),esc(e.m),esc(e.c.join('/')),esc(e.room)]))}
 actions.individual=id=>modal(staff(id).name,'مسودة داخلية'+dutyTable(S.plan.duties.filter(d=>d.who===id&&ex(d.exam)).map(d=>({...ex(d.exam),room:d.room}))))
 actions.letter=async id=>{
@@ -387,3 +387,30 @@ actions.stageReference=()=>{
  S=proposal.value;proposal=null;tab='summary';changed()
 }
 
+
+function draftNoticePanel(){
+ if(A.role!=='owner'||!jwt)return ''
+ const rows=S.staff.map(u=>[esc(u.name),'<bdi dir="ltr">'+esc(u.nameEn||'—')+'</bdi>',u.role==='faculty'?'حراسة':'أمانة',
+  (u.role==='faculty'?S.plan.duties:S.plan.shifts).filter(d=>d.who===u.id).length,
+  btn('changeEnglish','تعديل الاسم','light',u.id)+(dirty?'':btn('previewLetter','معاينة PDF','primary',u.id))])
+ return '<section class="panel"><h2>الاستدعاءات الإنجليزية</h2><p>معاينة خاصة بالمالك • '+(dirty?'افحص التغييرات واحفظ المسودة لتحديث الملفات.':'تُولّد الملفات من آخر مسودة محفوظة. لا تظهر للطلبة.')+'</p>'+table(['الاسم','Name in English','المهمة','الحصص','الإجراءات'],rows)+'</section>'
+}
+actions.previewLetter=async id=>{
+ if(!jwt||A.role!=='owner'||dirty)return
+ const rev=A.rev,who=staff(id)
+ const r=await api('previewNotice',{rev,who:id})
+ if(A.rev!==rev||dirty||!jwt)return
+ download('EE27-Preview-'+(who.nameEn||id).replace(/[^a-z0-9]+/gi,'-')+'.pdf',Uint8Array.from(atob(r.pdf),x=>x.charCodeAt(0)),'application/pdf')
+}
+actions.changeEnglish=id=>{
+ if(!jwt||A.role!=='owner')return
+ const u=staff(id)
+ modal(esc(u.name),form('englishName','تطبيق',input('id','',id,'type="hidden"')+input('nameEn','الاسم في الاستدعاء الإنجليزي',u.nameEn,'dir="ltr" required maxlength="50"')))
+}
+forms.englishName=f=>{
+ if(!jwt||A.role!=='owner')return
+ const n=f.nameEn.trim().replace(/ +/g,' ')
+ if(!/^[A-Za-z][A-Za-z .'-]{1,49}$/.test(n))throw Error('اكتب الاسم بالحروف الإنجليزية')
+ staff(f.id).nameEn=n
+ changed()
+}

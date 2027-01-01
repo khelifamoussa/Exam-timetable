@@ -14,7 +14,7 @@ const duties209=(()=>{
   note:t('ملاحظات','Notes','Notes'),closed:t('قاعات مغلقة','Salles clôturées','Rooms closed'),minutes:t('المحضر','Registre','Register')
  }
  const w=words,stages209=['ready','open','received','closed']
- let viewMode='list',text='',whichDay='',statusFilter='',own=false,rows=[],visible=[],next=null
+ let viewMode='list',text='',whichDay='',statusFilter='',own=desk,rows=[],visible=[],next=null
  const tag=(k,label)=>`<span class="flag209 ${k}">${esc(label)}</span>`
  const log=x=>me.records?.['log/'+me.rev+'/'+x.e.id+'/'+x.r]?.value
  const start=x=>x.roll?.start||time(x.e),end=x=>x.roll?.end||time(x.e,'b')
@@ -60,8 +60,8 @@ const duties209=(()=>{
   const heading=next?`<button type="button" class="spot209" data-a="workDetail" data-i="${rows.indexOf(next)}">${tag(phase(next),w[phase(next)])} ${mod(next.e)}<span>${date(next.e.d)} · ${period(next.e)} · ${esc(room(next.r))}</span><bdi id="until209" dir="ltr"></bdi></button>`:`<p class="spot209">${allowed?t('لا توجد مناوبة قادمة','Aucune permanence à venir','No upcoming duty'):t('في انتظار اعتماد التكليفات','Affectations à valider','Assignments pending approval')}</p>`
   main.innerHTML=`<div class="work209">
     <section class="banner209"><div><small dir="ltr">ELECTRA &nbsp; / &nbsp; ${desk?'EXAM OFFICE':'FACULTY'} &nbsp; · &nbsp; 2027</small><h1>${w.title}</h1>
-    <p><bdi>${esc(me.name)}</bdi> · ${jan} 2027</p>
-    <div class="bar209">${allowed?btn('workPrint',lineIcon('print')+t('طباعة','Imprimer','Print'),'primary')+(!desk?btn('pdf',t('الاستدعاء','Convocation','Assignment'),'light'):'')+btn('alerts',portalWords.alerts||t('التنبيهات','Alertes','Alerts'),'light')+btn('workHelp',t('المساعد','Assistant','Assistant'),'light'):''}</div></div>${heading}</section>
+    <p><bdi dir="ltr">${esc(me.name)}</bdi> · ${jan} 2027</p>
+    <div class="bar209">${allowed?(me.mine.length?btn('pdf',t('تحميل استدعائي PDF','Télécharger ma convocation PDF','Download my notice (PDF)'),'primary'):'')+btn('workPrint',lineIcon('print')+t('طباعة','Imprimer','Print'),'light')+btn('alerts',portalWords.alerts||t('التنبيهات','Alertes','Alerts'),'light')+btn('workHelp',t('المساعد','Assistant','Assistant'),'light'):''}</div></div>${heading}</section>
     ${allowed?`<section class="stats209">${stats.map(([name,v])=>`<div><span>${name}</span><b>${v}</b></div>`).join('')}</section>
      <section class="desk209" id="schedule"><div class="tools209">
       <div class="views209">${['list','calendar','timeline'].map(v=>btn('view209',w[v],v===viewMode?'active':'light',v)).join('')}</div>
