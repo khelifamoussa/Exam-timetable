@@ -1,7 +1,7 @@
 'use strict'
 const roomHint=()=>me?.approved?t('راجع القاعة المخصصة لكل مقياس.','Vérifiez votre salle.','Check your room for each exam.'):waitingRooms()
 const roomGuide=()=>actions.seats()
-const signLabel=()=>t('الدخول إلى فضائي الشخصي','Afficher mon planning','View my schedule')
+const signLabel=()=>t('عرض قاعات اختباراتي','Afficher mon planning','View my schedule')
 let attempt=0
 function identify(){
  originIcon='profile'
@@ -35,7 +35,7 @@ actions.enterStudent=()=>{
   if(programme.root()!=='student')location.hash='student'
   else if(!me)sync(true)
   else window.scrollTo(0,0)
- }else identify()
+ }else if(programme.approved())identify();else modal(portalWords.rooms,programme.notice())
 }
 forms.identify=async(f,form)=>{
  if(form.getAttribute('aria-busy')==='true')return
@@ -62,8 +62,7 @@ function checkRevision(){return programme.fetchInfo()}
 function openProgramme(){
  if(dlg.open)dlg.close()
  draw();scrollTo(0,0)
- if(!me&&programme.root()!=='home'&&!token)identify()
- else $('main h1')?.focus({preventScroll:true})
+ $('main h1')?.focus({preventScroll:true})
  programme.fetchInfo()
 }
 addEventListener('hashchange',openProgramme)
@@ -72,10 +71,10 @@ function studentShell(){
  const target=programme.root()
  const personal=target==='student'&&!!me
  document.body.classList.toggle('inside',personal)
- document.body.classList.toggle('browsing',target==='schedule'&&!!me)
+ document.body.classList.toggle('browsing',target==='schedule')
  shell(!!me)
  if(personal)return true
- if(target==='schedule'&&!!me)programme.showSchedule()
+ if(target==='schedule'||target==='student'&&!me&&!token)programme.showSchedule()
  else if(target==='student'&&token)main.innerHTML=`<div class="noResults" role="status">${online?pendingLabel:t('مزامنة الحساب','Synchronisation','Syncing account')} ${btn('retry',t('إعادة المحاولة','Réessayer','Retry'),'light')}</div>`
  else programme.home()
  return false
@@ -115,12 +114,6 @@ function drawOrbit(){
 actions.retry=()=>sync(true)
 
 
-document.addEventListener('click',e=>{
- if(!me&&e.target.closest('a[href="#schedule"]')&&!e.ctrlKey&&!e.metaKey){
-  e.preventDefault()
-  closeCampusMenu()
-  identify()
- }
-},true)
 addEventListener('pagehide',()=>{if(me){companion.reset();programme.reset();me=null;token='';main.replaceChildren();dlg.close();$('#printBook')?.remove()}})
 addEventListener('pageshow',e=>{if(e.persisted)openProgramme()})
+

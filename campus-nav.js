@@ -4,7 +4,7 @@ paths.book='M12 6Q6 3 2 5v14q5-2 10 1 5-3 10-1V5q-4-2-10 1v14'
 paths.home='M2 11 12 2l10 9M5 9v12h5v-7h4v7h5V9'
 const portalWords={
  guide:t('إرشادات الطالب','Guide','Student guide'),rooms:t('توزيع القاعات','Salles','Rooms'),home:t('الرئيسية','Accueil','Home'),schedule:t('برنامج الاختبارات','Calendrier','Exam schedule'),
- student:t('فضاء الطالب','Étudiant','Student area'),faculty:t('فضاء الأستاذ','Enseignant','Faculty'),
+ student:t('الاستعلام الشخصي','Recherche personnelle','Personal lookup'),faculty:t('فضاء الأستاذ','Enseignant','Faculty'),
  secretariat:t('الأمانة','Secrétariat','Secretariat'),admin:t('الإدارة','Administration','Administration'),
  department:t('قسم الهندسة الكهربائية','Département de génie électrique','Department of Electrical Engineering'),
  school:t('كلية العلوم التطبيقية','Faculté des sciences appliquées','Faculty of Applied Sciences'),
@@ -19,7 +19,9 @@ const unavailableLabel=t('تعذّر الاتصال. تحقّق من الشبك�
 const campusLocation=k=>role==='student'&&['home','schedule','student'].includes(k)?'#'+k:base+(['faculty','admin','secretariat'].includes(k)?k+'/':'')+(lang?'?lang='+langs[lang]:'')+(['schedule','student','home'].includes(k)?'#'+k:'')
 function campusHeader(signed){
  const n=portalWords,root=role==='student',current=root?location.hash.slice(1)||'home':role
- const nav=root?['home','schedule','rooms','guide','student'].map((k,i)=>`<a href="${i<2?campusLocation(k):'#'+k}" ${i>=2?'data-a="'+['seats','studyGuide','enterStudent'][i-2]+'"':''} ${k===current?'aria-current="page"':''}>${lineIcon(['home','calendar','pin','book','profile'][i])}${n[k]}</a>`).join(''):['home','schedule','student','faculty','admin'].map(k=>`<a href="${campusLocation(k)}" ${k===current?'aria-current="page"':''} ${root&&k==='student'?'data-a="enterStudent"':''}>${n[k]}</a>`).join('')
+ const keys=root?['home','schedule','rooms','guide','faculty','secretariat','admin']:['home','schedule','faculty','secretariat','admin']
+ const icons={home:'home',schedule:'calendar',rooms:'pin',guide:'book',faculty:'profile',secretariat:'book',admin:'settings'}
+ const nav=keys.map(k=>`<a href="${['rooms','guide'].includes(k)?'#'+k:campusLocation(k)}" ${k==='rooms'?'data-a="seats"':k==='guide'?'data-a="studyGuide"':''} ${k===current?'aria-current="page"':''}>${lineIcon(icons[k])}${n[k]}</a>`).join('')
  $('header').innerHTML=`<div class="campusBar">
  <a class="campusBrand" href="${campusLocation('home')}">${root?'<svg viewBox="0 0 70 65" aria-hidden="true"><path fill="#009e9b" d="M10 12 36 2l27 10-27 10zM21 19v8q15 7 30 0v-8l-15 6zM58 14h3v13h-3z"/><path d="M18 27C-10 49 7 68 39 57M54 30C85 10 60 61 22 61" fill="none" stroke="#684592" stroke-width="3"/><path fill="#ed9d26" d="M33 33h12L34 43h7L23 59l7-13h-6z"/></svg>':eMark}<span><strong>${n.uni}</strong><small>${n.school}</small><small>${n.department}</small></span></a>
  <nav id="campusLinks" aria-label="${t('التنقل','Menu','Navigation')}">${nav}</nav>
@@ -60,3 +62,4 @@ if(role!=='student'&&!$('#trialPayload')){
   summary.textContent=portalWords.schedule+' · '+(data.status==='published'?publishedLabel:updatingLabel)+'  —  '+(data.approved?t('نُشر توزيع القاعات.','Salles publiées.','Rooms published.'):waitingRooms())
  }).catch(()=>summary.textContent=unavailableLabel)
 }
+

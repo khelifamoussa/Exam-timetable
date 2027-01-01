@@ -1,6 +1,6 @@
-let A,S,tab=location.hash==='#minutes'?'minutes':location.hash==='#calendar'?'calendar':['#students','#add-student'].includes(location.hash)?'students':'summary',authToken='',factor,dirty=false,proposal=null
+let A,S,tab=location.hash==='#allocation'?'allocation':location.hash==='#minutes'?'minutes':location.hash==='#calendar'?'calendar':['#students','#add-student'].includes(location.hash)?'students':'summary',authToken='',factor,dirty=false,proposal=null
 const studentLevels={...levels,'ING-2':'مهندس سنة ثانية • خارج الدورة'}
-const tabs={calendar:'مواعيد الطلبة',minutes:lang?'Attendance':'محاضر الحضور',summary:'نظرة عامة',exams:'المقاييس',rooms:'القاعات',students:'الطلبة',duties:'الحراسات',shifts:'الأمانة',live:'المتابعة',docs:'الاستدعاءات',account:'الحسابات والسجل'}
+const tabs={allocation:'التوزيع الذكي',calendar:'مواعيد الطلبة',minutes:lang?'Attendance':'محاضر الحضور',summary:'نظرة عامة',exams:'المقاييس',rooms:'القاعات',students:'الطلبة',duties:'الحراسات',shifts:'الأمانة',live:'المتابعة',docs:'الاستدعاءات',account:'الحسابات والسجل'}
 const table=(head,rows)=>`<div class="scroll"><table><thead><tr>${head.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`
 const toObj=(a,fn)=>Object.fromEntries(a.map(fn)),ex=id=>S.exams.find(e=>e.id===id),staff=id=>S.staff.find(u=>u.id===id),roomOptions=()=>toObj(Object.keys(S.caps),r=>[r,room(r)])
 const examOptions=()=>toObj(S.exams,e=>[e.id,e.d+' • '+e.m])
@@ -34,9 +34,9 @@ async function auth(path,p,token=authToken){
  return r.status===204?{}:r.json()
 }
 function login(){
- main.innerHTML=`<section class="login"><span class="tag">${t('جانفي 2027','Janvier 2027','January 2027')}</span><h1>${t('إدارة الدورة','Administration','Administration')}</h1><p>${t('للمالك ورئيس القسم. استخدم الحساب المرتبط بإدارة المنصة، وقد يكون بريدًا شخصيًا أو جامعيًا.','Accès réservé au propriétaire et au chef de département.','For the owner and department head. Use your authorised account.')}</p>${form('signin',t('متابعة','Continuer','Continue'),input('email',t('البريد الإلكتروني المسجّل في المنصة','Courriel associé','Registered email'),'','required type="email" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false"')+input('password',t('كلمة مرور المنصة','Mot de passe','Password'),'','required type="password" dir="ltr" autocomplete="current-password"')+errorBox)}<details><summary>${t('تهيئة حساب رئيس القسم','Compte du chef de département','Department head setup')}</summary><p>${t('التسجيل لا يمنح أي صلاحية. يربط المالك البريد بعد توثيقه ومراجعة الهوية.','Accès après vérification et validation par le propriétaire.','Access requires identity verification and owner approval.')}</p>${form('signup',t('طلب التوثيق','Demander la vérification','Request verification'),input('email',t('البريد','Courriel','Email'),'','required type="email" dir="ltr"')+input('password',t('كلمة مرور جديدة','Nouveau mot de passe','New password'),'','type="password" required minlength="12" autocomplete="new-password"'))}</details></section>`
+ main.innerHTML=`<section class="login"><span class="tag">${t('جانفي 2027','Janvier 2027','January 2027')}</span><h1>${t('إدارة الدورة','Administration','Administration')}</h1><p>${t('لوحة تحكم خاصة بمالك المنصة فقط. سجّل الدخول بحسابك الموثّق.','Accès réservé exclusivement au propriétaire.','Exclusive access for the verified platform owner.')}</p>${form('signin',t('متابعة','Continuer','Continue'),input('email',t('البريد الإلكتروني المسجّل في المنصة','Courriel associé','Registered email'),'','required type="email" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false"')+input('password',t('كلمة مرور المنصة','Mot de passe','Password'),'','required type="password" dir="ltr" autocomplete="current-password"')+errorBox)}</section>`
 }
-forms.signup=async f=>{await auth('signup',f,'');login();note('راجع بريدك الجامعي لإتمام التوثيق')}
+
 forms.signin=async(f,el)=>{
  loginMessage()
  try{
@@ -96,8 +96,8 @@ function compareReference(){
 function render(){
  main.innerHTML=`<div class="row spread"><div class="row"><h1>إدارة دورة جانفي</h1>${A.role==='owner'?btn('lab','تجربة المنصة','primary noprint'):''}</div><div class="row"><b class="tag warn">مسودة داخلية # ${A.rev} ${dirty?' • تغييرات محلية':''}</b><span class="tag">${A.schedulePublished||A.live.approved?approved:draft}</span></div></div>
  <div class="row noprint">${Object.entries(tabs).map(([k,v])=>btn('tab',v,tab===k?'active':'',k)).join('')}</div>
- <section class="panel"><div class="row">${btn('newStudent','＋ إضافة طالب','primary')}${btn('preview','فحص وإعادة التوزيع','light')}${btn('reload','إعادة التحميل')}${!dirty?btn('publish','نشر المسودة مع توزيع القاعات','light'):''}<small>${A.role==='owner'?'المالك':'رئيس القسم'} • تظهر نتائج آخر حفظ إلى حين إعادة الفحص.</small></div></section>
- <section role="status" class="adminStatus">${A.live.approved?'برنامج منشور · توزيع القاعات منشور':A.schedulePublished?'برنامج متاح بعد الدخول · توزيع القاعات غير منشور':'برنامج قيد المراجعة · توزيع القاعات غير منشور'}${!A.live.approved&&A.referenceChanges?' · مسودة الإدارة تختلف عن جدول الطلبة، راجع المواعيد قبل الاعتماد.':''}</section>${compareReference()}<section id="tab">${panels[tab]()}</section>`
+ <section class="panel"><div class="row">${btn('newStudent','＋ إضافة طالب','primary')}${btn('tab','التوزيع الذكي','light','allocation')}${btn('preview','فحص الحراسات وحفظ التعديلات','light')}${btn('reload','إعادة التحميل')}${!dirty?btn('publish','نشر المسودة مع توزيع القاعات','light'):''}<small>${A.role==='owner'?'المالك':'رئيس القسم'} • تظهر نتائج آخر حفظ إلى حين إعادة الفحص.</small></div></section>
+ <section role="status" class="adminStatus">${A.live.approved?'برنامج منشور · توزيع القاعات منشور':A.schedulePublished?'برنامج رسمي متاح · توزيع القاعات غير منشور':'برنامج قيد المراجعة · توزيع القاعات غير منشور'}${!A.live.approved&&A.referenceChanges?' · مسودة الإدارة تختلف عن جدول الطلبة، راجع المواعيد قبل الاعتماد.':''}</section>${compareReference()}<section id="tab">${panels[tab]()}</section>`
  if(tab==='minutes')registers.mount()
 }
 actions.tab=i=>{
@@ -164,14 +164,14 @@ const panels={
  shifts:()=>`<section class="panel">${table(['الاسم','الفترات',''],team().map(u=>[esc(u.name),S.plan.shifts.filter(z=>z.who===u.id).length,btn('availability','التوفر','',u.id)+issueBtn(u)]))}${table(['الفترة','المناوبون',''],slots().map(k=>[esc(k),S.plan.shifts.filter(z=>z.slot===k).map(z=>esc(staff(z.who).name)).join('، '),btn('shift','تخصيص','',k)]))}</section>`,
  live:()=>`<div class="panel"><h2>متابعة القاعات</h2><p>يتجدد العرض كل 15 ثانية.</p>${table(['المرجع','الحالة','حاضر','غائب','الأوراق','الحوادث'],Object.entries(A.records||{}).map(([k,{value:v}])=>[esc(k),esc(v.stage),v.present,v.absent,v.papers,esc(v.incident)]))}<h2>طلبات التعذّر</h2>${table(['الأستاذ','المقياس','الطلب'],Object.entries(A.requests||{}).map(([k,v])=>[esc(staff(k.split('/')[2])?.name),esc(k.split('/')[3]),esc(v.value.reason)]))}</div>`,
  docs:()=>`<div class="panel"><p>تُطبع الاستدعاءات من النسخة المعتمدة فقط. يرفع رئيس القسم الملف بعد توقيعه وفق إجراءات الجامعة.</p>${A.live.approved?table(['الأستاذ','الاستدعاء'],faculty().map(u=>[esc(u.name),btn('letter','طباعة','',u.id)+(A.role==='head'?btn('sign','إيداع الموقّع','light',u.id):'')])):'مسودة غير موقعة'}</div>`,
- account:()=>`<div class="panel">${A.info.head?'تم ربط رئيس القسم':A.role==='owner'?form('head','ربط رئيس القسم بعد التحقق',input('email','البريد الإلكتروني الموثّق لرئيس القسم','','type="email" required')):''}<hr>${A.rev>1?form('restore','استرجاع كنسخة جديدة',input('version','إصدار سابق',A.rev-1,'type="number" min="1" max="'+(A.rev-1)+'" required')):''}${table(['الوقت','الحساب','الإجراء','المرجع'],(A.info.entries||[]).map(t=>[esc(t.at),esc(t.actor),esc(t.action),esc(t.k)]))}</div>`
+ account:()=>`<div class="panel"><strong>المالك الوحيد · التحقق الثنائي مفعل</strong><hr>${A.rev>1?form('restore','استرجاع كنسخة جديدة',input('version','إصدار سابق',A.rev-1,'type="number" min="1" max="'+(A.rev-1)+'" required')):''}${table(['الوقت','الحساب','الإجراء','المرجع'],(A.info.entries||[]).map(t=>[esc(t.at),esc(t.actor),esc(t.action),esc(t.k)]))}</div>`
 }
 function filterRows(f){all('tbody tr',f.closest('.panel')).forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(f.value.toLowerCase()))}
 function issueBtn(u){return !dirty&&u.id&&u.c!=='ING-2'?btn('issue',A.info.activated?.[u.id]?'إعادة التفعيل':'رمز التفعيل','thin',u.id):''}
 actions.issue=async id=>{let u=staff(id)||S.students.find(p=>p.id===id);if(!confirm('إصدار رمز فردي وإبطال أي جلسة سابقة لـ '+u.name+'؟'))return;let v=await api('issue',{id});modal('تسليم سري بعد التحقق من الهوية',`<p>${esc(u.name)} • يُستعمل مرة واحدة خلال عشرة أيام. سلّمه للشخص عبر قناة جامعية موثّقة فقط.</p>${input('key','الرمز',v.code,'readonly dir="ltr"')}${btn('copy','نسخ الرمز')}`)}
 actions.copy=async()=>{await navigator.clipboard.writeText($('dialog input').value);note('تم النسخ')}
 forms.policy=f=>{S.confirmed=!!f.ok;S.grace=f.rule==='grace';changed()}
-forms.head=async f=>{if(confirm('هل تحققت شخصيًا من ملكية بريد رئيس القسم؟ الربط ثابت.')){await api('head',f);await refresh()}}
+
 forms.restore=async f=>{if(confirm('استرجاع النسخة مع التحقق من القيود؟')){await api('restore',{rev:A.rev,version:+f.version});await refresh()}}
 actions.publish=async()=>{if(dirty||!S.confirmed||S.plan.gaps.length)throw Error('أكمل المطابقة والتأكيد واحفظ المسودة أولًا');if(A.referenceChanges&&A.live.approved&&!confirm('سيغيّر هذا مواعيد الطلبة أيضًا. هل راجعت التوقيت الجديد؟'))return;if(A.referenceChanges&&!A.live.approved)throw Error('جدول القاعات لا يطابق مرجع الاختبارات. راجع المقاييس والمواعيد أولًا');if(confirm('هل تريد نشر مسودة الإدارة وتوزيع القاعات وإتاحة التعيينات الشخصية وتفعيل التذكيرات؟')){await api('publish',{rev:A.rev,live:A.live.rev,confirm:true,changedSchedule:!!A.referenceChanges});await refresh()}}
 const payload=()=>({...S,plan:undefined})
@@ -242,7 +242,7 @@ forms.enroll=async f=>{
  try{await refresh()}catch{note('تم الحفظ. أعد تحميل الإدارة لعرض القائمة المحدّثة.');return}
  const field=$('#studentSearch')
  if(field){field.value=reg;filterRows(field)}
- note('تمت الإضافة. عدد الاختبارات المتاحة للطالب بعد الدخول · '+result.count+'، وتعيين القاعة ينتظر المراجعة.')
+ note(result.allocated?'تمت الإضافة والتوزيع تلقائيًا في المسودة · '+result.count+' اختبارات.':result.warning||'تمت الإضافة في المسودة. راجع التوزيع.')
 }
 
 actions.student=reg=>{
@@ -377,3 +377,4 @@ actions.stageReference=()=>{
  if(proposal?.k!=='aligned'||proposal.rev!==A.rev||dirty)return
  S=proposal.value;proposal=null;tab='summary';changed()
 }
+

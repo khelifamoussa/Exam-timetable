@@ -21,7 +21,7 @@ const programme=(()=>{
  const scheduled=()=>meta?.status==='published'&&!failed
  const liveBadge=()=>`<span class="signal ${scheduled()?'released':''}">${failed?t('دون اتصال','Hors ligne','Offline'):!meta?pendingLabel:scheduled()?publishedLabel:meta.status==='postponed'?t('مؤجل','Reporté','Postponed'):updatingLabel}</span>`
  function notice(){
-  const copy=failed?unavailableLabel:meta?.approved&&(!me||me.approved)?t('توزيع القاعات متاح في فضاء الطالب بعد التحقق.','Consultez votre salle dans votre espace après vérification.','View your room in the student area after verification.'):meta?waitingRooms():pendingLabel
+  const copy=failed?unavailableLabel:meta?.approved&&(!me||me.approved)?t('توزيع القاعات متاح عبر «معرفة قاعتي» بعد التحقق.','Consultez votre salle après vérification.','Find your room after verification.'):meta?waitingRooms():pendingLabel
   return `<div class="roomNews">${lineIcon('pin',20)}<span>${copy}</span>${failed?btn('refreshFeed',retry,'thin'):''}</div>`
  }
  const lead=()=>`<span class="term">${lineIcon('calendar',18)} ${monthLabel} <span>·</span> <bdi>2026 / 2027</bdi></span>`
@@ -46,7 +46,6 @@ const programme=(()=>{
     <p>${motto()}</p>
     <div class="revisionActions">
      <a href="#schedule">${lineIcon('calendar',23)} ${viewLabel}</a>
-     ${btn('enterStudent',lineIcon('profile',22)+t('فضاء الطالب','Mon espace','Student area'))}
      ${btn('seats',lineIcon('pin',22)+t('معرفة قاعتي','Ma salle','Find my room'))}
      ${btn('studyGuide',lineIcon('book',22)+n.guide)}
     </div>
@@ -57,7 +56,7 @@ const programme=(()=>{
   if(me)showInline()
   else main.insertAdjacentHTML('beforeend',`<section class="prep" dir="${lang?'ltr':'rtl'}">
    <div><h2>${t('استعدّ ليوم الاختبار','Préparez votre examen','Prepare for exam day')}</h2>
-   <p>${t('أدخل رقم التسجيل والاسم واللقب لعرض جدولك الشخصي وطباعته.','Saisissez votre matricule, prénom et nom pour consulter et imprimer votre calendrier.','Use your registration number, first name and surname to view and print your own schedule.')}</p></div>
+   <p>${t('اطّلع على البرنامج الرسمي وراجع موعد اختبارك حسب المستوى والتخصص.','Consultez le calendrier officiel par niveau et spécialité.','View the official schedule by level and specialisation.')}</p></div>
    ${btn('planEntry',jewel('plan')+t('خطة المراجعة','Plan de révision','Study plan'))}
    ${btn('askEntry',jewel('voice')+t('مساعد الطالب','Assistant','Assistant'))}
    ${btn('focusEntry',jewel('timer')+t('وقت التركيز','Concentration','Focus timer'))}
@@ -71,7 +70,7 @@ const programme=(()=>{
   const el=$('#countdownLine')
   if(!el)return
   const target=meta?.next,seconds=Math.ceil((target-now())/1000)
-  el.hidden=!me||!scheduled()||document.hidden||!Number.isFinite(seconds)||seconds<=0
+  el.hidden=!scheduled()||document.hidden||!Number.isFinite(seconds)||seconds<=0
   if(el.hidden)return
   if(!el.firstElementChild){
    const labels=t(['يوم','ساعة','دقيقة','ثانية'],['Jours','Heures','Min','Sec'],['Days','Hours','Min','Sec'])
@@ -97,8 +96,7 @@ const programme=(()=>{
   main.prepend(...hero)
  }
  function showSchedule(){
-  if(!me)return home()
-  catalog=me.mine
+  if(me)catalog=me.mine
   main.innerHTML=`<section class="schedulePage">
   <div class="row spread heading"><div>${lead()}<h1 tabindex="-1">${n.schedule}</h1></div>
   <div class="row"><span data-state>${liveBadge()}</span>${btn('print',lineIcon('print',17)+t('طباعة أو حفظ PDF','Imprimer ou enregistrer en PDF','Print or save PDF'),'primary')}</div></div>
@@ -123,7 +121,7 @@ const programme=(()=>{
   paint()
  }
  function paint(){
-  if(!me||!$('#listing'))return
+  if(!$('#listing'))return
   const target=$('#listing'),msg=$('#matches'),print=$('.heading [data-a=print]')
   visibleRows=[]
   print.disabled=true
@@ -152,10 +150,10 @@ const programme=(()=>{
   }).join('')}</tbody></table>`
  }
  actions.moduleInfo=id=>{
-  const e=me&&catalog?.find(e=>e.id===id)
+  const e=catalog?.find(e=>e.id===id)
   if(!e)return
   for(const r of all('[data-exam]'))r.classList.toggle('selected',r.dataset.exam===id)
-  modal(date(e.d),`<div class="stack">${liveBadge()}${showName(e)}<strong>${period(e)} · ${when}</strong>${esc(e.c.map(c=>c.startsWith('M2')?levels[c]:podium[c]).join(' / '))}${notice()}${btn('enterStudent',n.student,'primary')}${btn('ics',t('إضافة للتقويم','Ajouter au calendrier','Add to calendar'),'light',id)}${e.room?btn('myRoute',esc(room(e.room)),'light',id):''}</div>`)
+  modal(date(e.d),`<div class="stack">${liveBadge()}${showName(e)}<strong>${period(e)} · ${when}</strong>${esc(e.c.map(c=>c.startsWith('M2')?levels[c]:podium[c]).join(' / '))}${notice()}${meta?.approved?btn('seats',n.rooms,'primary'):''}${me?btn('ics',t('إضافة للتقويم','Ajouter au calendrier','Add to calendar'),'light',id):''}${e.room?btn('myRoute',esc(room(e.room)),'light',id):''}</div>`)
  }
  actions.grade=level=>{criteria={level,track:'',day:'',search:''};location.hash='schedule'}
  actions.clearCriteria=()=>{
@@ -188,7 +186,8 @@ const programme=(()=>{
     const info=await api('public')
     if(me!==current)return
     if(!['published','updating','postponed'].includes(info.status))throw Error('version')
-    meta={rev:info.rev,status:info.status,approved:info.approved,next:me?.mine.map(e=>time(e)).find(ms=>ms>now())}
+    if(!me)catalog=Array.isArray(info.exams)?info.exams:[]
+    meta={rev:info.rev,status:info.status,approved:info.approved,next:(me?.mine||catalog||[]).map(e=>time(e)).find(ms=>ms>now())}
     lastRead=Date.now();failed=false
     if(me?.preview&&(me.rev!==info.rev||(me.bulletinRev||0)!==(info.bulletinRev||0))){forget();note(t('تغيّر الجدول. أعد الدخول.','Reconnectez-vous.','The schedule changed. Sign in again.'))}
     if(!token){online=true;if(me?.preview&&$('#sync'))$('#sync').textContent=stamp()}
@@ -198,5 +197,6 @@ const programme=(()=>{
   return fetchingInfo
  }
  actions.refreshFeed=()=>fetchInfo(true)
- return {reset,accept,notice,approved:()=>meta?.approved===true&&!failed,root,home,showSchedule,fetchInfo,count,forPaper:()=>({personal:true,rows:me&&!failed?visibleRows:[],plans:!!me?.approved,status:scheduled()?publishedLabel:updatingLabel})}
+ return {reset,accept,notice,approved:()=>meta?.approved===true&&!failed,root,home,showSchedule,fetchInfo,count,forPaper:()=>({personal:!!me,rows:!failed?visibleRows:[],plans:!!me?.approved,status:scheduled()?publishedLabel:updatingLabel})}
 })()
+

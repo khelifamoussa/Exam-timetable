@@ -11,7 +11,7 @@ if(window.top!==window&&$('#trialPayload')){
  if(role==='admin'){
   jwt='';A=config.model;S=structuredClone(A.value);tab='calendar'
   api=async a=>a==='registers'?[]:offline()
-  msg.textContent='محاكاة رئيس القسم • للقراءة فقط'
+  msg.textContent='محاكاة الإداري • للقراءة فقط'
   const readOnly=b=>!['tab','adminCheck','close','individual','seats','prefs','flat'].includes(b.dataset.a)
   const lock=()=>{
    for(const b of all('button[data-a]',main))if(readOnly(b)){b.disabled=true;b.title=msg.textContent}
@@ -22,7 +22,7 @@ if(window.top!==window&&$('#trialPayload')){
   document.addEventListener('click',e=>{
    const b=e.target.closest('button[data-a]')
    if(b&&readOnly(b)){
-    e.preventDefault();e.stopImmediatePropagation();note('وضع مشاهدة رئيس القسم فقط')
+    e.preventDefault();e.stopImmediatePropagation();note('وضع مشاهدة إداري فقط')
    }
   },true)
   document.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation()},true)
@@ -70,3 +70,4 @@ if(window.top!==window&&$('#trialPayload')){
   draw()
  }
 }
+

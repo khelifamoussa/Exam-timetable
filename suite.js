@@ -22,9 +22,9 @@
   box.style.setProperty('--x',((e.clientX-b.left)/b.width-.5)*9+'px')
  })
  if(!admin)return
- const tr={
+ const tr={allocation:['التوزيع الذكي','Affectation intelligente','Smart allocation'],
  summary:['نظرة عامة','Vue générale','Overview'],calendar:['مواعيد الطلبة','Calendrier','Timetable'],minutes:['محاضر الحضور','Présences','Attendance'],exams:['المقاييس','Modules','Courses'],rooms:['القاعات','Salles','Rooms'],students:['الطلبة','Étudiants','Students'],duties:['الحراسات','Surveillances','Invigilation'],shifts:['الأمانة','Secrétariat','Secretariat'],live:['المتابعة','Suivi','Monitoring'],docs:['الاستدعاءات','Convocations','Letters'],account:['الحسابات والسجل','Comptes','Accounts'],messages:['الإعلانات','Annonces','Messages']}
- const groups=[['summary','minutes','live'],['calendar','exams','rooms','students'],['duties','shifts','docs'],['messages','account']]
+ const groups=[['summary','minutes','live'],['allocation','calendar','exams','rooms','students'],['duties','shifts','docs'],['messages','account']]
  const labels=[t('الدورة','Session','Session'),t('التنظيم','Planning','Planning'),t('الطاقم','Équipe','Staff'),t('الإعدادات','Gestion','Settings')]
  const icon=['settings','calendar','book','pin']
  const prior=render
@@ -90,4 +90,5 @@
   </div>`)
  }
 })()
+
 

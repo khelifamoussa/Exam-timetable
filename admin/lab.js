@@ -1,6 +1,6 @@
 'use strict'
 // The owner has already authenticated. Only projections of the saved draft go into the sandbox.
-const labRoles={student:'طالب',faculty:'أستاذ',secretariat:'أمانة',head:'رئيس القسم'}
+const labRoles={student:'طالب',faculty:'أستاذ',secretariat:'أمانة',head:'إداري'}
 actions.lab=async()=>{
  if(!jwt||A?.role!=='owner'||$('#lab'))return
  const snapshot=await api('admin')
@@ -59,8 +59,7 @@ actions.lab=async()=>{
     assigned='الأمانة'
    }
    const {id,d,a,b,m,ar,c:cohorts}=e
-   data.mine.push({id,d,a,b,m,ar,c:cohorts,...(mode==='student'?{}:{room:assigned||'غير مسندة'})})
-   if(mode==='student')continue
+   data.mine.push({id,d,a,b,m,ar,c:cohorts,...(assigned?{room:assigned}:{})})
    const map=s.maps?.[assigned]
    if(map)maps[assigned]={text:map.text,x:map.x,y:map.y,url:/^data:image\/(png|jpeg);base64,/.test(map.url)?map.url:''}
   }
@@ -76,25 +75,25 @@ actions.lab=async()=>{
   const start=exam?time(exam)+300000:now()
   if(!input.value)input.value=new Date(start+3600000).toISOString().slice(0,16)
   const offset=Date.parse(input.value+':00+01:00')-Date.now()
-  const model=mode==='head'?{...snapshot,role:'head',info:{...snapshot.info,entries:[]}}:null
+  const model=mode==='head'?{...snapshot,role:'owner',info:{...snapshot.info,entries:[]}}:null
   const payload=JSON.stringify({data,maps,sample,clock:Number.isFinite(offset)?offset:clock,useReference,model,language:lang}).replaceAll('<','\\u003c')
   const frame=document.createElement('iframe')
   frame.setAttribute('sandbox','allow-scripts allow-forms allow-modals')
   frame.title='تجربة بوابة '+labRoles[mode]
   frame.referrerPolicy='no-referrer'
   const common=['portal','electra','campus-nav','depth']
-  const extra=mode==='student'?['neural','programme','orbit','student-tools','agenda','focus','print-studio','companion']:mode==='head'?['admin/deny','control','admin/operations','register']:['duties','agenda','focus','reactor','print-studio','register']
+  const extra=mode==='student'?['neural','programme','orbit','student-tools','agenda','focus','print-studio','companion']:mode==='head'?['admin/deny','control','admin/operations','register','allocation-ui']:['duties','agenda','focus','reactor','print-studio','register']
   const scripts=[...common,...extra,'lumen','suite','admin/trial'].filter(k=>k!=='admin/deny')
-  const css=['campus','type','electra','orbit','aurora','neural','semester','print-studio','register','horizon','lumen','suite']
+  const css=['campus','type','electra','orbit','aurora','neural','semester','print-studio','register','horizon','lumen','suite','future']
   const root=new URL('../',location.href).href
   frame.srcdoc=`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${location.origin}; style-src ${location.origin} 'unsafe-inline'; img-src data: ${location.origin}; font-src data: ${location.origin}; connect-src 'none'; form-action 'none'; base-uri 'none'">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  ${css.map(k=>'<link rel="stylesheet" href="'+root+k+'.css?v=209">').join('')}
+  ${css.map(k=>'<link rel="stylesheet" href="'+root+k+'.css?v=310">').join('')}
   <style>body{min-height:100vh}header,footer{display:none!important}.trialNote{text-align:center;color:#654486;padding:8px}.paper{display:none!important}</style></head>
   <body data-role="${data.role}" class="${mode==='student'?'studentPortal':''}"><header></header><a class="skip" hidden></a><div class="trialNote" role="status"></div><main>جارٍ فتح التجربة…</main><footer></footer><dialog></dialog><aside hidden role="status"></aside>
   <script type="application/json" id="trialPayload">${payload}</script>
-  ${scripts.map(k=>'<script src="'+root+k+'.js?v=209"></script>').join('')}</body></html>`
+  ${scripts.map(k=>'<script src="'+root+k+'.js?v=310"></script>').join('')}</body></html>`
   host.replaceChildren(frame)
  }
  windowEl.onclose=()=>{host.replaceChildren();windowEl.remove();document.body.classList.remove('trying');window.speechSynthesis?.cancel()}
@@ -106,3 +105,4 @@ actions.lab=async()=>{
  windowEl.showModal()
  choose('student')
 }
+

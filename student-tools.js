@@ -46,7 +46,7 @@ const studyGuide=(()=>{
  }
 
  actions.seats=()=>{
-  if(!programme.approved())return modal(title,programme.notice()+(!me?btn('enterStudent',portalWords.student,'primary'):''))
+  if(!programme.approved())return modal(title,programme.notice())
 
   if(!me){pending=true;return identify()}
   if(!me.approved)return modal(title,waitingRooms())
@@ -64,3 +64,4 @@ const studyGuide=(()=>{
  dlg.addEventListener('close',()=>{if(!dlg.open)pending=false})
  return {continueLogin:()=>{if(pending){pending=false;setTimeout(()=>{if(me)actions.seats()},30)}}}
 })()
+
