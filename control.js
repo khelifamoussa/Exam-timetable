@@ -34,7 +34,7 @@ async function auth(path,p,token=authToken){
  return r.status===204?{}:r.json()
 }
 function login(){
- main.innerHTML=`<section class="login"><span class="tag">${t('جانفي 2027','Janvier 2027','January 2027')}</span><h1>${t('إدارة الدورة','Administration','Administration')}</h1><p>${t('لوحة تحكم خاصة بمالك المنصة فقط. سجّل الدخول بحسابك الموثّق.','Accès réservé exclusivement au propriétaire.','Exclusive access for the verified platform owner.')}</p>${form('signin',t('متابعة','Continuer','Continue'),input('email',t('البريد الإلكتروني المسجّل في المنصة','Courriel associé','Registered email'),'','required type="email" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false"')+input('password',t('كلمة مرور المنصة','Mot de passe','Password'),'','required type="password" dir="ltr" autocomplete="current-password"')+errorBox)}</section>`
+ main.innerHTML=`<section class="login"><span class="tag">${t('جانفي 2027','Janvier 2027','January 2027')}</span><h1>${t('إدارة الدورة','Administration','Administration')}</h1><p>${t('لوحة تحكم خاصة بمالك المنصة فقط. سجّل الدخول بحسابك الموثّق.','Accès réservé exclusivement au propriétaire.','Exclusive access for the verified platform owner.')}</p>${form('signin',t('متابعة','Continuer','Continue'),input('email',t('البريد الإلكتروني المسجّل في المنصة','Courriel associé','Registered email'),'','required type="email" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false"')+input('password',t('كلمة مرور المنصة','Mot de passe','Password'),'','required type="password" dir="ltr" autocomplete="current-password"')+errorBox)}<div class="row" style="margin-top:12px">${btn('forgot',t('نسيت كلمة المرور؟','Mot de passe oublié ?','Forgot password?'),'light')}</div></section>`
 }
 
 forms.signin=async(f,el)=>{
@@ -414,3 +414,4 @@ forms.englishName=f=>{
  staff(f.id).nameEn=n
  changed()
 }
+

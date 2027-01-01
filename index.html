@@ -1,7 +1,13 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f3f8ff"><meta name="electra-release" content="316">
+<meta name="referrer" content="no-referrer">
+<script>
+;(()=>{try{
+ const c=new URL(location.href).searchParams.get('code')
+ if(c&&/^[a-zA-Z0-9_-]{16,256}$/.test(c)&&JSON.parse(localStorage.getItem('ee27-owner-pkce-v1'))?.until>Date.now())location.replace('./admin/?code='+encodeURIComponent(c))
+}catch{}})()
+</script><meta name="theme-color" content="#f3f8ff"><meta name="electra-release" content="316">
 <meta property="og:title" content="برنامج اختبارات السداسي الأول • جانفي 2027 • الهندسة الكهربائية"><meta name="description" content="جامعة قاصدي مرباح ورقلة • برنامج اختبارات السداسي الأول • سيتم نشر توزيع الطلبة على القاعات لاحقًا.">
 <link rel="icon" href="./electra.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://yvxbqeavtdoerfbdjyvo.supabase.co" crossorigin>
@@ -18,4 +24,5 @@ if(document.fonts)for(const family of ['700 16px Tajawal','400 16px Tajawal','80
 <dialog></dialog><aside role="status" hidden></aside>
 <script defer src="./portal.js?v=316"></script><script defer src="./electra.js?v=316"></script><script defer src="./campus-nav.js?v=316"></script><script defer src="./depth.js?v=316"></script>
 <script defer src="./neural.js?v=316"></script><script defer src="./programme.js?v=316"></script><script defer src="./orbit.js?v=316"></script><script defer src="./student-tools.js?v=316"></script><script defer src="./agenda.js?v=316"></script><script defer src="./focus.js?v=316"></script><script defer src="./print-studio.js?v=316"></script><script defer src="./companion.js?v=316"></script><script defer src="./install.js?v=316"></script><script defer src="./lumen.js?v=316"></script></body></html>
+
 
