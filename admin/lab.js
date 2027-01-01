@@ -89,11 +89,11 @@ actions.lab=async()=>{
   frame.srcdoc=`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${location.origin}; style-src ${location.origin} 'unsafe-inline'; img-src data: ${location.origin}; font-src data: ${location.origin}; connect-src 'none'; form-action 'none'; base-uri 'none'">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  ${css.map(k=>'<link rel="stylesheet" href="'+root+k+'.css?v=310">').join('')}
+  ${css.map(k=>'<link rel="stylesheet" href="'+root+k+'.css?v=316">').join('')}
   <style>body{min-height:100vh}header,footer{display:none!important}.trialNote{text-align:center;color:#654486;padding:8px}.paper{display:none!important}</style></head>
   <body data-role="${data.role}" class="${mode==='student'?'studentPortal':''}"><header></header><a class="skip" hidden></a><div class="trialNote" role="status"></div><main>جارٍ فتح التجربة…</main><footer></footer><dialog></dialog><aside hidden role="status"></aside>
   <script type="application/json" id="trialPayload">${payload}</script>
-  ${scripts.map(k=>'<script src="'+root+k+'.js?v=310"></script>').join('')}</body></html>`
+  ${scripts.map(k=>'<script src="'+root+k+'.js?v=316"></script>').join('')}</body></html>`
   host.replaceChildren(frame)
  }
  windowEl.onclose=()=>{host.replaceChildren();windowEl.remove();document.body.classList.remove('trying');window.speechSynthesis?.cancel()}
@@ -105,4 +105,5 @@ actions.lab=async()=>{
  windowEl.showModal()
  choose('student')
 }
+
 

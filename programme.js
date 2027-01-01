@@ -153,7 +153,7 @@ const programme=(()=>{
   const e=catalog?.find(e=>e.id===id)
   if(!e)return
   for(const r of all('[data-exam]'))r.classList.toggle('selected',r.dataset.exam===id)
-  modal(date(e.d),`<div class="stack">${liveBadge()}${showName(e)}<strong>${period(e)} · ${when}</strong>${esc(e.c.map(c=>c.startsWith('M2')?levels[c]:podium[c]).join(' / '))}${notice()}${meta?.approved?btn('seats',n.rooms,'primary'):''}${me?btn('ics',t('إضافة للتقويم','Ajouter au calendrier','Add to calendar'),'light',id):''}${e.room?btn('myRoute',esc(room(e.room)),'light',id):''}</div>`)
+  modal(date(e.d),`<div class="stack">${liveBadge()}${showName(e)}<strong>${period(e)} · ${when}</strong>${esc(e.c.map(c=>c.startsWith('M2')?levels[c]:podium[c]).join(' / '))}${notice()}${btn('seats',t('استعلامي الشخصي','Mes examens','My exams'),'primary')}${me?btn('ics',t('إضافة للتقويم','Ajouter au calendrier','Add to calendar'),'light',id):''}${e.room?btn('myRoute',esc(room(e.room)),'light',id):''}</div>`)
  }
  actions.grade=level=>{criteria={level,track:'',day:'',search:''};location.hash='schedule'}
  actions.clearCriteria=()=>{
@@ -199,4 +199,5 @@ const programme=(()=>{
  actions.refreshFeed=()=>fetchInfo(true)
  return {reset,accept,notice,approved:()=>meta?.approved===true&&!failed,root,home,showSchedule,fetchInfo,count,forPaper:()=>({personal:!!me,rows:!failed?visibleRows:[],plans:!!me?.approved,status:scheduled()?publishedLabel:updatingLabel})}
 })()
+
 

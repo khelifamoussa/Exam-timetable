@@ -20,3 +20,28 @@ button,a[data-a]{transition:transform .15s,box-shadow .15s,background-color .15s
 @media(max-width:600px){.allocationStats{grid-template-columns:repeat(2,minmax(0,1fr))}.allocRooms{grid-template-columns:repeat(2,minmax(0,1fr))}.allocHero{padding:15px}.allocPanel{padding:12px}}
 @media(prefers-reduced-motion:reduce){button,a[data-a],#campusLinks a{transition:none!important;transform:none!important}}
 @media print{body{background:white}.allocHero,.panel{box-shadow:none}}
+
+
+/* Private, identity-verified student itinerary. No roster or secret is stored in the browser cache. */
+.personalChanges,.personalRooms{margin:18px 0;padding:clamp(14px,2.6vw,28px);border-radius:24px;box-shadow:var(--future-shadow);border:1px solid var(--future-edge);scroll-margin:95px}
+.personalChanges{background:linear-gradient(135deg,#fff7e7,#fff 65%,#f5fff8);border-color:#ebc081}
+.changeHeading{display:flex;gap:12px;align-items:center;margin-bottom:15px}.changeSignal{display:grid;place-items:center;flex:0 0 48px;height:48px;border-radius:15px;color:#88450a;background:#ffe3b3;box-shadow:0 4px 0 #e6bb7e}
+.changeHeading h2,.roomBoardHead h2{margin:0;font-size:clamp(1.2rem,2.3vw,1.65rem)}.changeHeading p,.roomBoardHead p{margin:.35em 0 0;color:#4b586b}
+.changeExam{border-top:1px solid #efdcbf;padding:12px 0;overflow-wrap:anywhere}.changeCompare{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin-top:10px}
+.oldAppointment,.newAppointment{padding:12px;border-radius:12px;display:grid;gap:4px}.oldAppointment{background:#f6f0e9;color:#754e32}.newAppointment{background:#e8f9ef;color:#14684c;border:1px solid #b7dec7}.changeArrow{color:#087d83;font-weight:800;font-size:1.35rem}
+.personalRooms{background:linear-gradient(150deg,#f1fbfc,#fbfaff 60%,#eff9f8)}
+.personalRooms:focus{outline:2px solid #14867c;outline-offset:3px}
+.roomBoardHead{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:18px}
+.roomBoardMetric{background:#fff;border:1px solid #cee5e7;border-radius:15px;padding:10px 14px;display:grid;text-align:center;box-shadow:0 4px 0 #d2e9e9;flex-shrink:0}.roomBoardMetric b{font-size:1.6rem;color:#096f78;font-variant-numeric:tabular-nums}.roomBoardMetric span{font-size:.8rem;color:#536479}
+.personalRoomGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px}
+.personalRoomCard{position:relative;display:flex;flex-direction:column;gap:9px;min-width:0;background:white;border:1px solid #d3e5ed;border-radius:17px;padding:15px;box-shadow:0 4px 0 #d5e6ed,0 11px 24px #183a4f0b;transition:transform .16s,box-shadow .16s}
+.personalRoomCard.revised{border-color:#dda94f}.personalExamTime{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:.88rem;color:#485a70}.personalExamTime>span{color:#27787b;background:#e8f5f6;padding:4px 8px;border-radius:6px}
+.personalRoomCard h3{font-size:1rem;line-height:1.45;overflow-wrap:anywhere;margin:0;color:#182f4d}.personalRoomCard p{font-size:.86rem;color:#5b6b7d;margin:0}.changedTag{align-self:flex-start;font-size:.76rem;border-radius:6px;padding:3px 8px;background:#fff1d1;color:#854509;font-weight:700}
+.personalRoomNumber{display:flex;align-items:center;gap:10px;padding:14px 12px;background:linear-gradient(135deg,#e1f8f4,#e9efff);border-radius:12px;margin-top:auto;color:#0b6f71}
+.personalRoomNumber div{display:grid;gap:3px}.personalRoomNumber small{font-size:.78rem;color:#4d6572}.personalRoomNumber strong{font-size:clamp(1.2rem,2vw,1.55rem);line-height:1.2}.personalRoomNumber.pending{background:#f1f3f7;color:#586779}.personalRoomNumber.pending strong{font-size:1rem}
+.advancedSchedule>summary{cursor:pointer;font-weight:700;padding:10px;color:#294461}
+@media(hover:hover) and (pointer:fine){.personalRoomCard:hover{transform:translateY(-2px);box-shadow:0 5px 0 #cde4e4,0 14px 25px #153d5914}}
+@media(max-width:560px){.personalRooms,.personalChanges{border-radius:17px;margin:14px 0;padding:12px}.personalRoomGrid{grid-template-columns:1fr;gap:12px}.roomBoardHead{align-items:flex-start}.roomBoardMetric{padding:8px}.roomBoardMetric b{font-size:1.3rem}.changeCompare{grid-template-columns:1fr;gap:5px}.changeArrow{display:none}.changeHeading{align-items:flex-start}.personalRoomCard{padding:13px}}
+@media(prefers-reduced-motion:reduce){.personalRoomCard{transition:none!important;transform:none!important;scroll-behavior:auto!important}}
+@media print{.personalRoomCard{box-shadow:none;break-inside:avoid}.personalRooms,.personalChanges{background:white;box-shadow:none}}
+.nextRoomLabel{display:grid;gap:3px;flex:1}.nextRoomLabel small{color:#496778;font-size:.8rem}.nextRoomLabel strong{color:#087771;font-size:clamp(1.4rem,2.75vw,2rem);line-height:1.15}
